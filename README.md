@@ -113,6 +113,13 @@ The plain **Verification Code** text field still works as an alternative.
 
 Upgrading: the old "Force Authentication" and "Clear Storage On Startup" switches are gone. If one was on, it runs once at the next start and is then removed from your settings.
 
+#### Email notifications
+
+- **SEND TEST EMAIL** (Email Notification Settings): sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
+- The plugin no longer sends a test email at every start.
+- **Refresh Interval** has a minimum of 30 seconds. A lower saved value is raised to 30 seconds, and the log shows one warning.
+- **Region** now shows names (United States / Americas, Europe, China, Russia). Saved values are unchanged.
+
 ---
 
 ### 🚧 Project Status

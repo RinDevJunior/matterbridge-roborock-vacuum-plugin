@@ -4,6 +4,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Recently done
 
+- [x] **Settings: SEND TEST EMAIL button, start test email removed, stricter settings (branch feat/settings-actions)** — implemented, all gates PASS; not yet committed
 - [x] **Settings actions: RE-LOGIN and CLEAR STORAGE buttons, legacy switch migration (branch feat/settings-actions, stacked on feat/guided-setup)** — implemented, all gates PASS; not yet committed
 - [x] **Guided setup: white-list picker and verification-code SEND CODE / VERIFY (branch feat/guided-setup)** — implemented, reviewed APPROVED; not yet committed
 - [x] **Release 1.2.0-rc08 published (2026-10-18 05:57 UTC)** — publish run succeeded; release comments posted on #186, #187, #188 (#184/#185 shipped in rc07 before the job existed)
@@ -17,6 +18,9 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [ ] **Settings: region dropdown and recipient email format on a real Matterbridge settings page** — verified statically only
+- [ ] **Settings: real SMTP check of SEND TEST EMAIL** — confirm success and failure toasts against a real server
+- [ ] **Settings: move SMTP port constants from emailActionHandler into src/constants/** — minor cleanup
 - [ ] **Settings actions: real-install check of RE-LOGIN and CLEAR STORAGE buttons** — confirm toast, restart request, and clean storage on a live Matterbridge
 - [ ] **Settings actions: migration on a real config** — verify old `forceAuthentication` and `clearStorageOnStartup` set to true apply once and are removed
 - [ ] **Settings actions: `useVacationModeToSendVacuumToDock` description** — 3 sentences; test exemption accepted; shorten if revisited

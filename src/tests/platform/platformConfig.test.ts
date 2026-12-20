@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	AuthenticationConfiguration,
 	createDefaultAdvancedFeature,
+	MatterOverrideSettings,
 	PluginConfiguration,
 	RoborockPluginPlatformConfig,
 } from '../../model/RoborockPluginPlatformConfig.js';
@@ -129,6 +130,43 @@ describe('PlatformConfigManager', () => {
 		it('should return unregisterOnShutdown, rawConfig', () => {
 			expect(manager.unregisterOnShutdown).toBe(false);
 			expect(manager.rawConfig).toBe(config);
+		});
+	});
+
+	describe('settings normalization in constructor', () => {
+		it('should raise refreshInterval 5 to 30 and warn once when created', () => {
+			// Arrange
+			config.pluginConfiguration.refreshInterval = 5;
+			const warnSpy = vi.mocked(mockLogger.warn);
+			// Act
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Assert
+			expect(manager.refreshInterval).toBe(30);
+			expect(warnSpy).toHaveBeenCalledOnce();
+		});
+
+		it('should set matterVendorId to 65521 when out of range and overrideMatterConfiguration is enabled', () => {
+			// Arrange
+			config.advancedFeature.enableAdvancedFeature = true;
+			config.advancedFeature.settings.overrideMatterConfiguration = true;
+			config.advancedFeature.settings.matterOverrideSettings = asPartial<MatterOverrideSettings>({
+				matterVendorId: 70000,
+				matterProductId: 456,
+			});
+			// Act
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Assert
+			expect(manager.matterOverrideSettings.matterVendorId).toBe(65521);
+		});
+
+		it('should not warn from the constructor when all values are valid', () => {
+			// Arrange
+			config.pluginConfiguration.refreshInterval = 60;
+			const warnSpy = vi.mocked(mockLogger.warn);
+			// Act
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Assert
+			expect(warnSpy).not.toHaveBeenCalled();
 		});
 	});
 

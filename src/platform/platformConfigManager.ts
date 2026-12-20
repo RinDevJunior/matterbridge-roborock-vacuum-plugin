@@ -15,6 +15,7 @@ import {
 	MatterOverrideSettings,
 	RoborockPluginPlatformConfig,
 } from '../model/RoborockPluginPlatformConfig.js';
+import { normalizeSettings } from './settingsNormalizer.js';
 
 /**
  * Manages platform configuration with validation and defaults.
@@ -26,6 +27,7 @@ export class PlatformConfigManager {
 	) {
 		this.config.pluginConfiguration.whiteList ??= [];
 		this.config.advancedFeature ??= createDefaultAdvancedFeature();
+		normalizeSettings(this.config, this.log);
 	}
 
 	/**

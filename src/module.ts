@@ -15,6 +15,7 @@ import { DeviceConfigurator } from './platform/deviceConfigurator.js';
 import { DeviceDiscovery } from './platform/deviceDiscovery.js';
 // Platform layer imports
 import { DeviceRegistry } from './platform/deviceRegistry.js';
+import { EmailActionHandler } from './platform/emailActionHandler.js';
 import { migrateLegacySwitches } from './platform/legacySwitchMigration.js';
 import { CLEAR_STORAGE_ACTION, MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
@@ -56,6 +57,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 	private snackbarMessage: WssSendSnackbarMessage;
 	private readonly authActionHandler: AuthActionHandler;
 	private readonly maintenanceActionHandler: MaintenanceActionHandler;
+	private readonly emailActionHandler: EmailActionHandler;
 	private pendingLegacyClearStorage = false;
 
 	public get roborockService(): RoborockService | undefined {
@@ -129,6 +131,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			(c) => this.saveConfig(c),
 			this.log,
 		);
+		this.emailActionHandler = new EmailActionHandler(this.configManager, this.snackbarMessage, this.log);
 	}
 
 	// #region Lifecycle
@@ -229,10 +232,6 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		this.platformRunner.startWatchdog();
 
 		this.snackbarMessage('Roborock Vacuum Plugin is ready', 5000, 'success');
-
-		if (this.configManager.isEmailNotificationEnabled && this.discovery.roborockService) {
-			await this.discovery.roborockService.sendTestEmailNotification();
-		}
 	}
 
 	public override async onShutdown(reason?: string): Promise<void> {
@@ -272,7 +271,8 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 	): Promise<void> {
 		const handled =
 			(await this.authActionHandler.handle(action, value, formData)) ||
-			(await this.maintenanceActionHandler.handle(action));
+			(await this.maintenanceActionHandler.handle(action)) ||
+			(await this.emailActionHandler.handle(action, formData));
 		if (!handled) {
 			this.log.debug(`Ignoring unknown action "${action}"${id ? ` (id: ${id})` : ''}`);
 		}

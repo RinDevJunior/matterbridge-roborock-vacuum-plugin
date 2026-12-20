@@ -27,7 +27,12 @@
 				"region": {
 					"title": "Roborock account region",
 					"type": "string",
-					"enum": ["US", "EU", "CN", "RU"],
+					"oneOf": [
+						{ "const": "US", "title": "United States / Americas" },
+						{ "const": "EU", "title": "Europe" },
+						{ "const": "CN", "title": "China" },
+						{ "const": "RU", "title": "Russia" }
+					],
 					"default": "US"
 				},
 				"authenticationMethod": {
@@ -138,10 +143,10 @@
 				},
 				"refreshInterval": {
 					"title": "Refresh Interval",
-					"description": "Refresh interval in seconds (default: 60)",
+					"description": "How often the plugin asks Roborock for new data, in seconds. Minimum 30, default 60.",
 					"type": "number",
 					"default": 60,
-					"minimum": 1,
+					"minimum": 30,
 					"maximum": 3600
 				},
 				"debug": {
@@ -453,7 +458,9 @@
 											},
 											"matterVendorId": {
 												"title": "Vendor Id",
-												"type": "number",
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 65535,
 												"default": 65521
 											},
 											"matterProductName": {
@@ -464,7 +471,9 @@
 											},
 											"matterProductId": {
 												"title": "Product Id",
-												"type": "number",
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 65535,
 												"default": 32768
 											},
 											"deviceProductNames": {
@@ -536,7 +545,9 @@
 											},
 											"smtpPort": {
 												"title": "SMTP Port",
-												"type": "number",
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 65535,
 												"default": 587
 											},
 											"smtpSecure": {
@@ -556,7 +567,16 @@
 											},
 											"recipient": {
 												"title": "Recipient Email",
-												"type": "string"
+												"type": "string",
+												"format": "email"
+											},
+											"sendTestEmail": {
+												"type": "boolean",
+												"buttonText": "SEND TEST EMAIL",
+												"buttonClose": false,
+												"buttonSave": false,
+												"default": false,
+												"description": "Send one test email now with the settings shown on this page. You do not need to save first. Check your inbox and spam folder."
 											}
 										},
 										"required": ["smtpHost", "smtpUser", "smtpPassword", "recipient"]

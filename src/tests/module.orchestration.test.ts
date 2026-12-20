@@ -531,69 +531,26 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 	});
 
 	describe('onConfigure - email notification', () => {
-		it('should send test email notification when enabled and roborockService is available', async () => {
+		it('should complete onConfigure without sending a start email when email notification is enabled', async () => {
+			// Arrange
 			platform.state.setStartupCompleted(true);
 			platform.platformRunner = asPartial<PlatformRunner>({
 				requestHomeData: vi.fn().mockResolvedValue(undefined),
 				startWatchdog: vi.fn(),
 				stopWatchdog: vi.fn(),
 			});
-
-			const mockSendTestEmail = vi.fn().mockResolvedValue(undefined);
-			platform.discovery.roborockService = asPartial<RoborockService>({
-				sendTestEmailNotification: mockSendTestEmail,
-			});
-
+			platform.discovery.roborockService = asPartial<RoborockService>({});
 			Object.defineProperty(platform.configManager, 'isEmailNotificationEnabled', {
 				get: () => true,
 				configurable: true,
 			});
-
+			const snackbarSpy = vi.fn();
+			platform['snackbarMessage'] = snackbarSpy;
+			// Act
 			await platform.onConfigure();
-
-			expect(mockSendTestEmail).toHaveBeenCalledOnce();
-		});
-
-		it('should not send test email when email notification is disabled', async () => {
-			platform.state.setStartupCompleted(true);
-			platform.platformRunner = asPartial<PlatformRunner>({
-				requestHomeData: vi.fn().mockResolvedValue(undefined),
-				startWatchdog: vi.fn(),
-				stopWatchdog: vi.fn(),
-			});
-
-			const mockSendTestEmail = vi.fn().mockResolvedValue(undefined);
-			platform.discovery.roborockService = asPartial<RoborockService>({
-				sendTestEmailNotification: mockSendTestEmail,
-			});
-
-			Object.defineProperty(platform.configManager, 'isEmailNotificationEnabled', {
-				get: () => false,
-				configurable: true,
-			});
-
-			await platform.onConfigure();
-
-			expect(mockSendTestEmail).not.toHaveBeenCalled();
-		});
-
-		it('should not send test email when roborockService is undefined', async () => {
-			platform.state.setStartupCompleted(true);
-			platform.platformRunner = asPartial<PlatformRunner>({
-				requestHomeData: vi.fn().mockResolvedValue(undefined),
-				startWatchdog: vi.fn(),
-				stopWatchdog: vi.fn(),
-			});
-			platform.discovery.roborockService = undefined;
-
-			Object.defineProperty(platform.configManager, 'isEmailNotificationEnabled', {
-				get: () => true,
-				configurable: true,
-			});
-
-			await platform.onConfigure();
-
-			expect(platform.log.notice).toHaveBeenCalledWith('onConfigure called');
+			// Assert
+			expect(snackbarSpy).toHaveBeenCalledWith('Roborock Vacuum Plugin is ready', 5000, 'success');
+			expect(platform.discovery.roborockService).not.toHaveProperty('sendTestEmailNotification');
 		});
 	});
 });

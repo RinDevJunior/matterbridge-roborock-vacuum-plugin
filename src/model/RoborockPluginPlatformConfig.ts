@@ -42,6 +42,7 @@ export interface EmailNotificationSettings {
 	smtpUser?: string;
 	smtpPassword?: string;
 	recipient?: string;
+	sendTestEmail?: boolean;
 }
 
 export interface AdvancedFeatureSetting {
