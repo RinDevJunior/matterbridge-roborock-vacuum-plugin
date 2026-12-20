@@ -27,20 +27,27 @@
 				"region": {
 					"title": "Roborock account region",
 					"type": "string",
-					"enum": ["US", "EU", "CN", "RU"],
+					"oneOf": [
+						{ "const": "US", "title": "United States / Americas" },
+						{ "const": "EU", "title": "Europe" },
+						{ "const": "CN", "title": "China" },
+						{ "const": "RU", "title": "Russia" }
+					],
 					"default": "US"
-				},
-				"forceAuthentication": {
-					"title": "Force Authentication",
-					"description": "Always execute authentication on startup.",
-					"type": "boolean",
-					"default": false
 				},
 				"authenticationMethod": {
 					"title": "Authentication Method",
 					"type": "string",
 					"enum": ["VerificationCode", "Password"],
 					"default": "VerificationCode"
+				},
+				"reLogin": {
+					"type": "boolean",
+					"buttonText": "RE-LOGIN",
+					"buttonClose": false,
+					"buttonSave": false,
+					"default": false,
+					"description": "Delete the saved Roborock login now. After you restart Matterbridge, the plugin logs in again with your settings."
 				}
 			},
 			"required": ["username", "authenticationMethod"],
@@ -136,10 +143,10 @@
 				},
 				"refreshInterval": {
 					"title": "Refresh Interval",
-					"description": "Refresh interval in seconds (default: 60)",
+					"description": "How often the plugin asks Roborock for new data, in seconds. Minimum 30, default 60.",
 					"type": "number",
 					"default": 60,
-					"minimum": 1,
+					"minimum": 30,
 					"maximum": 3600
 				},
 				"debug": {
@@ -153,6 +160,14 @@
 					"description": "Unregister all devices on shutdown (development only)",
 					"type": "boolean",
 					"default": false
+				},
+				"clearStorage": {
+					"type": "boolean",
+					"buttonText": "CLEAR STORAGE",
+					"buttonClose": false,
+					"buttonSave": false,
+					"default": false,
+					"description": "Troubleshooting only. Delete all data the plugin saved (login, session, saved cleaning state) and remove its devices. Restart Matterbridge afterwards and log in again."
 				}
 			}
 		},
@@ -184,41 +199,49 @@
 								"properties": {
 									"showRoutinesAsRoom": {
 										"title": "Show Routines As Room",
+										"description": "Show your Roborock app routines as extra rooms in a map called \"Routine\". Selecting one in your Home app runs that routine.",
 										"type": "boolean",
 										"default": false
 									},
 									"includeDockStationStatus": {
 										"title": "Include Dock Station Status",
+										"description": "Report dock problems (for example a full dirty-water tank, a missing clean-water tank, or a dust bag or filter error) as an error on the vacuum. Only works for docks that report their status.",
 										"type": "boolean",
 										"default": false
 									},
 									"includeVacuumErrorStatus": {
 										"title": "Include Vacuum Error Status",
+										"description": "Show vacuum errors (for example stuck, brush or wheel problems) as an error on the vacuum in your Home app. When off, these errors are not reported.",
 										"type": "boolean",
 										"default": false
 									},
 									"forceRunAtDefault": {
 										"title": "Force Run At Default Implementation",
+										"description": "Use the basic default clean modes for every vacuum instead of the modes matched to your model. Try this if the clean modes shown for your model do not work correctly.",
 										"type": "boolean",
 										"default": false
 									},
 									"useVacationModeToSendVacuumToDock": {
 										"title": "Use \"Vacation\" Mode To Send Vacuum To Dock",
+										"description": "Add a \"Go Vacation\" clean mode. Choosing it stops the vacuum and sends it back to the dock. Useful for apps that have no Dock button.",
 										"type": "boolean",
 										"default": false
 									},
 									"enableCleanModeMapping": {
 										"title": "Enable Custom Clean Mode Mapping",
+										"description": "Choose the suction power, water flow and mop route used by the Vacuum, Mop and Vacuum & Mop clean modes. The settings appear below when this is on.",
 										"type": "boolean",
 										"default": false
 									},
 									"overrideMatterConfiguration": {
 										"title": "Override Matter Configuration",
+										"description": "Change the vendor name, vendor ID, product name and product ID the vacuum reports to Matter (the \"Model\" shown in Apple Home). The settings appear below and apply when the plugin starts.",
 										"type": "boolean",
 										"default": false
 									},
 									"enableEmailNotification": {
 										"title": "Enable Email Notification",
+										"description": "Send an email when the connection to a vacuum connects, drops, goes offline or has an error, plus a test email at every start. The email server settings appear below.",
 										"type": "boolean",
 										"default": false
 									},
@@ -258,12 +281,6 @@
 										"type": "integer",
 										"default": 600,
 										"minimum": 120
-									},
-									"clearStorageOnStartup": {
-										"title": "Clear Storage On Startup",
-										"description": "Clear persistence storage and re-initialize the plugin on next startup.",
-										"type": "boolean",
-										"default": false
 									}
 								}
 							}
@@ -441,18 +458,22 @@
 											},
 											"matterVendorId": {
 												"title": "Vendor Id",
-												"type": "number",
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 65535,
 												"default": 65521
 											},
 											"matterProductName": {
 												"title": "Default Model Name in Apple Home (all devices)",
 												"type": "string",
-												"default": "Robotic Vaccum Cleaner",
+												"default": "Robotic Vacuum Cleaner",
 												"maxLength": 32
 											},
 											"matterProductId": {
 												"title": "Product Id",
-												"type": "number",
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 65535,
 												"default": 32768
 											},
 											"deviceProductNames": {
@@ -524,11 +545,14 @@
 											},
 											"smtpPort": {
 												"title": "SMTP Port",
-												"type": "number",
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 65535,
 												"default": 587
 											},
 											"smtpSecure": {
 												"title": "Use TLS (port 465)",
+												"description": "Turn ON only for port 465 (encrypted from the start). Keep OFF for port 587 (the connection upgrades to TLS by itself). A wrong pairing usually makes sending fail.",
 												"type": "boolean",
 												"default": false
 											},
@@ -543,7 +567,16 @@
 											},
 											"recipient": {
 												"title": "Recipient Email",
-												"type": "string"
+												"type": "string",
+												"format": "email"
+											},
+											"sendTestEmail": {
+												"type": "boolean",
+												"buttonText": "SEND TEST EMAIL",
+												"buttonClose": false,
+												"buttonSave": false,
+												"default": false,
+												"description": "Send one test email now with the settings shown on this page. You do not need to save first. Check your inbox and spam folder."
 											}
 										},
 										"required": ["smtpHost", "smtpUser", "smtpPassword", "recipient"]

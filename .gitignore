@@ -45,3 +45,5 @@ workspace/*
 !workspace/todo-task/
 !workspace/to_do.md
 !workspace/claude_history.md
+# Local Claude Code settings
+.claude/settings.local.json

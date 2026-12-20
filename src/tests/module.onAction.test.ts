@@ -66,6 +66,56 @@ describe('RoborockMatterbridgePlatform.onAction', () => {
 			expect(handleSpy).toHaveBeenCalledWith('verifyCode', '123456', formData);
 			expect(debugSpy).not.toHaveBeenCalledWith(expect.stringContaining('Ignoring'));
 		});
+
+		it.each(['reLogin', 'clearStorage'])(
+			'should delegate %s to the MaintenanceActionHandler when the auth handler does not handle it',
+			async (action) => {
+				// Arrange
+				vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(false);
+				const maintenanceSpy = vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(true);
+				const debugSpy = vi.spyOn(platform.log, 'debug');
+				// Act
+				await platform.onAction(action, undefined, 'root_authentication');
+				// Assert
+				expect(maintenanceSpy).toHaveBeenCalledWith(action);
+				expect(debugSpy).not.toHaveBeenCalledWith(expect.stringContaining('Ignoring unknown action'));
+			},
+		);
+
+		it('should not call the MaintenanceActionHandler when the auth handler handles the action', async () => {
+			// Arrange
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(true);
+			const maintenanceSpy = vi.spyOn(platform['maintenanceActionHandler'], 'handle');
+			// Act
+			await platform.onAction('verifyCode', '123456', undefined, createFormData());
+			// Assert
+			expect(maintenanceSpy).not.toHaveBeenCalled();
+		});
+
+		it('should delegate sendTestEmail to the EmailActionHandler with action and formData', async () => {
+			// Arrange
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(false);
+			vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(false);
+			const emailSpy = vi.spyOn(platform['emailActionHandler'], 'handle').mockResolvedValue(true);
+			const debugSpy = vi.spyOn(platform.log, 'debug');
+			const formData = createFormData();
+			// Act
+			await platform.onAction('sendTestEmail', undefined, 'id', formData);
+			// Assert
+			expect(emailSpy).toHaveBeenCalledWith('sendTestEmail', formData);
+			expect(debugSpy).not.toHaveBeenCalledWith(expect.stringContaining('Ignoring unknown action'));
+		});
+
+		it('should handle reLogin in the MaintenanceActionHandler and not call the EmailActionHandler', async () => {
+			// Arrange
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(false);
+			vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(true);
+			const emailSpy = vi.spyOn(platform['emailActionHandler'], 'handle');
+			// Act
+			await platform.onAction('reLogin', undefined, 'root_authentication');
+			// Assert
+			expect(emailSpy).not.toHaveBeenCalled();
+		});
 	});
 
 	describe('unknown action', () => {
@@ -98,7 +148,7 @@ describe('RoborockMatterbridgePlatform.onAction', () => {
 			// Arrange
 			const restartSpy = vi.spyOn(platform, 'wssSendRestartRequired').mockImplementation(() => {});
 			// Act
-			platform['authActionHandler']['requestRestart']();
+			platform['maintenanceActionHandler']['requestRestart']();
 			// Assert
 			expect(restartSpy).toHaveBeenCalledTimes(1);
 		});

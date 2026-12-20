@@ -41,6 +41,11 @@ export const VERIFICATION_CODE_RATE_LIMIT_MS = 15 * 60 * 1000;
 export const DEFAULT_REFRESH_INTERVAL_SECONDS = 60;
 
 /**
+ * Minimum allowed refresh interval for home data requests (30 seconds).
+ */
+export const MIN_REFRESH_INTERVAL_SECONDS = 30;
+
+/**
  * Small buffer added to refresh interval to prevent timing conflicts (100ms).
  */
 export const REFRESH_INTERVAL_BUFFER_MS = 100;

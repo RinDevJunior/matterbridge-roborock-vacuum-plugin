@@ -21,12 +21,6 @@ export abstract class BaseAuthStrategy {
 
 	/** Try to authenticate with cached token if available and not bypassed. */
 	protected async tryAuthenticateWithCachedToken(username: string): Promise<UserData | undefined> {
-		if (this.configManager.alwaysExecuteAuthentication) {
-			this.logger.debug('Always execute authentication on startup');
-			await this.userDataRepository.clearUserData();
-			return undefined;
-		}
-
 		const savedUserData = await this.userDataRepository.loadUserData(username);
 		if (!savedUserData) {
 			this.logger.debug('No saved user data found');

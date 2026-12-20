@@ -7,7 +7,13 @@ import { RoborockMatterbridgePlatform } from '../module.js';
 import type { BurstPollingManager } from '../platform/burstPollingManager.js';
 import type { PlatformRunner } from '../platformRunner.js';
 import type { RoborockService } from '../services/roborockService.js';
-import { asPartial, createMockLocalStorage, createMockLogger, createMockMatterbridge } from './helpers/testUtils.js';
+import {
+	asPartial,
+	asType,
+	createMockLocalStorage,
+	createMockLogger,
+	createMockMatterbridge,
+} from './helpers/testUtils.js';
 
 function createMockConfig(overrides: Partial<RoborockPluginPlatformConfig> = {}): RoborockPluginPlatformConfig {
 	return {
@@ -176,21 +182,117 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 			expect(mockPersist.init).toHaveBeenCalled();
 		});
 
-		it('should return early when clearStorageOnStartup is enabled', async () => {
-			Object.defineProperty(platform.configManager, 'isClearStorageOnStartupEnabled', {
-				get: () => true,
-				configurable: true,
-			});
-
+		it('should return early before validateConfig when legacy clearStorageOnStartup is enabled with advanced features on', async () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			config.advancedFeature.enableAdvancedFeature = true;
+			config.advancedFeature.settings.clearStorageOnStartup = true;
+			const discoverSpy = vi.spyOn(platform.discovery, 'discoverDevices');
+			// Act
 			await platform.onStart('test');
-
+			// Assert
 			expect(mockPersist.init).toHaveBeenCalled();
 			expect(platform.configManager.validateConfig).not.toHaveBeenCalled();
+			expect(discoverSpy).not.toHaveBeenCalled();
+			expect(platform['pendingLegacyClearStorage']).toBe(true);
 		});
 
-		it('should clear persistence when alwaysExecuteAuthentication is true', async () => {
-			Object.defineProperty(platform.configManager, 'alwaysExecuteAuthentication', {
-				get: () => true,
+		it('should clear persistence and continue startup when legacy forceAuthentication is true', async () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			config.authentication.forceAuthentication = true;
+			const discoverSpy = vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
+				platform.discovery.roborockService = asPartial<RoborockService>({});
+				return true;
+			});
+			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			// Act
+			await platform.onStart('test');
+			// Assert
+			expect(mockPersist.clear).toHaveBeenCalled();
+			expect(discoverSpy).toHaveBeenCalled();
+		});
+
+		it('should save the config with legacy keys removed exactly once when a legacy key was present', async () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			config.authentication.forceAuthentication = false;
+			const saveSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
+				platform.discovery.roborockService = asPartial<RoborockService>({});
+				return true;
+			});
+			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			// Act
+			await platform.onStart('test');
+			// Assert
+			expect(saveSpy).toHaveBeenCalledTimes(1);
+			const savedConfig = asType<RoborockPluginPlatformConfig>(saveSpy.mock.calls[0]?.[0]);
+			expect(Object.hasOwn(savedConfig.authentication, 'forceAuthentication')).toBe(false);
+			expect(Object.hasOwn(savedConfig.advancedFeature.settings, 'clearStorageOnStartup')).toBe(false);
+		});
+
+		it('should not save the config when no legacy keys are present', async () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			delete config.authentication.forceAuthentication;
+			delete config.advancedFeature.settings.clearStorageOnStartup;
+			const saveSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
+				platform.discovery.roborockService = asPartial<RoborockService>({});
+				return true;
+			});
+			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			// Act
+			await platform.onStart('test');
+			// Assert
+			expect(saveSpy).not.toHaveBeenCalled();
+		});
+
+		it('should warn and continue startup when saving the migrated config throws', async () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			config.authentication.forceAuthentication = false;
+			vi.spyOn(platform, 'saveConfig').mockImplementation(() => {
+				throw new Error('read-only file system');
+			});
+			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
+				platform.discovery.roborockService = asPartial<RoborockService>({});
+				return true;
+			});
+			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			// Act
+			await platform.onStart('test');
+			// Assert
+			expect(mockLogger.warn).toHaveBeenCalledWith(
+				expect.stringContaining('Could not save the migrated config: read-only file system'),
+			);
+			expect(platform.state.isStartupCompleted).toBe(true);
+		});
+
+		it('should not clear persistence and should remove keys when both legacy switches are false', async () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			config.authentication.forceAuthentication = false;
+			config.advancedFeature.settings.clearStorageOnStartup = false;
+			vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
+				platform.discovery.roborockService = asPartial<RoborockService>({});
+				return true;
+			});
+			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			// Act
+			await platform.onStart('test');
+			// Assert
+			expect(mockPersist.clear).not.toHaveBeenCalled();
+			expect(platform.state.isStartupCompleted).toBe(true);
+			expect(Object.hasOwn(config.authentication, 'forceAuthentication')).toBe(false);
+		});
+
+		it('should log the SMTP pairing warning when smtpPairingWarning returns a string', async () => {
+			// Arrange
+			Object.defineProperty(platform.configManager, 'smtpPairingWarning', {
+				get: () => 'SMTP warning text',
 				configurable: true,
 			});
 			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
@@ -198,10 +300,27 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 				return true;
 			});
 			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
-
+			// Act
 			await platform.onStart('test');
+			// Assert
+			expect(mockLogger.warn).toHaveBeenCalledWith('SMTP warning text');
+		});
 
-			expect(mockPersist.clear).toHaveBeenCalled();
+		it('should not log an SMTP pairing warning when smtpPairingWarning returns undefined', async () => {
+			// Arrange
+			Object.defineProperty(platform.configManager, 'smtpPairingWarning', {
+				get: () => undefined,
+				configurable: true,
+			});
+			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
+				platform.discovery.roborockService = asPartial<RoborockService>({});
+				return true;
+			});
+			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			// Act
+			await platform.onStart('test');
+			// Assert
+			expect(mockLogger.warn).not.toHaveBeenCalledWith(expect.stringContaining('SMTP'));
 		});
 
 		it('should fail when roborockService is undefined after discovery', async () => {
@@ -282,40 +401,26 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 			expect(platform.log.error).toHaveBeenCalledWith('requestHomeData (interval) failed: string error');
 		});
 
-		it('should clear storage and unregister when clearStorageOnStartup is enabled', async () => {
-			Object.defineProperty(platform.configManager, 'isClearStorageOnStartupEnabled', {
-				get: () => true,
-				configurable: true,
-			});
-			Object.defineProperty(platform.configManager, 'rawConfig', {
-				get: () => ({
-					authentication: { verificationCode: 'abc' },
-					advancedFeature: { settings: { clearStorageOnStartup: true } },
-				}),
-				configurable: true,
-			});
-			Object.defineProperty(platform, 'onConfigChanged', {
-				value: vi.fn().mockResolvedValue(undefined),
-				configurable: true,
-			});
-
+		it('should run CLEAR STORAGE once via the MaintenanceActionHandler when a legacy clear was pending', async () => {
+			// Arrange
+			platform['pendingLegacyClearStorage'] = true;
+			const handleSpy = vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(true);
+			// Act
 			await platform.onConfigure();
-
-			expect(platform.log.warn).toHaveBeenCalledWith('Clearing persistence storage as per configuration.');
-			expect(mockPersist.clear).toHaveBeenCalled();
-			expect((platform as any).unregisterAllDevices).toHaveBeenCalled();
+			await platform.onConfigure();
+			// Assert
+			expect(handleSpy).toHaveBeenCalledTimes(1);
+			expect(handleSpy).toHaveBeenCalledWith('clearStorage');
+			expect(platform['pendingLegacyClearStorage']).toBe(false);
 		});
 
-		it('should handle error during clearStorage flow', async () => {
-			Object.defineProperty(platform.configManager, 'isClearStorageOnStartupEnabled', {
-				get: () => true,
-				configurable: true,
-			});
-			mockPersist.clear = vi.fn().mockRejectedValue(new Error('Storage error'));
-
+		it('should not run CLEAR STORAGE when no legacy clear is pending', async () => {
+			// Arrange
+			const handleSpy = vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(true);
+			// Act
 			await platform.onConfigure();
-
-			expect(platform.log.error).toHaveBeenCalledWith(expect.stringContaining('Error clearing persistence storage'));
+			// Assert
+			expect(handleSpy).not.toHaveBeenCalled();
 		});
 	});
 
@@ -426,69 +531,26 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 	});
 
 	describe('onConfigure - email notification', () => {
-		it('should send test email notification when enabled and roborockService is available', async () => {
+		it('should complete onConfigure without sending a start email when email notification is enabled', async () => {
+			// Arrange
 			platform.state.setStartupCompleted(true);
 			platform.platformRunner = asPartial<PlatformRunner>({
 				requestHomeData: vi.fn().mockResolvedValue(undefined),
 				startWatchdog: vi.fn(),
 				stopWatchdog: vi.fn(),
 			});
-
-			const mockSendTestEmail = vi.fn().mockResolvedValue(undefined);
-			platform.discovery.roborockService = asPartial<RoborockService>({
-				sendTestEmailNotification: mockSendTestEmail,
-			});
-
+			platform.discovery.roborockService = asPartial<RoborockService>({});
 			Object.defineProperty(platform.configManager, 'isEmailNotificationEnabled', {
 				get: () => true,
 				configurable: true,
 			});
-
+			const snackbarSpy = vi.fn();
+			platform['snackbarMessage'] = snackbarSpy;
+			// Act
 			await platform.onConfigure();
-
-			expect(mockSendTestEmail).toHaveBeenCalledOnce();
-		});
-
-		it('should not send test email when email notification is disabled', async () => {
-			platform.state.setStartupCompleted(true);
-			platform.platformRunner = asPartial<PlatformRunner>({
-				requestHomeData: vi.fn().mockResolvedValue(undefined),
-				startWatchdog: vi.fn(),
-				stopWatchdog: vi.fn(),
-			});
-
-			const mockSendTestEmail = vi.fn().mockResolvedValue(undefined);
-			platform.discovery.roborockService = asPartial<RoborockService>({
-				sendTestEmailNotification: mockSendTestEmail,
-			});
-
-			Object.defineProperty(platform.configManager, 'isEmailNotificationEnabled', {
-				get: () => false,
-				configurable: true,
-			});
-
-			await platform.onConfigure();
-
-			expect(mockSendTestEmail).not.toHaveBeenCalled();
-		});
-
-		it('should not send test email when roborockService is undefined', async () => {
-			platform.state.setStartupCompleted(true);
-			platform.platformRunner = asPartial<PlatformRunner>({
-				requestHomeData: vi.fn().mockResolvedValue(undefined),
-				startWatchdog: vi.fn(),
-				stopWatchdog: vi.fn(),
-			});
-			platform.discovery.roborockService = undefined;
-
-			Object.defineProperty(platform.configManager, 'isEmailNotificationEnabled', {
-				get: () => true,
-				configurable: true,
-			});
-
-			await platform.onConfigure();
-
-			expect(platform.log.notice).toHaveBeenCalledWith('onConfigure called');
+			// Assert
+			expect(snackbarSpy).toHaveBeenCalledWith('Roborock Vacuum Plugin is ready', 5000, 'success');
+			expect(platform.discovery.roborockService).not.toHaveProperty('sendTestEmailNotification');
 		});
 	});
 });

@@ -4,6 +4,41 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-20 — Settings: SEND TEST EMAIL button, stricter settings, start test email removed (branch feat/settings-actions)
+
+**Task:** Add a SEND TEST EMAIL action button, remove the test email sent at every start, and enforce stricter settings bounds with a runtime fix-up and region names (second change on `feat/settings-actions`, on top of 2b9faa3).
+**Changes:**
+
+- `src/platform/emailActionHandler.ts` — new; handles `advancedFeature.settings.emailNotificationSettings.sendTestEmail` via `onAction`; uses form values with saved config as fallback; error toast on missing field, success/failure toast; password and formData never logged
+- `src/platform/EmailNotificationService.ts` — `sendTestEmail` rejects on failure via private `deliver()`; `send()` for real alerts still swallows errors
+- `src/platform/ConnectionService.ts`, `src/platform/RoborockService.ts` — start test email and dead `sendTestEmailNotification` removed
+- `src/platform/settingsNormalizer.ts` — new; `normalizeSettings` runs once in PlatformConfigManager constructor: refreshInterval below 30 or invalid becomes 30; matterVendorId/matterProductId outside 1-65535 or non-integer fall back to 65521/32768; warnings logged
+- `schema` / config type — refreshInterval minimum 30; vendor/product id and smtpPort integers 1-65535; recipient `format: email`; region `oneOf` const/title (United States / Americas, Europe, China, Russia), saved values unchanged
+- `README.md` — SEND TEST EMAIL and settings bounds documented
+- `src/tests/**` — 3 new test files plus updates to existing ones
+
+**Outcome:** Pass (format, lint, type-check, tests). Plan approved by user. Not yet committed. Region dropdown and email format verified statically only; SMTP send not verified against a real server.
+
+---
+
+## 2026-12-20 — Settings actions: RE-LOGIN and CLEAR STORAGE buttons, legacy switch removal (branch feat/settings-actions)
+
+**Task:** Replace the `authentication.forceAuthentication` and `advancedFeature.settings.clearStorageOnStartup` switches with one-time action buttons, migrate old values, and fix config descriptions and the SMTP pairing warning (stacked on `feat/guided-setup`, PR 204).
+**Changes:**
+
+- `src/platform/maintenanceActionHandler.ts` — new; RE-LOGIN (deletes saved userData, toast, restart request) and CLEAR STORAGE (persist.clear, unregister devices, blank stale verificationCode, saveConfig, toast, restart request) via `onAction`
+- `src/platform/legacySwitchMigration.ts` — new; one-time migration in onStart after persist.init; deletes both old keys and saves (save failure only warns); applies old effect once, clearStorageOnStartup only when advanced features are on
+- `src/platform/BaseAuthStrategy.ts`, `src/platform/DeviceDiscovery.ts`, `src/platform/authActionHandler.ts` — old getters and force-auth branches removed
+- `src/platform/PlatformConfigManager.ts` — new `smtpPairingWarning` logs a startup warning for 587 with TLS on, or 465 with TLS off
+- `schema` / config type — 2 switches removed, 2 action buttons added, 8 advanced option descriptions added, `smtpSecure` description updated
+- `matterProductName` default — typo fixed (Vaccum to Vacuum)
+- `README.md` — settings actions and migration documented
+- `src/tests/**` — 52 new tests in 3 new files, about 22 added to existing files, 3 rewritten, 10 removed
+
+**Outcome:** Pass (format, lint, type-check, tests). Plan approved by user. Not yet committed. Follow-ups: real-install check of RE-LOGIN and CLEAR STORAGE; migration check on a real config with old keys set to true. Accepted exception: `useVacationModeToSendVacuumToDock` description has 3 sentences; the description test exempts it.
+
+---
+
 ## 2026-12-20 — Guided setup: white-list device picker and verification-code SEND CODE / VERIFY
 
 **Task:** Add Matterbridge "Add a device from the list" picker to the white list, and SEND CODE / VERIFY buttons to verification-code login (branch `feat/guided-setup`, uncommitted).
