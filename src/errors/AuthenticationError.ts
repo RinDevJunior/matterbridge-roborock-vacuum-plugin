@@ -17,6 +17,16 @@ export class VerificationCodeExpiredError extends AuthenticationError {
 	}
 }
 
+/** Verification code is wrong (API code 2018). */
+export class VerificationCodeInvalidError extends AuthenticationError {
+	constructor(email?: string) {
+		super('The code is wrong. Check the email and try again.', {
+			reason: 'CODE_INVALID',
+			email,
+		});
+	}
+}
+
 /** Invalid username or password. */
 export class InvalidCredentialsError extends AuthenticationError {
 	constructor(username?: string) {

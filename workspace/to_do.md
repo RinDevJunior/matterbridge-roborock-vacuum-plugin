@@ -20,13 +20,13 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 - [ ] **Settings: region dropdown and recipient email format on a real Matterbridge settings page** — verified statically only
 - [ ] **Settings: real SMTP check of SEND TEST EMAIL** — confirm success and failure toasts against a real server
-- [ ] **Settings: move SMTP port constants from emailActionHandler into src/constants/** — minor cleanup
+- [x] **Settings: move SMTP port constants from emailActionHandler into src/constants/** — moved to src/constants/email.ts
 - [ ] **Settings actions: real-install check of RE-LOGIN and CLEAR STORAGE buttons** — confirm toast, restart request, and clean storage on a live Matterbridge
 - [ ] **Settings actions: migration on a real config** — verify old `forceAuthentication` and `clearStorageOnStartup` set to true apply once and are removed
-- [ ] **Settings actions: `useVacationModeToSendVacuumToDock` description** — 3 sentences; test exemption accepted; shorten if revisited
+- [x] **Settings actions: `useVacationModeToSendVacuumToDock` description** — shortened to 2 sentences, exemption removed
 - [ ] **Guided setup: real-install check of add-from-list button** — confirm it appears for the nested `pluginConfiguration.whiteList`
 - [ ] **Guided setup: real-device check of SEND CODE / VERIFY** — end to end login with a real verification code
-- [ ] **Guided setup: wrong-code error message** — may show "code has expired" via AuthenticationService error mapping; consider distinguishing
+- [x] **Guided setup: wrong-code error message** — API code 2018 now shows "The code is wrong" (VerificationCodeInvalidError)
 - [ ] **Real-device check of rc07 over several days** — beyond the one full clean passed on 2026-10-18; watch for stuck transactions
 - [ ] **PR #165 (dev to main, 1.2.0 release PR)** — still open; description updated 2026-10-18; public 1.2.0 still needs version bump + GitHub release
 - [ ] **Older issues #107, #80, #69, #63, #42** — unchanged

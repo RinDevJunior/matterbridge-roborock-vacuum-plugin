@@ -223,7 +223,7 @@
 									},
 									"useVacationModeToSendVacuumToDock": {
 										"title": "Use \"Vacation\" Mode To Send Vacuum To Dock",
-										"description": "Add a \"Go Vacation\" clean mode. Choosing it stops the vacuum and sends it back to the dock. Useful for apps that have no Dock button.",
+										"description": "Add a \"Go Vacation\" clean mode that stops the vacuum and sends it back to the dock. Useful for apps that have no Dock button.",
 										"type": "boolean",
 										"default": false
 									},

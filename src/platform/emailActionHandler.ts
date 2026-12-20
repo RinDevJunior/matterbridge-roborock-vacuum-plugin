@@ -1,6 +1,7 @@
 import type { PlatformConfig } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
 
+import { DEFAULT_SMTP_PORT, MAX_SMTP_PORT, MIN_SMTP_PORT } from '../constants/index.js';
 import type { EmailNotificationSettings, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
 import { EmailNotificationService } from '../services/emailNotificationService.js';
 import type { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
@@ -9,9 +10,6 @@ import { PlatformConfigManager } from './platformConfigManager.js';
 export const SEND_TEST_EMAIL_ACTION = 'sendTestEmail';
 
 const TEST_EMAIL_TIMEOUT_MS = 20000;
-const DEFAULT_SMTP_PORT = 587;
-const MIN_SMTP_PORT = 1;
-const MAX_SMTP_PORT = 65535;
 
 type StringSettingKey = 'smtpHost' | 'smtpUser' | 'smtpPassword' | 'recipient';
 

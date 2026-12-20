@@ -138,9 +138,7 @@ describe('settings actions schema', () => {
 			expect(description?.trim().length).toBeGreaterThan(0);
 		});
 
-		// useVacationModeToSendVacuumToDock is excluded: its planned final text has 3 sentences (see test-plan conflict).
-		const TWO_SENTENCE_KEYS = ADVANCED_OPTION_KEYS.filter((key) => key !== 'useVacationModeToSendVacuumToDock');
-		it.each(TWO_SENTENCE_KEYS)('should keep %s description to at most 2 sentences', (key) => {
+		it.each(ADVANCED_OPTION_KEYS)('should keep %s description to at most 2 sentences', (key) => {
 			// Arrange
 			const description = findAdvancedSetting(key)?.description ?? '';
 			// Act
