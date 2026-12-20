@@ -53,9 +53,6 @@ describe('PasswordAuthStrategy', () => {
 			get rawConfig() {
 				return mockRawConfig;
 			},
-			get alwaysExecuteAuthentication() {
-				return mockRawConfig.authentication.forceAuthentication ?? false;
-			},
 		});
 
 		strategy = new PasswordAuthStrategy(mockAuthService, mockUserDataRepository, mockConfigManager, mockLogger);
@@ -82,21 +79,6 @@ describe('PasswordAuthStrategy', () => {
 				expect(mockAuthService.loginWithCachedToken).toHaveBeenCalledWith('test@example.com', mockUserData);
 				expect(mockAuthService.loginWithPassword).not.toHaveBeenCalled();
 				expect(mockLogger.notice).toHaveBeenCalledWith('Successfully authenticated with cached token');
-			});
-
-			it('should skip cached token when alwaysExecuteAuthentication is true', async () => {
-				asType<AuthenticationConfiguration>(mockConfigManager.rawConfig.authentication).forceAuthentication = true;
-				const context = createContext('test@example.com', 'password123');
-				vi.mocked(mockAuthService.loginWithPassword).mockResolvedValue(mockUserData);
-				vi.mocked(mockUserDataRepository.saveUserData).mockResolvedValue();
-
-				const result = await strategy.authenticate(context);
-
-				expect(mockUserDataRepository.clearUserData).toHaveBeenCalled();
-				expect(mockUserDataRepository.loadUserData).not.toHaveBeenCalled();
-				expect(mockAuthService.loginWithCachedToken).not.toHaveBeenCalled();
-				expect(mockAuthService.loginWithPassword).toHaveBeenCalledWith('test@example.com', 'password123');
-				expect(result).toEqual(mockUserData);
 			});
 
 			it('should fall back to password auth when no cached token exists', async () => {

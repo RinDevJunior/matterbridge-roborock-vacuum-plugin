@@ -77,11 +77,10 @@ function makeFormData(authentication: Record<string, unknown> = { username: 'a@b
 	return asPartial<PlatformConfig>({ authentication });
 }
 
-function createMockAuthConfigManager(username = 'a@b.c', region = 'US', alwaysExecute = false): PlatformConfigManager {
+function createMockAuthConfigManager(username = 'a@b.c', region = 'US'): PlatformConfigManager {
 	const configManager = createMockConfigManager();
 	Object.defineProperty(configManager, 'username', { get: () => username, configurable: true });
 	Object.defineProperty(configManager, 'region', { get: () => region, configurable: true });
-	Object.defineProperty(configManager, 'alwaysExecuteAuthentication', { get: () => alwaysExecute, configurable: true });
 	return configManager;
 }
 
@@ -290,37 +289,16 @@ describe('AuthActionHandler', () => {
 			expect(requestRestart).toHaveBeenCalledTimes(1);
 		});
 
-		it('should show a force authentication warning after the success toast when forceAuthentication is true', async () => {
+		it('should show exactly one success toast and no warning toast when login succeeds', async () => {
 			// Arrange
-			const formData = makeFormData({ username: 'a@b.c', region: 'US', forceAuthentication: true });
-			// Act
-			await handler.handle('verifyCode', '123456', formData);
-			// Assert
-			expect(toast).toHaveBeenCalledWith(expect.stringContaining('Force Authentication'), 15000, 'warning');
-			expect(toast.mock.invocationCallOrder[1]).toBeGreaterThan(toast.mock.invocationCallOrder[0]);
-			expect(requestRestart).toHaveBeenCalledTimes(1);
-		});
-
-		it('should show no warning toast when forceAuthentication is false', async () => {
-			// Arrange
-			const formData = makeFormData({ username: 'a@b.c', region: 'US', forceAuthentication: false });
+			authenticationService.loginWithVerificationCode.mockResolvedValue({ token: 't', region: 'us' });
+			const formData = makeFormData({ username: 'a@b.c', region: 'US' });
 			// Act
 			await handler.handle('verifyCode', '123456', formData);
 			// Assert
 			expect(toast).toHaveBeenCalledTimes(1);
 			expect(toast).toHaveBeenCalledWith(expect.stringContaining('Login successful'), 10000, 'success');
 			expect(toast.mock.calls.some(([, , severity]) => severity === 'warning')).toBe(false);
-		});
-
-		it('should fall back to alwaysExecuteAuthentication for forceAuthentication when formData omits it', async () => {
-			// Arrange
-			configManager = createMockAuthConfigManager('a@b.c', 'US', true);
-			handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, log);
-			const formData = makeFormData({ username: 'a@b.c', region: 'US' });
-			// Act
-			await handler.handle('verifyCode', '123456', formData);
-			// Assert
-			expect(toast).toHaveBeenCalledWith(expect.stringContaining('Force Authentication'), 15000, 'warning');
 		});
 	});
 

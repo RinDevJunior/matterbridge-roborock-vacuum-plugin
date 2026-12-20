@@ -195,7 +195,6 @@ describe('PlatformConfigManager', () => {
 			expect(manager.isMultipleMapEnabled).toBe(false);
 			expect(manager.showRoutinesAsRoom).toBe(true);
 			expect(manager.forceRunAtDefault).toBe(true);
-			expect(manager.alwaysExecuteAuthentication).toBe(false);
 			expect(manager.includeDockStationStatus).toBe(true);
 		});
 
@@ -303,24 +302,6 @@ describe('PlatformConfigManager', () => {
 			};
 			manager = PlatformConfigManager.create(config, mockLogger);
 			expect(manager.matterOverrideSettings).toBeDefined();
-		});
-
-		it('should return false for isClearStorageOnStartupEnabled when advanced feature is disabled', () => {
-			config.advancedFeature = {
-				enableAdvancedFeature: false,
-				settings: { ...createDefaultAdvancedFeature().settings, clearStorageOnStartup: true },
-			};
-			manager = PlatformConfigManager.create(config, mockLogger);
-			expect(manager.isClearStorageOnStartupEnabled).toBe(false);
-		});
-
-		it('should return true for isClearStorageOnStartupEnabled when advanced feature is enabled', () => {
-			config.advancedFeature = {
-				enableAdvancedFeature: true,
-				settings: { ...createDefaultAdvancedFeature().settings, clearStorageOnStartup: true },
-			};
-			manager = PlatformConfigManager.create(config, mockLogger);
-			expect(manager.isClearStorageOnStartupEnabled).toBe(true);
 		});
 
 		it('should return false for isCustomCleanModeMappingEnabled when advanced feature is disabled', () => {
@@ -862,6 +843,74 @@ describe('PlatformConfigManager', () => {
 			manager = PlatformConfigManager.create(config, mockLogger);
 			// Act & Assert
 			expect(manager.isEstimatedEndTimeEnabled).toBe(false);
+		});
+	});
+
+	describe('smtpPairingWarning', () => {
+		function withEmail(smtpPort: number | undefined, smtpSecure: boolean | undefined, enabled = true) {
+			config.advancedFeature = {
+				enableAdvancedFeature: true,
+				settings: {
+					...createDefaultAdvancedFeature().settings,
+					enableEmailNotification: enabled,
+					emailNotificationSettings: { smtpHost: 'smtp.example.com', smtpPort, smtpSecure },
+				},
+			};
+			manager = PlatformConfigManager.create(config, mockLogger);
+		}
+
+		it.each([
+			{ label: 'port 587 with TLS on', port: 587, secure: true, expected: 'port 587' },
+			{ label: 'port 465 with TLS off', port: 465, secure: false, expected: 'port 465' },
+			{ label: 'port 465 with TLS undefined', port: 465, secure: undefined, expected: 'port 465' },
+		])('should return a warning mentioning the port when $label', ({ port, secure, expected }) => {
+			// Arrange
+			withEmail(port, secure);
+			// Act
+			const warning = manager.smtpPairingWarning;
+			// Assert
+			expect(warning).toContain(expected);
+		});
+
+		it.each([
+			{ label: 'port 587 with TLS off', port: 587, secure: false },
+			{ label: 'port 465 with TLS on', port: 465, secure: true },
+			{ label: 'port undefined and TLS undefined (defaults 587/off)', port: undefined, secure: undefined },
+			{ label: 'port 2525 with TLS on', port: 2525, secure: true },
+		])('should return undefined when email is enabled and $label', ({ port, secure }) => {
+			// Arrange
+			withEmail(port, secure);
+			// Act
+			const warning = manager.smtpPairingWarning;
+			// Assert
+			expect(warning).toBeUndefined();
+		});
+
+		it('should return undefined when email is disabled even with mismatching settings', () => {
+			// Arrange
+			withEmail(587, true, false);
+			// Act
+			const warning = manager.smtpPairingWarning;
+			// Assert
+			expect(warning).toBeUndefined();
+		});
+	});
+
+	describe('default advanced feature', () => {
+		it('should not include clearStorageOnStartup in default advanced settings', () => {
+			// Arrange
+			// Act
+			const settings = createDefaultAdvancedFeature().settings;
+			// Assert
+			expect(Object.hasOwn(settings, 'clearStorageOnStartup')).toBe(false);
+		});
+
+		it('should default matterProductName to Robotic Vacuum Cleaner', () => {
+			// Arrange
+			// Act
+			const productName = createDefaultAdvancedFeature().settings.matterOverrideSettings?.matterProductName;
+			// Assert
+			expect(productName).toBe('Robotic Vacuum Cleaner');
 		});
 	});
 });

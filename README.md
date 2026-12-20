@@ -104,7 +104,14 @@ With the **Verification Code** authentication method:
 2. Enter the emailed code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
 3. Restart Matterbridge once.
 
-The plain **Verification Code** text field still works as an alternative. Turn **Force Authentication** off first, otherwise the next start clears the saved login.
+The plain **Verification Code** text field still works as an alternative.
+
+#### Troubleshooting buttons
+
+- **RE-LOGIN** (Authentication): deletes the saved Roborock login now. Restart Matterbridge and the plugin logs in again.
+- **CLEAR STORAGE** (Plugin Configuration): deletes all data the plugin saved and removes its devices. Restart Matterbridge, then log in again.
+
+Upgrading: the old "Force Authentication" and "Clear Storage On Startup" switches are gone. If one was on, it runs once at the next start and is then removed from your settings.
 
 ---
 

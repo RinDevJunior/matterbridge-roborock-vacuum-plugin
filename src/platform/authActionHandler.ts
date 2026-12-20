@@ -91,7 +91,7 @@ export class AuthActionHandler {
 	}
 
 	private async verifyCode(value: string | undefined, formData: PlatformConfig | undefined): Promise<void> {
-		const { username, region, forceAuthentication } = this.resolveAuth(formData);
+		const { username, region } = this.resolveAuth(formData);
 		if (username === '') {
 			this.toastMessage('Enter your Roborock email address / phone number first.', 8000, 'error');
 			return;
@@ -124,26 +124,17 @@ export class AuthActionHandler {
 		}
 
 		this.toastMessage('Login successful. Restart Matterbridge to load your devices.', 10000, 'success');
-		if (forceAuthentication) {
-			this.toastMessage(
-				'Force Authentication is on: the next start clears this saved login. Turn Force Authentication off before restarting.',
-				15000,
-				'warning',
-			);
-		}
 		this.requestRestart();
 	}
 
 	private resolveAuth(formData: PlatformConfig | undefined): {
 		username: string;
 		region: string;
-		forceAuthentication: boolean;
 	} {
 		const auth = (formData as Partial<RoborockPluginPlatformConfig> | undefined)?.authentication;
 		return {
 			username: auth?.username?.trim() || this.configManager.username?.trim() || '',
 			region: (auth?.region ?? this.configManager.region).toUpperCase(),
-			forceAuthentication: auth?.forceAuthentication ?? this.configManager.alwaysExecuteAuthentication,
 		};
 	}
 

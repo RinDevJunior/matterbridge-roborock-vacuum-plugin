@@ -15,6 +15,8 @@ import { DeviceConfigurator } from './platform/deviceConfigurator.js';
 import { DeviceDiscovery } from './platform/deviceDiscovery.js';
 // Platform layer imports
 import { DeviceRegistry } from './platform/deviceRegistry.js';
+import { migrateLegacySwitches } from './platform/legacySwitchMigration.js';
+import { CLEAR_STORAGE_ACTION, MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
 import { PlatformRunner } from './platformRunner.js';
@@ -53,6 +55,8 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 	private rvcInterval: NodeJS.Timeout | undefined;
 	private snackbarMessage: WssSendSnackbarMessage;
 	private readonly authActionHandler: AuthActionHandler;
+	private readonly maintenanceActionHandler: MaintenanceActionHandler;
+	private pendingLegacyClearStorage = false;
 
 	public get roborockService(): RoborockService | undefined {
 		return this.discovery.roborockService;
@@ -116,6 +120,15 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			() => this.wssSendRestartRequired(),
 			this.log,
 		);
+		this.maintenanceActionHandler = new MaintenanceActionHandler(
+			this.configManager,
+			() => this.persist,
+			this.snackbarMessage,
+			() => this.wssSendRestartRequired(),
+			() => this.unregisterAllDevices(UNREGISTER_DEVICES_DELAY_MS),
+			(c) => this.saveConfig(c),
+			this.log,
+		);
 	}
 
 	// #region Lifecycle
@@ -126,11 +139,12 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		await this.clearSelect();
 		await this.persist.init();
 
-		if (this.configManager.isClearStorageOnStartupEnabled) {
-			return;
-		}
+		const legacy = migrateLegacySwitches(this.config, this.log);
+		if (legacy.configChanged) this.saveMigratedConfig();
+		this.pendingLegacyClearStorage = legacy.clearStorage;
+		if (this.pendingLegacyClearStorage) return;
 
-		if (this.configManager.alwaysExecuteAuthentication) {
+		if (legacy.clearLogin) {
 			await this.persist.clear();
 		}
 
@@ -146,6 +160,9 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			this.state.setStartupCompleted(false);
 			return;
 		}
+
+		const smtpWarning = this.configManager.smtpPairingWarning;
+		if (smtpWarning) this.log.warn(smtpWarning);
 
 		const shouldContinue = await this.discovery.discoverDevices();
 		if (!shouldContinue) {
@@ -165,6 +182,14 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		this.state.setStartupCompleted(true);
 	}
 
+	private saveMigratedConfig(): void {
+		try {
+			this.saveConfig(this.config);
+		} catch (error) {
+			this.log.warn(`Could not save the migrated config: ${error instanceof Error ? error.message : String(error)}`);
+		}
+	}
+
 	private async removeSavedCleaningRuns(): Promise<void> {
 		try {
 			const keys = await this.persist.keys();
@@ -180,29 +205,10 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		await super.onConfigure();
 		this.log.notice('onConfigure called');
 
-		if (this.configManager.isClearStorageOnStartupEnabled) {
-			this.log.warn('Clearing persistence storage as per configuration.');
-			await this.persist
-				.clear()
-				.then(() => this.unregisterAllDevices(UNREGISTER_DEVICES_DELAY_MS))
-				.then(() => {
-					this.log.notice('Please restart the platform now.');
-					this.snackbarMessage(
-						'Clear persistence storage as per configuration completed. Please restart the platform now.',
-						5000,
-						'success',
-					);
-					this.wssSendRestartRequired();
-				})
-				.then(() => {
-					const config = this.configManager.rawConfig;
-					config.authentication.verificationCode = '';
-					config.advancedFeature.settings.clearStorageOnStartup = false;
-					return this.onConfigChanged(config);
-				})
-				.catch((error: unknown) => {
-					this.log.error(`Error clearing persistence storage: ${error}`);
-				});
+		if (this.pendingLegacyClearStorage) {
+			this.pendingLegacyClearStorage = false;
+			this.log.warn('Clearing persistence storage (legacy "Clear Storage On Startup" switch was on).');
+			await this.maintenanceActionHandler.handle(CLEAR_STORAGE_ACTION);
 		}
 
 		if (!this.state.isStartupCompleted) {
@@ -264,7 +270,9 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		id?: string,
 		formData?: PlatformConfig,
 	): Promise<void> {
-		const handled = await this.authActionHandler.handle(action, value, formData);
+		const handled =
+			(await this.authActionHandler.handle(action, value, formData)) ||
+			(await this.maintenanceActionHandler.handle(action));
 		if (!handled) {
 			this.log.debug(`Ignoring unknown action "${action}"${id ? ` (id: ${id})` : ''}`);
 		}

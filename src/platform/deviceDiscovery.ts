@@ -63,16 +63,10 @@ export class DeviceDiscovery {
 			this.configManager,
 		);
 
-		const { userData, shouldContinue, isSuccess } = await this.roborockService.authenticate();
+		const { userData, shouldContinue } = await this.roborockService.authenticate();
 		if (!shouldContinue || !userData || !this.roborockService) {
 			this.log.info('Authentication incomplete, waiting for user action.');
 			return false;
-		}
-
-		if (isSuccess && this.configManager.alwaysExecuteAuthentication) {
-			const config = this.configManager.rawConfig;
-			config.authentication.forceAuthentication = false;
-			await this.platform.onConfigChanged(config);
 		}
 
 		this.log.debug('Initializing - userData:', debugStringify(userData));

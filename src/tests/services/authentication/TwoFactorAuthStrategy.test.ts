@@ -63,9 +63,6 @@ describe('TwoFactorAuthStrategy', () => {
 			get rawConfig() {
 				return mockRawConfig;
 			},
-			get alwaysExecuteAuthentication() {
-				return mockRawConfig.authentication.forceAuthentication ?? false;
-			},
 		});
 
 		strategy = new TwoFactorAuthStrategy(
@@ -115,21 +112,6 @@ describe('TwoFactorAuthStrategy', () => {
 				expect(result).toBeUndefined();
 				expect(mockUserDataRepository.clearUserData).toHaveBeenCalled();
 				expect(mockVerificationCodeService.requestVerificationCode).toHaveBeenCalledWith('test@example.com');
-			});
-
-			it('should skip cached token when alwaysExecuteAuthentication is true', async () => {
-				mockConfigManager.rawConfig.authentication.forceAuthentication = true;
-				vi.mocked(mockVerificationCodeService.isRateLimited).mockResolvedValue(false);
-				vi.mocked(mockVerificationCodeService.requestVerificationCode).mockResolvedValue();
-				vi.mocked(mockVerificationCodeService.recordCodeRequest).mockResolvedValue();
-
-				const context = createContext('test@example.com');
-				const result = await strategy.authenticate(context);
-
-				expect(result).toBeUndefined();
-				expect(mockUserDataRepository.clearUserData).toHaveBeenCalled();
-				expect(mockUserDataRepository.loadUserData).not.toHaveBeenCalled();
-				expect(mockVerificationCodeService.requestVerificationCode).toHaveBeenCalled();
 			});
 
 			it('should proceed with verification code flow when no cached data exists', async () => {

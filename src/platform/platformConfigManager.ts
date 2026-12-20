@@ -71,10 +71,6 @@ export class PlatformConfigManager {
 
 	// ─── Authentication Configuration ─────────────────────────────────────────────
 
-	public get alwaysExecuteAuthentication(): boolean {
-		return this.config.authentication.forceAuthentication;
-	}
-
 	public get username(): string {
 		return this.config.authentication.username;
 	}
@@ -130,10 +126,6 @@ export class PlatformConfigManager {
 
 	public get isAdvancedFeatureEnabled(): boolean {
 		return this.config.advancedFeature.enableAdvancedFeature;
-	}
-
-	public get isClearStorageOnStartupEnabled(): boolean {
-		return this.isAdvancedFeatureEnabled && this.advancedFeatureSettings.clearStorageOnStartup;
 	}
 
 	public get isCustomCleanModeMappingEnabled(): boolean {
@@ -252,6 +244,20 @@ export class PlatformConfigManager {
 	public get emailNotificationSettings(): EmailNotificationSettings | undefined {
 		if (!this.isEmailNotificationEnabled) return undefined;
 		return this.advancedFeatureSettings.emailNotificationSettings;
+	}
+
+	public get smtpPairingWarning(): string | undefined {
+		const settings = this.emailNotificationSettings;
+		if (!settings) return undefined;
+		const port = settings.smtpPort ?? 587;
+		const secure = settings.smtpSecure ?? false;
+		if (port === 587 && secure) {
+			return 'Email notification: SMTP port 587 normally needs "Use TLS" turned OFF (it upgrades to TLS by itself). With TLS on, sending will probably fail.';
+		}
+		if (port === 465 && !secure) {
+			return 'Email notification: SMTP port 465 needs "Use TLS" turned ON. With TLS off, sending will probably fail.';
+		}
+		return undefined;
 	}
 
 	// ─── Device Filtering ───────────────────────────────────────────────────────

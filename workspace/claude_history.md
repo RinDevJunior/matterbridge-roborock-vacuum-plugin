@@ -4,6 +4,24 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-20 — Settings actions: RE-LOGIN and CLEAR STORAGE buttons, legacy switch removal (branch feat/settings-actions)
+
+**Task:** Replace the `authentication.forceAuthentication` and `advancedFeature.settings.clearStorageOnStartup` switches with one-time action buttons, migrate old values, and fix config descriptions and the SMTP pairing warning (stacked on `feat/guided-setup`, PR 204).
+**Changes:**
+
+- `src/platform/maintenanceActionHandler.ts` — new; RE-LOGIN (deletes saved userData, toast, restart request) and CLEAR STORAGE (persist.clear, unregister devices, blank stale verificationCode, saveConfig, toast, restart request) via `onAction`
+- `src/platform/legacySwitchMigration.ts` — new; one-time migration in onStart after persist.init; deletes both old keys and saves (save failure only warns); applies old effect once, clearStorageOnStartup only when advanced features are on
+- `src/platform/BaseAuthStrategy.ts`, `src/platform/DeviceDiscovery.ts`, `src/platform/authActionHandler.ts` — old getters and force-auth branches removed
+- `src/platform/PlatformConfigManager.ts` — new `smtpPairingWarning` logs a startup warning for 587 with TLS on, or 465 with TLS off
+- `schema` / config type — 2 switches removed, 2 action buttons added, 8 advanced option descriptions added, `smtpSecure` description updated
+- `matterProductName` default — typo fixed (Vaccum to Vacuum)
+- `README.md` — settings actions and migration documented
+- `src/tests/**` — 52 new tests in 3 new files, about 22 added to existing files, 3 rewritten, 10 removed
+
+**Outcome:** Pass (format, lint, type-check, tests). Plan approved by user. Not yet committed. Follow-ups: real-install check of RE-LOGIN and CLEAR STORAGE; migration check on a real config with old keys set to true. Accepted exception: `useVacationModeToSendVacuumToDock` description has 3 sentences; the description test exempts it.
+
+---
+
 ## 2026-12-20 — Guided setup: white-list device picker and verification-code SEND CODE / VERIFY
 
 **Task:** Add Matterbridge "Add a device from the list" picker to the white list, and SEND CODE / VERIFY buttons to verification-code login (branch `feat/guided-setup`, uncommitted).
