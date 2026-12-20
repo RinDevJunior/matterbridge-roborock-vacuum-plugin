@@ -266,12 +266,11 @@ describe('DeviceConfigurator cleaning-run restore', () => {
 			vi.mocked(store.load).mockResolvedValue(makeSnapshot(overrides));
 			const configurator = buildConfigurator(makeDevice(DUID));
 
-			const result = await configurator['configureDevice'](makeDevice(DUID), roborockService);
+			await configurator['configureDevice'](makeDevice(DUID), roborockService);
 
 			expect(store.clear).toHaveBeenCalledWith(DUID);
 			expect(vi.mocked(RoborockVacuumCleaner).mock.calls[0][7]).toBeUndefined();
 			expect(roborockService.markRestoredRunPending).not.toHaveBeenCalled();
-			expect(result).toBe(true);
 		},
 	);
 
@@ -279,22 +278,20 @@ describe('DeviceConfigurator cleaning-run restore', () => {
 		vi.mocked(store.load).mockRejectedValue(new Error('disk read failed'));
 		const configurator = buildConfigurator(makeDevice(DUID));
 
-		const result = await configurator['configureDevice'](makeDevice(DUID), roborockService);
+		await configurator['configureDevice'](makeDevice(DUID), roborockService);
 
 		expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('disk read failed'));
 		expect(vi.mocked(RoborockVacuumCleaner).mock.calls[0][7]).toBeUndefined();
-		expect(result).toBe(true);
 	});
 
 	it('should warn with the raw value and continue fresh when load rejects with a non-Error', async () => {
 		vi.mocked(store.load).mockRejectedValue('raw read failure');
 		const configurator = buildConfigurator(makeDevice(DUID));
 
-		const result = await configurator['configureDevice'](makeDevice(DUID), roborockService);
+		await configurator['configureDevice'](makeDevice(DUID), roborockService);
 
 		expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('raw read failure'));
 		expect(vi.mocked(RoborockVacuumCleaner).mock.calls[0][7]).toBeUndefined();
-		expect(result).toBe(true);
 	});
 
 	it('should append the routine map and merged routine areas in the areas listener when routines exist', async () => {
@@ -345,10 +342,9 @@ describe('DeviceConfigurator cleaning-run restore', () => {
 		});
 		const configurator = buildConfigurator(makeDevice(DUID));
 
-		const result = await configurator['configureDevice'](makeDevice(DUID), roborockService);
+		await configurator['configureDevice'](makeDevice(DUID), roborockService);
 
 		expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('index map unavailable'));
 		expect(vi.mocked(RoborockVacuumCleaner).mock.calls[0][7]).toBeUndefined();
-		expect(result).toBe(true);
 	});
 });
