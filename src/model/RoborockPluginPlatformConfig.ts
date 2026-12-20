@@ -11,6 +11,8 @@ export interface AuthenticationConfiguration {
 	region: 'US' | 'EU' | 'CN' | 'RU';
 	forceAuthentication: boolean;
 	authenticationMethod: 'VerificationCode' | 'Password';
+	sendVerificationCode?: boolean;
+	verifyCode?: boolean;
 	verificationCode?: string;
 	password?: string;
 }

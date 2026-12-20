@@ -1,0 +1,106 @@
+import { MatterbridgeDynamicPlatform, type PlatformConfig, type PlatformMatterbridge } from 'matterbridge';
+import type { AnsiLogger } from 'matterbridge/logger';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
+import { RoborockMatterbridgePlatform } from '../module.js';
+import { createMockLogger } from './helpers/testUtils.js';
+import { asPartial } from './testUtils.js';
+
+function createMockMatterbridge(): PlatformMatterbridge {
+	return asPartial<PlatformMatterbridge>({
+		matterbridgeVersion: '3.5.5',
+		matterbridgePluginDirectory: '/tmp',
+		matterbridgeDirectory: '/tmp',
+	});
+}
+
+function createMockConfig(): RoborockPluginPlatformConfig {
+	return asPartial<RoborockPluginPlatformConfig>({
+		name: 'TestPlatform',
+		username: 'test@example.com',
+		whiteList: [],
+		blackList: [],
+		pluginConfiguration: asPartial<RoborockPluginPlatformConfig['pluginConfiguration']>({
+			sanitizeSensitiveLogs: false,
+			debug: false,
+		}),
+		authentication: asPartial<RoborockPluginPlatformConfig['authentication']>({
+			username: 'test@example.com',
+			region: 'US',
+			forceAuthentication: false,
+			authenticationMethod: 'Password',
+		}),
+	});
+}
+
+function createFormData(): PlatformConfig {
+	return asPartial<PlatformConfig>({
+		authentication: { username: 'a@b.c', region: 'US', password: 'secret-password' },
+	});
+}
+
+describe('RoborockMatterbridgePlatform.onAction', () => {
+	let mockLogger: AnsiLogger;
+	let platform: RoborockMatterbridgePlatform;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockLogger = createMockLogger();
+		platform = new RoborockMatterbridgePlatform(createMockMatterbridge(), mockLogger, createMockConfig());
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	describe('delegation', () => {
+		it('should delegate auth actions to the AuthActionHandler with action, value and formData', async () => {
+			// Arrange
+			const handleSpy = vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(true);
+			const debugSpy = vi.spyOn(platform.log, 'debug');
+			const formData = createFormData();
+			// Act
+			await platform.onAction('verifyCode', '123456', 'root_authentication_verifyCode', formData);
+			// Assert
+			expect(handleSpy).toHaveBeenCalledWith('verifyCode', '123456', formData);
+			expect(debugSpy).not.toHaveBeenCalledWith(expect.stringContaining('Ignoring'));
+		});
+	});
+
+	describe('unknown action', () => {
+		it('should log the action name at debug level without the value when the action is not handled', async () => {
+			// Arrange
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(false);
+			const debugSpy = vi.spyOn(platform.log, 'debug');
+			// Act
+			await platform.onAction('foo', 'top-secret-value', 'some-id');
+			// Assert
+			expect(debugSpy).toHaveBeenCalledWith(expect.stringContaining('Ignoring unknown action "foo"'));
+			expect(debugSpy).not.toHaveBeenCalledWith(expect.stringContaining('top-secret-value'));
+		});
+	});
+
+	describe('base class', () => {
+		it('should not call the base MatterbridgeDynamicPlatform onAction', async () => {
+			// Arrange
+			const baseOnActionSpy = vi.spyOn(MatterbridgeDynamicPlatform.prototype, 'onAction');
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(true);
+			// Act
+			await platform.onAction('verifyCode', '123456', undefined, createFormData());
+			// Assert
+			expect(baseOnActionSpy).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('restart wiring', () => {
+		it('should trigger wssSendRestartRequired once when the handler requests a restart', () => {
+			// Arrange
+			const restartSpy = vi.spyOn(platform, 'wssSendRestartRequired').mockImplementation(() => {});
+			// Act
+			platform['authActionHandler']['requestRestart']();
+			// Assert
+			expect(restartSpy).toHaveBeenCalledTimes(1);
+		});
+	});
+});

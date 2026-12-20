@@ -86,6 +86,7 @@ describe('DeviceDiscovery (gaps)', () => {
 		log = createMockLogger();
 		platform = asPartial<MatterbridgeDynamicPlatform>({
 			onConfigChanged: vi.fn().mockResolvedValue(undefined),
+			setSelectDevice: vi.fn(),
 		});
 		configManager = createMockConfigManager();
 		defineGetter(configManager, 'cleanModeSettings', undefined);

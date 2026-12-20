@@ -10,6 +10,7 @@ import {
 	UNREGISTER_DEVICES_DELAY_MS,
 } from './constants/index.js';
 import { RoborockPluginPlatformConfig } from './model/RoborockPluginPlatformConfig.js';
+import { AuthActionHandler } from './platform/authActionHandler.js';
 import { DeviceConfigurator } from './platform/deviceConfigurator.js';
 import { DeviceDiscovery } from './platform/deviceDiscovery.js';
 // Platform layer imports
@@ -51,6 +52,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 	private rvcInterval: NodeJS.Timeout | undefined;
 	private snackbarMessage: WssSendSnackbarMessage;
+	private readonly authActionHandler: AuthActionHandler;
 
 	public get roborockService(): RoborockService | undefined {
 		return this.discovery.roborockService;
@@ -105,6 +107,13 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			this.registry,
 			() => this.platformRunner,
 			this.snackbarMessage,
+			this.log,
+		);
+		this.authActionHandler = new AuthActionHandler(
+			this.configManager,
+			() => this.persist,
+			this.snackbarMessage,
+			() => this.wssSendRestartRequired(),
 			this.log,
 		);
 	}
@@ -247,6 +256,18 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 	public override async onChangeLoggerLevel(logLevel: LogLevel): Promise<void> {
 		this.log.notice(`Change ${PLUGIN_NAME} log level: ${logLevel} (was ${this.log.logLevel})`);
 		this.log.logLevel = logLevel;
+	}
+
+	public override async onAction(
+		action: string,
+		value?: string,
+		id?: string,
+		formData?: PlatformConfig,
+	): Promise<void> {
+		const handled = await this.authActionHandler.handle(action, value, formData);
+		if (!handled) {
+			this.log.debug(`Ignoring unknown action "${action}"${id ? ` (id: ${id})` : ''}`);
+		}
 	}
 	// #endregion Lifecycle
 }

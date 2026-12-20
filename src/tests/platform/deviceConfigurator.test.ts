@@ -1113,4 +1113,56 @@ describe('DeviceConfigurator', () => {
 			});
 		});
 	});
+
+	describe('addDevice select key', () => {
+		it('should register the select entry under the duid instead of the serialNumber when serialNumber is set', async () => {
+			// Arrange
+			const device = Object.assign(makeMockDevice('duid-1'), { serialNumber: 'sn-1' });
+			registry = createMockDeviceRegistry({
+				hasDevices: vi.fn().mockReturnValue(true),
+				getAllDevices: vi.fn().mockReturnValue([device]),
+				robotsMap: new Map(),
+			});
+			configurator = new DeviceConfigurator(
+				platform,
+				configManager,
+				registry,
+				() => platformRunner,
+				snackbarMessage,
+				log,
+			);
+			// Act
+			await configurator.onConfigureDevice(roborockService);
+			// Assert
+			expect(platform.setSelectDevice).toHaveBeenCalledWith('duid-1', 'Roborock-duid-1', undefined, 'hub');
+			expect(platform.setSelectDevice).not.toHaveBeenCalledWith(
+				'sn-1',
+				expect.anything(),
+				undefined,
+				expect.anything(),
+			);
+		});
+
+		it('should register the select entry under the duid when device has no serialNumber', async () => {
+			// Arrange
+			const device = makeMockDevice('duid-2');
+			registry = createMockDeviceRegistry({
+				hasDevices: vi.fn().mockReturnValue(true),
+				getAllDevices: vi.fn().mockReturnValue([device]),
+				robotsMap: new Map(),
+			});
+			configurator = new DeviceConfigurator(
+				platform,
+				configManager,
+				registry,
+				() => platformRunner,
+				snackbarMessage,
+				log,
+			);
+			// Act
+			await configurator.onConfigureDevice(roborockService);
+			// Assert
+			expect(platform.setSelectDevice).toHaveBeenCalledWith('duid-2', 'Roborock-duid-2', undefined, 'hub');
+		});
+	});
 });

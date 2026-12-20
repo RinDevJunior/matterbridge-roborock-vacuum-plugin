@@ -226,7 +226,7 @@ export class DeviceConfigurator {
 			this.log.warn('Cannot add device: missing rvc or deviceName');
 			return undefined;
 		}
-		this.platform.setSelectDevice(rvc.serialNumber, rvc.deviceName, undefined, 'hub');
+		this.platform.setSelectDevice(rvc.device.duid, rvc.deviceName, undefined, 'hub');
 
 		const vacuumData = rvc.device.specs;
 		const hardwareVersionString =

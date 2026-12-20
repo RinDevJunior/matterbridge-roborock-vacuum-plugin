@@ -4,6 +4,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Recently done
 
+- [x] **Guided setup: white-list picker and verification-code SEND CODE / VERIFY (branch feat/guided-setup)** — implemented, reviewed APPROVED; not yet committed
 - [x] **Release 1.2.0-rc08 published (2026-10-18 05:57 UTC)** — publish run succeeded; release comments posted on #186, #187, #188 (#184/#185 shipped in rc07 before the job existed)
 - [x] **Cleanups, sender log, CLI consumable command, two bug fixes (PR #187, d79e2e7)** — WP1–WP3 done
 - [x] **Release-comments on merged PRs (PR #186, 5ea859c)** — `announce-release` job; release PRs skipped; first real proof on rc08
@@ -15,6 +16,9 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [ ] **Guided setup: real-install check of add-from-list button** — confirm it appears for the nested `pluginConfiguration.whiteList`
+- [ ] **Guided setup: real-device check of SEND CODE / VERIFY** — end to end login with a real verification code
+- [ ] **Guided setup: wrong-code error message** — may show "code has expired" via AuthenticationService error mapping; consider distinguishing
 - [ ] **Real-device check of rc07 over several days** — beyond the one full clean passed on 2026-10-18; watch for stuck transactions
 - [ ] **PR #165 (dev to main, 1.2.0 release PR)** — still open; description updated 2026-10-18; public 1.2.0 still needs version bump + GitHub release
 - [ ] **Older issues #107, #80, #69, #63, #42** — unchanged

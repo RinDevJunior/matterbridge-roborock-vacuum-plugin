@@ -69,9 +69,17 @@ Requires matterbridge@3.11.1
 
 ### 🆔 How to Get Your DUID
 
-To get the **DUID** for your devices, you have two options:
+To get the **DUID** for your devices, you have three options:
 
-**Option 1: From Matterbridge Logs**
+**Option 1: Pick from the list in Matterbridge (recommended)**
+
+1. Open the plugin configuration and go to **White list devices**.
+2. Click the **+ / Add a device from the list** button and choose the vacuum(s).
+3. Click **Save**.
+
+The list shows your vacuums after the first successful login and restart.
+
+**Option 2: From Matterbridge Logs**
 
 1. **Start Matterbridge** with the plugin enabled.
 2. **Watch the Docker console logs directly** (not the Matterbridge UI logs, as they may be truncated).
@@ -80,13 +88,23 @@ To get the **DUID** for your devices, you have two options:
    Initializing - devices: [...]
    ```
 
-**Option 2: From the Roborock App**
+**Option 3: From the Roborock App**
 
 1. Open the **Roborock app** on your phone.
 2. Go to your **Device**.
 3. Tap **Settings** > **Product Info**.
 4. Find the **DID** field. The value will look like `rr_xxxxxxx`.
 5. **Remove the `rr_` prefix** from the DID value. The remaining string is your DUID.
+
+#### Verification code login
+
+With the **Verification Code** authentication method:
+
+1. Press **SEND CODE** to email a 6-digit code to your Roborock account.
+2. Enter the emailed code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
+3. Restart Matterbridge once.
+
+The plain **Verification Code** text field still works as an alternative. Turn **Force Authentication** off first, otherwise the next start clears the saved login.
 
 ---
 

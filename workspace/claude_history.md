@@ -4,6 +4,23 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-20 — Guided setup: white-list device picker and verification-code SEND CODE / VERIFY
+
+**Task:** Add Matterbridge "Add a device from the list" picker to the white list, and SEND CODE / VERIFY buttons to verification-code login (branch `feat/guided-setup`, uncommitted).
+**Changes:**
+
+- `src/platform/authActionHandler.ts` — new; handles SEND CODE (existing 15-minute rate limit) and VERIFY (logs in with typed code, saves token, asks for one restart, warns if Force Authentication is on) via `module.onAction`; never calls `super.onAction`
+- `src/platform/sessionIdStore.ts` — new; session-id logic extracted from the platform
+- `src/platform/DeviceDiscovery.ts` — registers every supported device by DUID with `setSelectDevice` before the white-list filter
+- `src/platform/DeviceConfigurator.ts` — `addDevice` uses DUID (was serial number, which could hide a picked vacuum)
+- `schema` / config type — `pluginConfiguration.whiteList` gets `selectFrom: "serial"`; verification-code action buttons added
+- `README.md` — guided setup and verification-code login documented
+- `src/tests/**` — 53 new tests across 4 new and 3 updated test files
+
+**Outcome:** Pass (format, lint, type-check, tests); reviewer APPROVED. Not yet committed. Follow-ups: real-install check that the add-from-list button appears for the nested `pluginConfiguration.whiteList`; real-device check of SEND CODE / VERIFY; a wrong code may show "code has expired" (AuthenticationService error mapping), consider distinguishing later.
+
+---
+
 ## 2026-10-19 — Cleanups, sender log, CLI consumable command, two bug fixes (PR #187)
 
 **Task:** WP1 cleanups, WP2 support tools, WP3 bug fixes from `workspace/cleanups-support-bugs`.

@@ -55,9 +55,26 @@
 					},
 					"then": {
 						"properties": {
+							"sendVerificationCode": {
+								"type": "boolean",
+								"buttonText": "SEND CODE",
+								"buttonClose": false,
+								"buttonSave": false,
+								"default": false,
+								"description": "Step 1: send a 6-digit login code to your Roborock email. You can request a new code every 15 minutes."
+							},
+							"verifyCode": {
+								"type": "boolean",
+								"buttonField": "VERIFY",
+								"textPlaceholder": "6-digit code",
+								"buttonClose": false,
+								"buttonSave": true,
+								"default": false,
+								"description": "Step 2: type the 6-digit code from the email and press VERIFY. This logs in at once and saves your settings. Then restart Matterbridge."
+							},
 							"verificationCode": {
 								"title": "Verification Code",
-								"description": "6-digit verification code sent to your email. Leave empty to request a new code, then restart the plugin after entering the code.",
+								"description": "Alternative to the SEND CODE and VERIFY buttons: type the 6-digit code here, save, and restart the plugin. Leave empty to have the plugin send a code at the next start.",
 								"type": "string"
 							}
 						}
@@ -91,7 +108,8 @@
 			"properties": {
 				"whiteList": {
 					"title": "White list devices",
-					"description": "Only expose devices whose DUID is in this list. If empty, all supported devices are exposed (limited to one unless Server Mode is enabled).",
+					"description": "Only expose the vacuums you select. Use the + button to pick them from the list of vacuums on your account (the list is filled after the first successful login and restart). If empty, all supported devices are exposed (limited to one unless Server Mode is enabled).",
+					"selectFrom": "serial",
 					"type": "array",
 					"items": {
 						"type": "string"
