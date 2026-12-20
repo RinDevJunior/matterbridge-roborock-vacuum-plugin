@@ -46,9 +46,9 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] **Persisted cleaning run state (PR #181, `enablePersistCleaningState` default OFF)** — needs real-robot test before enabling by default
 - [ ] **Known limitation: Idle-code status between Start and first active status** — can clear Pending seed
 - [ ] **Known limitation: mid-run recharge resume and plugin restart mid-run** — decide whether to persist/restore
-- [ ] **Status line command path is relative** — `.claude/settings*.json` breaks if cwd leaves repo root
-- [ ] **Dead code: `DeviceConfigurator.configureDevice`** — never returns false
-- [ ] **Optional CLI tests batch 10** — `src/cli` untested; excluded from coverage thresholds
+- [x] **Status line command path is relative** — `.claude/settings*.json` breaks if cwd leaves repo root — fixed: now `bash "$CLAUDE_PROJECT_DIR"/.claude/statusline-command.sh`
+- [x] **Dead code: `DeviceConfigurator.configureDevice`** — never returns false — fixed: now returns `Promise<void>`, dead branches removed
+- [x] **Optional CLI tests batch 10** — dropped by user (2026-12-20); `src/cli` stays untested
 - [ ] **.claude/memory.md over cap** — Test Patterns (11) and Decisions Made (14) still exceed 10-bullet limit (checked 2026-10-18); archive to wiki/memory-archive.md
 - [ ] **RVC FillingWaterTank real-device validation** — `wash_status` / `replenish_mode` disambiguation on dock-fill robots
 - [ ] **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running

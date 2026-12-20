@@ -1,7 +1,7 @@
 {
 	"statusLine": {
 		"type": "command",
-		"command": "bash .claude/statusline-command.sh"
+		"command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/statusline-command.sh"
 	},
 	"enabledMcpjsonServers": ["glob-grep"],
 	"includeCoAuthoredBy": false,
