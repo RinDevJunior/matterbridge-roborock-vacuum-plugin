@@ -59,7 +59,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] **Legacy map hex fixture** — optional A187 `"rr"` binary fixture from live run
 - [ ] **Startup room name real-device validation** — real names (not "Room 1"–"Room 4") on V10 after restart
 - [ ] **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed
-- [ ] **Deferred: log noise redundant writes** — architect plan in `workspace/log-noise-redundant-writes/`; not implemented (decision 2026-10-18)
+- [x] **Deferred: log noise redundant writes** — done: `updateAttribute` override in `roborockVacuumCleaner.ts` pads optional struct keys with `undefined` (operationalError, progress)
 
 ### Open Feature Gaps
 
