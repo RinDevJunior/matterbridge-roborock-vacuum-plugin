@@ -54,7 +54,7 @@
 
 ### ⚠️ Important Notes
 
-Requires matterbridge@3.11.1
+Requires matterbridge@3.11.8
 
 - **Matterbridge must be run in child bridge mode** for proper operation.
 - **By default, one Matterbridge instance supports one Roborock vacuum.**
@@ -125,7 +125,7 @@ Upgrading: the old "Force Authentication" and "Clear Storage On Startup" switche
 ### 🚧 Project Status
 
 - **Under active development**
-- Requires **`matterbridge@3.11.1`**
+- Requires **`matterbridge@3.11.8`**
 
 ---
 

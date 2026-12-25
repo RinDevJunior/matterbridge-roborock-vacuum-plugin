@@ -12,7 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- **Minimum Matterbridge raised to 3.11.1** — You may need to run `npm install -g matterbridge@3.11.1` (#198).
+- **Minimum Matterbridge raised to 3.11.8** — You may need to run `npm install -g matterbridge@3.11.8` (#198).
 
 <a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 
