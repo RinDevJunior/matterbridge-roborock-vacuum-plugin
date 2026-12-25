@@ -60,7 +60,7 @@ Requires matterbridge@3.11.8
 - **By default, one Matterbridge instance supports one Roborock vacuum.**
   If you have more than one vacuum, you can either:
   - Run separate Matterbridge instances (one per vacuum), or
-  - **Enable Server Mode** in the plugin configuration — this allows a single Matterbridge instance to host multiple vacuums at once.
+  - **Enable server mode** in the plugin configuration — this allows a single Matterbridge instance to host multiple vacuums at once.
 - To control which device(s) are exposed, add their **DUID(s)** to the **White List** in the plugin configuration. If the list is empty, all supported devices are exposed (limited to one unless Server Mode is enabled).
 
   More details available here: [Discussion #264](https://github.com/Luligu/matterbridge/discussions/264)
@@ -98,7 +98,7 @@ The list shows your vacuums after the first successful login and restart.
 
 #### Verification code login
 
-With the **Verification Code** authentication method:
+With the **Email code** authentication method:
 
 1. Press **SEND CODE** to email a 6-digit code to your Roborock account.
 2. Enter the emailed code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
@@ -106,16 +106,16 @@ With the **Verification Code** authentication method:
 
 #### Troubleshooting buttons
 
-- **RE-LOGIN** (Authentication): deletes the saved Roborock login now. Restart Matterbridge and the plugin logs in again.
-- **CLEAR STORAGE** (Plugin Configuration): deletes all data the plugin saved and removes its devices. Restart Matterbridge, then log in again.
+- **RE-LOGIN** (Account): deletes the saved Roborock login now. Restart Matterbridge and the plugin logs in again.
+- **CLEAR STORAGE** (Plugin configuration): deletes all data the plugin saved and removes its devices. Restart Matterbridge, then log in again.
 
 Upgrading: the old "Force Authentication" and "Clear Storage On Startup" switches are gone. If one was on, it runs once at the next start and is then removed from your settings.
 
 #### Email notifications
 
-- **SEND TEST EMAIL** (Email Notification Settings): sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
+- **SEND TEST EMAIL** (Email server settings): sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
 - The plugin no longer sends a test email at every start.
-- **Refresh Interval** has a minimum of 30 seconds. A lower saved value is raised to 30 seconds, and the log shows one warning.
+- **Refresh interval** has a minimum of 30 seconds. A lower saved value is raised to 30 seconds, and the log shows one warning.
 - **Region** now shows names (United States / Americas, Europe, China, Russia). Saved values are unchanged.
 
 ---
