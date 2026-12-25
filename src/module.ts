@@ -20,6 +20,7 @@ import { migrateLegacySwitches } from './platform/legacySwitchMigration.js';
 import { CLEAR_STORAGE_ACTION, MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
+import { watchSchema } from './platform/schemaWatcher.js';
 import { PlatformRunner } from './platformRunner.js';
 import { CleaningRunStateStore } from './services/cleaningRunStateStore.js';
 import { RoborockService } from './services/roborockService.js';
@@ -59,6 +60,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 	private readonly maintenanceActionHandler: MaintenanceActionHandler;
 	private readonly emailActionHandler: EmailActionHandler;
 	private pendingLegacyClearStorage = false;
+	private closeSchemaWatcher: (() => void) | undefined;
 
 	public get roborockService(): RoborockService | undefined {
 		return this.discovery.roborockService;
@@ -137,6 +139,9 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 	// #region Lifecycle
 	public override async onStart(reason?: string): Promise<void> {
 		this.log.notice('onStart called with reason:', reason ?? 'none');
+
+		this.closeSchemaWatcher?.();
+		this.closeSchemaWatcher = watchSchema((schema) => this.setSchema(schema), this.log);
 
 		await this.ready;
 		await this.clearSelect();
@@ -237,6 +242,9 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 	public override async onShutdown(reason?: string): Promise<void> {
 		await super.onShutdown(reason);
 		this.log.notice('onShutdown called with reason:', reason ?? 'none');
+
+		this.closeSchemaWatcher?.();
+		this.closeSchemaWatcher = undefined;
 
 		if (this.rvcInterval) {
 			clearInterval(this.rvcInterval);

@@ -26,6 +26,9 @@ npm run build:local:ci         # build + link matterbridge, compact CI-style out
 
 Run `npm run build:local:ci` again after any `npm install` — it's the fast way to catch build breakage (see `.claude/CLAUDE.md`).
 
+Editing the config schema? `ROBOROCK_SCHEMA_WATCH=1 npm run start` reloads `matterbridge-roborock-vacuum-plugin.schema.json` on every save (dev only).
+Refresh the Matterbridge UI to see the change; invalid JSON is logged and the old schema is kept.
+
 ### 1.3 CodeGraph (recommended — code intelligence for AI agents)
 
 ```sh
