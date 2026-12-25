@@ -6,7 +6,6 @@
 		"username": "",
 		"region": "US",
 		"authenticationMethod": "VerificationCode",
-		"verificationCode": "",
 		"password": ""
 	},
 	"pluginConfiguration": {

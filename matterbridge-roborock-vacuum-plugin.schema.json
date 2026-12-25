@@ -78,11 +78,6 @@
 								"buttonSave": true,
 								"default": false,
 								"description": "Step 2: type the 6-digit code from the email and press VERIFY. This logs in at once and saves your settings. Then restart Matterbridge."
-							},
-							"verificationCode": {
-								"title": "Verification Code",
-								"description": "Alternative to the SEND CODE and VERIFY buttons: type the 6-digit code here, save, and restart the plugin. Leave empty to have the plugin send a code at the next start.",
-								"type": "string"
 							}
 						}
 					},
@@ -274,13 +269,28 @@
 										"description": "Mark a vacuum as unreachable in Matter after it has been silent for the reachability delay. Recovery is immediate. Requires advanced features.",
 										"type": "boolean",
 										"default": false
-									},
-									"reachabilityDelaySeconds": {
-										"title": "Reachability Delay (seconds)",
-										"description": "How long a vacuum must be silent before it is marked unreachable (default: 600, minimum: 120). Requires enableReachability.",
-										"type": "integer",
-										"default": 600,
-										"minimum": 120
+									}
+								},
+								"dependencies": {
+									"enableReachability": {
+										"if": {
+											"properties": {
+												"enableReachability": {
+													"const": true
+												}
+											}
+										},
+										"then": {
+											"properties": {
+												"reachabilityDelaySeconds": {
+													"title": "Reachability Delay (seconds)",
+													"description": "How long a vacuum must be silent before it is marked unreachable (default: 600, minimum: 120).",
+													"type": "integer",
+													"default": 600,
+													"minimum": 120
+												}
+											}
+										}
 									}
 								}
 							}

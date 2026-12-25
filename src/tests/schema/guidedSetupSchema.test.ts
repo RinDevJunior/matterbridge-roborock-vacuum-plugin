@@ -85,14 +85,13 @@ describe('guided setup schema', () => {
 			);
 		});
 
-		it('should keep verificationCode as a string field whose description mentions SEND CODE', () => {
+		it('should not define a verificationCode field on the Verification Code branch', () => {
 			// Arrange
 			const props = schema.properties.authentication.dependencies.authenticationMethod.then.properties;
 			// Act
-			const verificationCode = props['verificationCode'];
+			const hasVerificationCode = Object.prototype.hasOwnProperty.call(props, 'verificationCode');
 			// Assert
-			expect(verificationCode.type).toBe('string');
-			expect(verificationCode.description).toContain('SEND CODE');
+			expect(hasVerificationCode).toBe(false);
 		});
 
 		it('should not define button fields on the password branch', () => {

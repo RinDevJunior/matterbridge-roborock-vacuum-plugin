@@ -104,8 +104,6 @@ With the **Verification Code** authentication method:
 2. Enter the emailed code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
 3. Restart Matterbridge once.
 
-The plain **Verification Code** text field still works as an alternative.
-
 #### Troubleshooting buttons
 
 - **RE-LOGIN** (Authentication): deletes the saved Roborock login now. Restart Matterbridge and the plugin logs in again.
