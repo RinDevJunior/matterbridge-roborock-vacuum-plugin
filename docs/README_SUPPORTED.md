@@ -54,6 +54,7 @@ If you have one of these models, please try it out and let me know your results!
 - S7_MAXV_ULTRA (`roborock.vacuum.a65`)
 - S7_PRO_ULTRA (`roborock.vacuum.a62`)
 - Q8_MAX (`roborock.vacuum.a73`)
+- Q8_MAX_PRO_PLUS_GEN_2 (`roborock.vacuum.ss09`)
 - S8 (`roborock.vacuum.a51`)
 - S8_MAXV_ULTRA (`roborock.vacuum.a97`)
 - QREVO_MASTER (`roborock.vacuum.a117`)
