@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,7 +12,7 @@ const TESTS_DIR = dirname(fileURLToPath(import.meta.url));
 const SCRIPT_PATH = resolve(TESTS_DIR, '../../../scripts/run-affected-tests.mjs');
 const SCRIPT_URL = pathToFileURL(SCRIPT_PATH).href;
 const PACKAGE_JSON_PATH = resolve(TESTS_DIR, '../../../package.json');
-const NO_AFFECTED = 'No affected tests (run npm run codegraph:init if .codegraph/ is missing)';
+const NO_AFFECTED = 'No affected tests (no changed source files under src/)';
 const CRLF = '\r\n';
 const IS_WINDOWS = process.platform === 'win32';
 
@@ -40,6 +40,8 @@ function runScript(cwd: string, env: NodeJS.ProcessEnv) {
 
 interface FakeSpec {
 	stdout?: string;
+	/** Output for `git ls-files` (untracked files); other git calls replay `stdout`. */
+	untracked?: string;
 	stderr?: string;
 	status?: number;
 }
@@ -48,19 +50,17 @@ interface FakeEnv {
 	root: string;
 	env: NodeJS.ProcessEnv;
 	calls: () => string[];
-	stdinFile: string;
 }
 
-/** Fake shell binary: logs argv as [a][b] lines, optionally captures stdin, replays canned output. */
-function fakeScript(name: string, captureStdin: boolean): string {
+/** Fake shell binary: logs argv as [a][b] lines, replays canned output. */
+function fakeScript(name: string): string {
 	const upper = name.toUpperCase();
 	return [
 		'#!/bin/sh',
 		`printf '%s' '${name}' >> "$FAKE_CALL_LOG"`,
 		'for a in "$@"; do printf "[%s]" "$a" >> "$FAKE_CALL_LOG"; done',
 		'printf "\\n" >> "$FAKE_CALL_LOG"',
-		...(captureStdin ? ['cat > "$FAKE_STDIN_FILE"'] : []),
-		`printf "%b" "$FAKE_${upper}_STDOUT"`,
+		`if [ "$1" = ls-files ]; then printf "%b" "$FAKE_${upper}_UNTRACKED"; else printf "%b" "$FAKE_${upper}_STDOUT"; fi`,
 		`printf "%b" "$FAKE_${upper}_STDERR" 1>&2`,
 		`exit "$FAKE_${upper}_STATUS"`,
 		'',
@@ -68,32 +68,30 @@ function fakeScript(name: string, captureStdin: boolean): string {
 }
 
 /**
- * Build a PATH containing only the requested fake binaries. `cat` is symlinked in so fakes can read stdin;
+ * Build a PATH containing only the requested fake binaries;
  * any command without a fake is a genuine ENOENT for the script under test.
  */
-function setupFakes(root: string, specs: Partial<Record<'git' | 'codegraph' | 'npx', FakeSpec>>): FakeEnv {
+function setupFakes(root: string, specs: Partial<Record<'git' | 'npx', FakeSpec>>): FakeEnv {
 	const binDir = join(root, 'bin');
 	mkdirSync(binDir);
-	symlinkSync('/bin/cat', join(binDir, 'cat'));
 	const logFile = join(root, 'calls.log');
-	const stdinFile = join(root, 'stdin.txt');
-	const env: NodeJS.ProcessEnv = { PATH: binDir, FAKE_CALL_LOG: logFile, FAKE_STDIN_FILE: stdinFile };
-	for (const name of ['git', 'codegraph', 'npx'] as const) {
+	const env: NodeJS.ProcessEnv = { PATH: binDir, FAKE_CALL_LOG: logFile };
+	for (const name of ['git', 'npx'] as const) {
 		const spec = specs[name];
 		if (!spec) {
 			continue;
 		}
 		const file = join(binDir, name);
-		writeFileSync(file, fakeScript(name, name === 'codegraph'), { mode: 0o755 });
+		writeFileSync(file, fakeScript(name), { mode: 0o755 });
 		const upper = name.toUpperCase();
 		env[`FAKE_${upper}_STDOUT`] = spec.stdout ?? '';
+		env[`FAKE_${upper}_UNTRACKED`] = spec.untracked ?? '';
 		env[`FAKE_${upper}_STDERR`] = spec.stderr ?? '';
 		env[`FAKE_${upper}_STATUS`] = String(spec.status ?? 0);
 	}
 	return {
 		root,
 		env,
-		stdinFile,
 		calls: () => (existsSync(logFile) ? readFileSync(logFile, 'utf8').split(/\r?\n/).filter(Boolean) : []),
 	};
 }
@@ -126,15 +124,6 @@ describe.skipIf(IS_WINDOWS)('run-affected-tests.mjs (POSIX fake binaries)', () =
 			callHelper('run', ['git', ['diff', 'my file.ts'], { platform: 'linux' }], fakes.env);
 			// Assert
 			expect(fakes.calls()).toEqual(['git[diff][my file.ts]']);
-		});
-
-		it('should forward input to the child stdin when input is provided', () => {
-			// Arrange
-			const fakes = setupFakes(root, { codegraph: { stdout: 'x\n' } });
-			// Act
-			callHelper('run', ['codegraph', ['affected', '--stdin'], { input: 'src/a.ts\nsrc/b.ts\n' }], fakes.env);
-			// Assert
-			expect(readFileSync(fakes.stdinFile, 'utf8')).toBe('src/a.ts\nsrc/b.ts\n');
 		});
 
 		it('should return an error naming the command when spawn fails to start', () => {
@@ -197,44 +186,12 @@ describe.skipIf(IS_WINDOWS)('run-affected-tests.mjs (POSIX fake binaries)', () =
 			expect(result.stderr).toContain('git exited with code 128: not a git repository');
 		});
 
-		it('should print NO_AFFECTED_MESSAGE, exit 0, and skip codegraph when git reports no changes', () => {
+		it.each([
+			{ label: 'git reports no changes', stdout: '\n' },
+			{ label: 'only files outside src/ changed', stdout: 'README.md\npackage.json\nscripts/x.mjs\n' },
+		])('should print NO_AFFECTED_MESSAGE, exit 0, and skip vitest when $label', ({ stdout }) => {
 			// Arrange
-			const fakes = setupFakes(root, { git: { stdout: '\n' }, codegraph: {} });
-			// Act
-			const result = runScript(root, fakes.env);
-			// Assert
-			expect(result.status).toBe(0);
-			expect(result.stdout).toContain(NO_AFFECTED);
-			expect(fakes.calls().some((line) => line.startsWith('codegraph'))).toBe(false);
-		});
-
-		it('should print a codegraph install hint and exit 1 when codegraph is missing', () => {
-			// Arrange
-			const fakes = setupFakes(root, { git: { stdout: 'src/a.ts\n' }, npx: {} });
-			// Act
-			const result = runScript(root, fakes.env);
-			// Assert
-			expect(result.status).toBe(1);
-			expect(result.stderr).toContain('codegraph unavailable or failed (is it installed? run npm run codegraph:init)');
-			expect(fakes.calls().some((line) => line.startsWith('npx'))).toBe(false);
-		});
-
-		it('should exit 1 and include codegraph stderr when codegraph exits non-zero', () => {
-			// Arrange
-			const fakes = setupFakes(root, {
-				git: { stdout: 'src/a.ts\n' },
-				codegraph: { status: 1, stderr: 'index missing' },
-			});
-			// Act
-			const result = runScript(root, fakes.env);
-			// Assert
-			expect(result.status).toBe(1);
-			expect(result.stderr).toContain('codegraph exited with code 1: index missing');
-		});
-
-		it('should print NO_AFFECTED_MESSAGE, exit 0, and skip vitest when codegraph reports no affected files', () => {
-			// Arrange
-			const fakes = setupFakes(root, { git: { stdout: 'README.md\n' }, codegraph: { stdout: '\n' }, npx: {} });
+			const fakes = setupFakes(root, { git: { stdout }, npx: {} });
 			// Act
 			const result = runScript(root, fakes.env);
 			// Assert
@@ -243,38 +200,35 @@ describe.skipIf(IS_WINDOWS)('run-affected-tests.mjs (POSIX fake binaries)', () =
 			expect(fakes.calls().some((line) => line.startsWith('npx'))).toBe(false);
 		});
 
-		it('should pipe git changed files to codegraph stdin with the affected flags', () => {
+		it('should list tracked changes without deleted files, plus untracked files', () => {
 			// Arrange
-			const fakes = setupFakes(root, {
-				git: { stdout: 'src/a.ts\nsrc/b.ts\n' },
-				codegraph: { stdout: '' },
-			});
+			const fakes = setupFakes(root, { git: {} });
 			// Act
 			runScript(root, fakes.env);
 			// Assert
-			expect(fakes.calls()).toContain('codegraph[affected][--stdin][--quiet]');
-			expect(readFileSync(fakes.stdinFile, 'utf8')).toBe('src/a.ts\nsrc/b.ts\n');
+			expect(fakes.calls()).toEqual([
+				'git[diff][--name-only][--diff-filter=d][HEAD]',
+				'git[ls-files][--others][--exclude-standard]',
+			]);
 		});
 
-		it('should run vitest with the affected files and exit 0', () => {
+		it('should run vitest related with changed and untracked source files and exit 0', () => {
 			// Arrange
 			const fakes = setupFakes(root, {
-				git: { stdout: 'src/a.ts\n' },
-				codegraph: { stdout: 'src/x.test.ts\nsrc/y.ts\n' },
+				git: { stdout: 'package.json\nsrc/a.ts\n', untracked: 'src/new.ts\nnotes.md\n' },
 				npx: {},
 			});
 			// Act
 			const result = runScript(root, fakes.env);
 			// Assert
 			expect(result.status).toBe(0);
-			expect(fakes.calls()).toContain('npx[vitest][run][src/x.test.ts][src/y.ts]');
+			expect(fakes.calls()).toContain('npx[vitest][related][--run][--passWithNoTests][src/a.ts][src/new.ts]');
 		});
 
 		it('should exit with the vitest exit status when vitest fails', () => {
 			// Arrange
 			const fakes = setupFakes(root, {
 				git: { stdout: 'src/a.ts\n' },
-				codegraph: { stdout: 'src/x.test.ts\n' },
 				npx: { status: 3 },
 			});
 			// Act
@@ -287,7 +241,6 @@ describe.skipIf(IS_WINDOWS)('run-affected-tests.mjs (POSIX fake binaries)', () =
 			// Arrange
 			const fakes = setupFakes(root, {
 				git: { stdout: 'src/a.ts\n' },
-				codegraph: { stdout: 'src/x.test.ts\n' },
 			});
 			// Act
 			const result = runScript(root, fakes.env);
@@ -298,18 +251,17 @@ describe.skipIf(IS_WINDOWS)('run-affected-tests.mjs (POSIX fake binaries)', () =
 	});
 
 	describe('CRLF-safe parsing through the real script', () => {
-		it('should treat CRLF codegraph output as separate affected files for vitest', () => {
+		it('should treat CRLF git output as separate files for vitest', () => {
 			// Arrange
 			const fakes = setupFakes(root, {
-				git: { stdout: 'src/a.ts\r\n' },
-				codegraph: { stdout: `src/x.test.ts${CRLF}src/y.test.ts${CRLF}` },
+				git: { stdout: `src/x.ts${CRLF}src/y.ts${CRLF}` },
 				npx: {},
 			});
 			// Act
 			const result = runScript(root, fakes.env);
 			// Assert
 			expect(result.status).toBe(0);
-			expect(fakes.calls()).toContain('npx[vitest][run][src/x.test.ts][src/y.test.ts]');
+			expect(fakes.calls()).toContain('npx[vitest][related][--run][--passWithNoTests][src/x.ts][src/y.ts]');
 		});
 	});
 });
@@ -341,6 +293,21 @@ describe('run-affected-tests.mjs (pure helpers, child process harness)', () => {
 
 		it('should return an empty array when stdout is undefined', () => {
 			expect(callHelper('parseAffected', [])).toEqual([]);
+		});
+	});
+
+	describe('selectSources', () => {
+		it('should keep unique script files under src/ and drop everything else', () => {
+			const files = [
+				'src/a.ts',
+				'src/a.ts',
+				'src/b.mjs',
+				'src/data.json',
+				'scripts/c.mjs',
+				'lib/src/d.ts',
+				'package.json',
+			];
+			expect(callHelper('selectSources', [files])).toEqual(['src/a.ts', 'src/b.mjs']);
 		});
 	});
 

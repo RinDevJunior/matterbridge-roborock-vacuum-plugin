@@ -55,8 +55,6 @@
 		"test:report": "vitest run --reporter=junit --outputFile=test-report.junit.xml",
 		"test:ci": "node scripts/run-test-summary.mjs",
 		"test:affected": "node scripts/run-affected-tests.mjs",
-		"codegraph:init": "codegraph init",
-		"codegraph:status": "codegraph status",
 		"lint": "eslint --max-warnings=0 .",
 		"lint:fix": "eslint --fix --max-warnings=0 .",
 		"lint:fix:ci": "node scripts/run-lint-fix-summary.mjs",

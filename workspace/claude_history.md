@@ -4,6 +4,25 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-25 — Claude setup cleanup and CodeGraph removal (branch feat/guided-setup)
+
+**Task:** Fix contradictions and dead references in the `.claude/` setup; remove CodeGraph.
+**Changes:**
+
+- `.claude/agents/*`, `.claude/instructions/*`, `.claude/skills/ref-idea` — test-writer now runs before reviewer; lite path adds type-check and history updates; implementer prompt carries the approval; finalizer stages by explicit path; memory overflow is archived, not deleted
+- `.claude/settings.json` — `attribution` replaces deprecated `includeCoAuthoredBy`; `*:ci` scripts allowlisted
+- `.claude/hooks/guard-subagent-git.mjs` and `src/tests/scripts/guardSubagentGit.test.ts` — new; blocks `git commit`/`git push` by subagents, except `release-manager` committing the bump on `release/*`
+- `.claude/agents/release-manager.md` — Discord post moved from the version-bump flow to after a successful GitHub release
+- `.claude/memory.md`, `wiki/memory-archive.md` — one bullet archived from each of three over-full sections
+- `package.json` — `codegraph:*` scripts removed
+- `scripts/run-affected-tests.mjs` and its test — now uses `vitest related` on changed and untracked files under `src/`
+- `docs/README_CODEGRAPH.md` — deleted
+- `AGENTS.md`, `docs/`, `.serena/project.yml`, `.gitignore` — CodeGraph and deleted `.cursor/` references removed
+
+**Outcome:** Pass (format, doctor, lint, type-check, tests). Seven notes copied from the shared memory file; parent `CLAUDE.md` excluded locally. Open: architect prompt split.
+
+---
+
 ## 2026-12-20 — Settings: SEND TEST EMAIL button, stricter settings, start test email removed (branch feat/settings-actions)
 
 **Task:** Add a SEND TEST EMAIL action button, remove the test email sent at every start, and enforce stricter settings bounds with a runtime fix-up and region names (second change on `feat/settings-actions`, on top of 2b9faa3).

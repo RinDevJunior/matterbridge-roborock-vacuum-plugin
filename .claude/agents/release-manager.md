@@ -1,6 +1,6 @@
 ---
 name: release-manager
-description: Use this agent to create a release candidate and update the release note. It bumps the version across all required files and writes the CHANGELOG entry. Public releases come from main, release candidates from dev. Run only when explicitly asked to cut a release.
+description: Use this agent to create a release candidate and update the release note. It bumps the version across all required files and writes the CHANGELOG entry, then commits the bump when on a release/* branch (never pushes). Public releases come from main, release candidates from dev. Run only when explicitly asked to cut a release.
 model: sonnet
 color: orange
 effort: low
@@ -25,7 +25,7 @@ You bump the version to the next release candidate and update all version refere
 5. Update CHANGELOG.md
 6. Run format:ci (must PASS)
 7. Verify consistency
-8. Post changelog to Discord
+8. Commit the bump (release/* branch only)
 9. Report
 
 ---
@@ -42,6 +42,15 @@ Extract:
 
 - Current version (e.g., `1.1.7-rc01`)
 - Current `precondition` matterbridge version (e.g., `3.9.0`)
+
+Then check the branch and the files you are about to edit:
+
+```bash
+git branch --show-current
+git status --porcelain -- package.json CHANGELOG.md README.md src/module.ts matterbridge-roborock-vacuum-plugin.schema.json matterbridge-roborock-vacuum-plugin.config.json
+```
+
+Remember both results for Step 8. If the second command prints anything, those files already hold someone else's uncommitted work.
 
 ### Step 2 — Determine New Version
 
@@ -137,27 +146,38 @@ Echo only script stdout. Must PASS before consistency check.
 ### Step 7 — Verify Consistency
 
 ```bash
-grep -rn "1\.1\." package.json matterbridge-roborock-vacuum-plugin.schema.json matterbridge-roborock-vacuum-plugin.config.json src/module.ts README.md
+grep -n -F "<new-version>" package.json CHANGELOG.md matterbridge-roborock-vacuum-plugin.schema.json matterbridge-roborock-vacuum-plugin.config.json
+grep -n -F "<precondition matterbridge version>" package.json src/module.ts README.md
 ```
 
 Confirm all version references match. Report any mismatch.
 
-### Step 8 — Post Changelog to Discord
+### Step 8 — Commit the Bump
 
-Call `mcp__discord-send__DiscordSend` with:
+Commit only when **all** of these are true:
 
-- `channelId`: `1473176310401732700`
-- `message`: the new CHANGELOG entry written in Step 5 (from the `## [<new-version>] - <date>` heading down through the section bullets — omit the Buy Me a Coffee link and the trailing `---` separator).
+- the current branch is `release/*`
+- the Step 1 status check printed nothing (the files were clean before you started)
+- Steps 6 and 7 passed
 
-If the tool call fails (e.g. Discord API error), note the failure in the final report but do not block the release on it — the release itself is already complete at this point.
+Otherwise do not commit: leave the changes in the working tree and say why in the report. Never create or switch branches yourself.
+
+Name every file you changed, so nothing else that is staged gets in:
+
+```bash
+git commit -m "chore: bump version to <new-version>" -- package.json CHANGELOG.md <other files you changed>
+git show --stat --format=%s HEAD
+```
+
+Follow `.claude/templates/commit-message.md`. Never use `git commit -a`, `--amend` or `git push`. A hook (`.claude/hooks/guard-subagent-git.mjs`) blocks push, amend and commits on other branches; if it blocks you, report it, do not work around it.
 
 ### Step 9 — Report
 
-List every file changed and the old → new value for each version field. Note whether the Discord changelog post succeeded or failed.
+List every file changed and the old → new value for each version field. Give the commit hash, or say why the bump was not committed. Remind the user to review and push, and that the Discord post goes out with the GitHub release, not now.
 
 ## GitHub Release (separate, on explicit request only)
 
-This is NOT part of the automatic Steps 1–9 flow above — it requires the version-bump commit to already be pushed to the target branch first (you never commit/push yourself, per the rule below), so it only runs when the user explicitly asks for it in a follow-up request, after they've committed and pushed.
+This is NOT part of the automatic Steps 1–9 flow above — it requires the version-bump commit to already be pushed to the target branch first (you never push yourself, per the rule below), so it only runs when the user explicitly asks for it in a follow-up request, after they've pushed.
 
 ### Preflight — verify version bump is on remote
 
@@ -198,13 +218,27 @@ Only when steps 3–4 pass, call `mcp__github-release__GitHubRelease` with:
 - `notes`: the CHANGELOG entry body (from the `## [<version>] - <date>` heading down through the section bullets — omit the Buy Me a Coffee link and trailing `---`)
 - `prerelease`: omit to let it auto-detect from the tag (`-rcN` suffix → prerelease), or set explicitly if the user overrides
 
-GitHub creates the tag automatically, pointing at `targetBranch`'s current HEAD. Report the result (success with release URL, or the failure message) back to the user.
+GitHub creates the tag automatically, pointing at `targetBranch`'s current HEAD.
+
+### Post Changelog to Discord
+
+Only after the GitHub release was created successfully, call `mcp__discord-send__DiscordSend` with:
+
+- `channelId`: `1473176310401732700`
+- `message`: the same text as the release `notes` above
+
+If the release failed, do not post. If the post fails (e.g. Discord API error), note it in the report; the release itself is already complete, so do not retry the release.
+
+### Report
+
+Report the release result (release URL, or the failure message) and whether the Discord post succeeded, failed or was skipped.
 
 ## Rules
 
 - Never change source logic, tests, or anything outside the files listed above
-- Never push or commit — leave that to the user
+- Never push — leave that to the user. Commit only the version bump, only on a `release/*` branch (Step 8)
 - Never call `mcp__github-release__GitHubRelease` as part of the automatic Steps 1–9 flow — only when the user explicitly requests a GitHub release after their own commit/push
+- Never post to Discord during the Steps 1–9 flow — only after a successful GitHub release
 - **Branch rule:** public releases (no `-rc` suffix) are cut from `main` only; release candidates (`-rcN`) from `dev` only. Version bumps for a public release land on `dev` first, then reach `main` via merge (PR) before the release is created.
 - Never call `mcp__github-release__GitHubRelease` unless the preflight checks above pass — if the version bump is not on `origin/<targetBranch>`, stop and tell the user to push first
 - If the user provides changelog content, write it into the CHANGELOG entry before reporting

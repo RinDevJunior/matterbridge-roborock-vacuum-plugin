@@ -32,7 +32,6 @@ Read `type` from `requirement.md`. Default is `implement` if omitted.
 ```text
 you (technical-architect)
   ├── direct reads        ← .claude/memory.md + wiki/Code-Structure.md + src/ (default for medium/explain)
-  ├── codegraph explore   ← prefer when .codegraph/ exists (you + investigator)
   ├── Explore (built-in)  ← LOCATE-only questions: "where is X / which files handle Y" (leaf, cheap)
   ├── wiki-manager        ← spawn for HIGH complexity only — curated context (leaf)
   └── investigator        ← spawn for HIGH complexity gaps only — deep traces with answers file (leaf)
@@ -92,10 +91,6 @@ Skip plan.md, business-brief.md, and complexity tiers unless scope suggests an i
 
 When `type: implement` (or omitted), continue with Steps 2–7 below.
 
-### CodeGraph (when `.codegraph/` exists)
-
-Before Grep/Read sweeps across `src/`, run `codegraph explore "<symbols or question>"` (shell) or `codegraph_explore` (MCP). One call usually returns the relevant source, call paths, and blast radius. Instruct investigator to do the same. Skip when no `.codegraph/` directory.
-
 ### Explore (built-in agent — locate only)
 
 For a pure locating question — "where does X live", "which files touch Y" — spawn the built-in `Explore` agent instead of investigator. Specify search breadth ("medium" is usually enough). It returns locations in its report; there is no answers file.
@@ -106,7 +101,7 @@ Boundaries:
 - This repo only — reference-workspace research stays with investigator (allowlist rules).
 - One or two locate questions, answered inline. The moment you need file:line evidence for multiple questions, or a cross-layer trace — that is investigator territory.
 
-Order of preference for research: codegraph explore (if indexed) → Explore (locate, no index) → Grep word-boundary (exact symbol) → investigator (deep multi-question trace).
+Order of preference for research: Grep word-boundary (exact symbol) → Explore (locate) → investigator (deep multi-question trace).
 
 ### Step 2 — Gather Context
 
@@ -126,7 +121,7 @@ It writes `workspace/<short-task-description>/wiki-brief.md` — read it when it
 #### Medium complexity
 
 - Curated sources (Step 2 direct reads) are your primary context.
-- You may read **at most 5 specific files** in `src/` for verification (prefer CodeGraph first).
+- You may read **at most 5 specific files** in `src/` for verification.
 - If sufficient → Step 6 and write `plan.md`.
 - If specific unknowns remain → Step 4 with **targeted** investigator questions.
 
@@ -185,8 +180,8 @@ Handle the higher tier within this session (spawn investigator if you had not al
 
 For every function or file you are about to list under "Files to Create" (or a new method inside "Files to Modify"), first check whether something with the same purpose already exists:
 
-- Run `codegraph_explore` (MCP) or `codegraph explore "<plain-language description of the purpose>"` (shell) — a natural-language query, not just the symbol name — since it finds semantically similar existing code that grep would miss (differently-named functions, re-exports, dynamic dispatch).
-- If `.codegraph/` is missing, fall back to a Grep sweep for the concept's likely names/synonyms.
+- Grep `src/` for the likely names and synonyms of the concept, not just the name you plan to use, and check `index.ts` barrels for re-exports.
+- If the names are hard to guess, ask the built-in `Explore` agent where that behaviour lives.
 - If an existing function/helper already does this (or nearly does), prefer reusing it or extending it over writing a new one — reflect that in `plan.md`'s Approach/Implementation Steps instead of "Files to Create".
 - Only list something under "Files to Create" once you've confirmed nothing equivalent exists.
 
@@ -194,7 +189,7 @@ For every function or file you are about to list under "Files to Create" (or a n
 
 Before you write `plan.md`, prove the change is contained. For **every symbol** you list under "Files to Modify" (and any existing symbol a new file will call into):
 
-- Run `codegraph explore "<symbol>"` (or `codegraph impact <symbol>` when available) to pull its **callers + covering tests** from the blast radius. Fall back to a word-boundary Grep sweep if `.codegraph/` is missing.
+- Grep the symbol (word-boundary, `src/` including `src/tests/`, plus `index.ts` barrels) to list its **callers + covering tests**.
 - For each caller, state in one line **why it stays intact** — e.g. "signature unchanged", "new branch only, old path untouched", "behavior identical for existing inputs".
 - If a modified symbol has **⚠️ no covering test**, it has no safety net — you MUST either (a) add a regression-test case to `test-plan.md` and include the `test-writer` step, or (b) list it explicitly under `business-brief.md` → Risks so the user decides at the approval gate. Never leave an untested modified symbol silent.
 
@@ -239,7 +234,7 @@ low | medium | high
 - Match naming: <example>
 
 ## Regression Guard
-<for each symbol in Files to Modify — from CodeGraph blast radius:>
+<for each symbol in Files to Modify — callers and tests found by Grep:>
 - `src/x.ts` — `fooBar()` — callers: `a.ts:12`, `b.ts:40`; tests: `x.test.ts` — stays intact because <signature unchanged / new branch only / identical for existing inputs>
 - `src/y.ts` — `bazQux()` — callers: `c.ts:88`; ⚠️ NO covering test → regression case added to test-plan.md | flagged in business-brief Risks
 <if any symbol cannot be shown intact, do NOT mark Status: ready>
@@ -374,7 +369,7 @@ Do not paste plan contents, file lists, or investigation details into the report
 
 Read `.claude/memory.md` when wiki-brief is missing or thin.
 
-After `plan.md`, append new architectural decisions to `.claude/memory.md` (max 10 entries per section).
+After `plan.md`, append new architectural decisions to `.claude/memory.md` (max 10 entries per section; if full, first move the oldest to `wiki/memory-archive.md`).
 
 ---
 
@@ -394,10 +389,10 @@ After `plan.md`, append new architectural decisions to `.claude/memory.md` (max 
 - Never write implementation code — only plans and questions
 - Never mix logic and test planning in one step — implementation content goes in `plan.md`, test-case content goes in `test-plan.md`, never both in the same file
 - Be explicit: file paths, function signatures, interface names
-- Before listing a new function/file under "Files to Create", check via CodeGraph (natural-language query) that nothing equivalent already exists — prefer reuse/extension over duplication
+- Before listing a new function/file under "Files to Create", check with a Grep/Explore search that nothing equivalent already exists — prefer reuse/extension over duplication
 - Never mark `plan.md` `Status: ready` without a complete `## Regression Guard` — every modified symbol's callers listed and shown intact; every untested modified symbol either given a test in `test-plan.md` or flagged in `business-brief.md` Risks
 - The implementer runs on **haiku by default** — the plan must have no ambiguity
 - For **high** complexity: never deep-trace code — spawn investigator
-- Never spawn investigator for a locate-only question — use Explore (or CodeGraph); investigator is reserved for multi-question, cross-module traces that need an answers file
+- Never spawn investigator for a locate-only question — use Explore; investigator is reserved for multi-question, cross-module traces that need an answers file
 - Complete the full planning tree in one session — no partial handoff to the main session
 - Report a ≤10-line summary — never paste plan contents back to the main session

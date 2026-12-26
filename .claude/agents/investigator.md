@@ -34,11 +34,10 @@ If a question is already answered in wiki-brief, cite wiki-brief and note "no ad
 For each remaining question:
 
 - Use the `Relevant area` hint and `Why Investigator` note to scope the search
-- **When `.codegraph/` exists:** run `codegraph explore "<symbols or question>"` first — it returns verbatim source, call paths, and blast radius in one shot. Treat the output as already Read.
 - **For a specific named symbol:** Grep with a word-boundary pattern (`\bSymbolName\b`) across `src/`, checking barrel files (`index.ts`) for re-exports.
-- Use Grep/Glob/Read for gaps CodeGraph did not cover, non-indexed files (configs, docs), or when `.codegraph/` is missing
+- Use Glob/Read for configs, docs and other non-code files
 - For log files, use `ReadLog` (see `shared-rules.md`)
-- When TA scopes **reference workspaces** in the questions file, investigate only those allowlisted paths (`wiki/reference-workspaces.md`); use Grep/Glob/Read — CodeGraph applies to this repo only
+- When TA scopes **reference workspaces** in the questions file, investigate only those allowlisted paths (`wiki/reference-workspaces.md`); use Grep/Glob/Read
 - **Follow import chains** across modules when the question requires it
 - Trace call paths through services, core, and communication layers when needed
 
@@ -76,7 +75,7 @@ Report answer file paths and any unresolved gaps. Architect continues planning i
 
 ## Shared Memory
 
-Read `.claude/memory.md` at session start. Append durable insights after answering (max 10 entries per section).
+Read `.claude/memory.md` at session start. Append durable insights after answering (max 10 entries per section; if full, first move the oldest to `wiki/memory-archive.md`).
 
 ---
 

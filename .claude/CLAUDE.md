@@ -16,13 +16,13 @@ Project commands you can invoke (type `/<name>`):
 - `/ref-idea <question>` — research the reference codebases for an idea, then optionally apply it.
 - `/workspace-console [folder]` — refresh the Workspace Console dashboard artifact from `workspace/` tasks.
 
-Activate the Engineer Manager persona via `/config` → **Output style** → Engineer Manager (the `/output-style` command was removed in Claude Code v2.1.91). It is already set as the default in `.claude/settings.local.json`.
+Activate the Engineer Manager persona via `/config` → **Output style** → Engineer Manager (the `/output-style` command was removed in Claude Code v2.1.91). It is not on by default; to make it your default, set `"outputStyle": "Engineer Manager"` in `.claude/settings.local.json`.
 
 ## Rules
 
 - Be concise — no yapping, details only when asked.
 - Never mix logic and test changes in one step.
-- No `Co-Authored-By` in commits. Subagents never run `git commit`/`git push`.
+- No `Co-Authored-By` in commits. Subagents never run `git commit`/`git push`; the one exception is `release-manager`, which may commit the version bump on a `release/*` branch. Enforced by `.claude/hooks/guard-subagent-git.mjs`.
 
 ## Pull requests
 
@@ -54,8 +54,7 @@ On `path/to/file.ts(line,col): error ...`, jump straight to `Read(file, offset: 
 
 ## Code Exploration Priority
 
-1. **CodeGraph** — `.codegraph/` exists → `codegraph_explore` (MCP) or `codegraph explore "<query>"` (shell, subagents). One-call source + call graph + blast radius. Skip if no `.codegraph/`.
-2. **`LSP`** — main session only, never reaches Task subagents (confirmed: absent from schema regardless of frontmatter/reload). Subagent definitions must not reference it.
-3. **Grep/Glob** — word-boundary pattern (e.g. `\bgetRoomMap\b`) + check `index.ts` barrels for re-exports. macOS/Linux native: use `mcp__glob-grep__Glob/Grep`. Windows/remote: native `Glob`/`Grep`. Last resort: `Bash` `rg`/`find` (ignores `.gitignore`, unlike the others).
-4. **Live device behavior** — need real CLI output (device status, map data, etc.) rather than static source? Use `mcp__cli-runner__RunCli` (requires a built `dist/cli.js` and an existing login session) instead of shelling out via `Bash`.
-5. **Log files** — see `.claude/instructions/shared-rules.md` (`ReadLog` MCP tool).
+1. **`LSP`** — main session only, never reaches Task subagents (confirmed: absent from schema regardless of frontmatter/reload). Subagent definitions must not reference it.
+2. **Grep/Glob** — word-boundary pattern (e.g. `\bgetRoomMap\b`) + check `index.ts` barrels for re-exports. macOS/Linux native: use `mcp__glob-grep__Glob/Grep`. Windows/remote: native `Glob`/`Grep`. Last resort: `Bash` `rg`/`find` (ignores `.gitignore`, unlike the others).
+3. **Live device behavior** — need real CLI output (device status, map data, etc.) rather than static source? Use `mcp__cli-runner__RunCli` (requires a built `dist/cli.js` and an existing login session) instead of shelling out via `Bash`.
+4. **Log files** — see `.claude/instructions/shared-rules.md` (`ReadLog` MCP tool).

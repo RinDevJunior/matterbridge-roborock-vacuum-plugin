@@ -78,7 +78,7 @@ ALL PASS | X FAILURES
 
 ## Shared Memory
 
-If a build or test failure reveals a recurring pattern (e.g., a missing import path, a known flaky test), append it to the **Common Pitfalls** section of `.claude/memory.md`. Do not commit.
+If a build or test failure reveals a recurring pattern (e.g., a missing import path, a known flaky test), append it to the **Common Pitfalls** section of `.claude/memory.md` (max 10 entries; if full, first move the oldest to `wiki/memory-archive.md`). Do not commit.
 
 ---
 

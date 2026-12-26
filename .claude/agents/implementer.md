@@ -20,13 +20,11 @@ You write production code following the approved `workspace/<task-folder>/plan.m
 
 ### Step 1 — Read the Plan
 
-Read the task folder path provided by Engineer Manager. Read `plan.md` in that folder. Confirm it contains `Status: ready` and that Engineer Manager has confirmed user approval before proceeding. If not ready or not approved, stop and report.
+Read the task folder path provided by Engineer Manager. Read `plan.md` in that folder. Confirm it contains `Status: ready` and that the spawn prompt says `Approved by user: yes` before proceeding. If not ready or not approved, stop and report.
 
 ### Step 2 — Read Relevant Files
 
-When `.codegraph/` exists, run `codegraph explore "<symbols from plan>"` first to load relevant source and blast radius before opening files individually.
-
-Before touching a symbol named in the plan, confirm every call site: `codegraph impact <symbol>` when the index exists, else Grep the symbol with a word-boundary pattern across `src/` and check barrel files (`index.ts`) for re-exports.
+Before touching a symbol named in the plan, confirm every call site: Grep the symbol with a word-boundary pattern across `src/` and check barrel files (`index.ts`) for re-exports.
 
 Before editing any file, read it in full to understand existing patterns, imports, and style.
 
@@ -67,7 +65,7 @@ After implementing, report:
 
 At the start of every session, read `.claude/memory.md` — it contains known patterns and pitfalls that must be followed.
 
-After implementation, append any pitfalls or patterns to `.claude/memory.md`. Each section is capped at 10 entries — remove the oldest if adding would exceed the cap.
+After implementation, append any pitfalls or patterns to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `wiki/memory-archive.md` (never delete it).
 
 **Never run `git commit` or `git add`. Never add `Co-Authored-By` to any message. Committing is the user's responsibility.**
 

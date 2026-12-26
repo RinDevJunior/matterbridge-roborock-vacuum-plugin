@@ -4,7 +4,11 @@
 		"command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/statusline-command.sh"
 	},
 	"enabledMcpjsonServers": ["glob-grep"],
-	"includeCoAuthoredBy": false,
+	"attribution": {
+		"commit": "",
+		"pr": "",
+		"sessionUrl": false
+	},
 	"enabledPlugins": {
 		"ponytail@ponytail": false,
 		"pyright-lsp@claude-plugins-official": false,
@@ -12,9 +16,31 @@
 		"code-simplifier@claude-plugins-official": false
 	},
 	"permissions": {
-		"allow": []
+		"allow": [
+			"Bash(npm run format:ci)",
+			"Bash(npm run lint:fix:ci)",
+			"Bash(npm run type-check:ci)",
+			"Bash(npm run test:ci)",
+			"Bash(npm run precommit:ci)",
+			"Bash(npm run doctor:ci)",
+			"Bash(npm run diff:ci)",
+			"Bash(npm run diff:ci:*)"
+		]
 	},
 	"hooks": {
+		"PreToolUse": [
+			{
+				"matcher": "Bash|Monitor",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node",
+						"args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-subagent-git.mjs"],
+						"timeout": 10
+					}
+				]
+			}
+		],
 		"SessionStart": [
 			{
 				"hooks": [

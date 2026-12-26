@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Use this agent to write vitest unit tests for code implemented by the implementer. It reads workspace/<task-folder>/test-plan.md for the test strategy (and plan.md for Files to Modify/Create context) and writes tests only — no logic changes. Run AFTER implementation/review, or after compiler verification when explicitly requested.
+description: Use this agent to write vitest unit tests for code implemented by the implementer. It reads workspace/<task-folder>/test-plan.md for the test strategy (and plan.md for Files to Modify/Create context) and writes tests only — no logic changes. Run AFTER implementer and BEFORE reviewer.
 model: haiku
 color: yellow
 effort: medium
@@ -26,9 +26,9 @@ Also read `plan.md` → "Files to Modify" and "Files to Create" for the set of i
 
 ### Step 2 — Read the Implementation
 
-When `.codegraph/` exists, run `codegraph affected <changed-source-files>` or `npm run test:affected` to see which test files are impacted before writing new tests.
+Run `npm run test:affected` to see which existing tests the uncommitted changes impact before writing new ones.
 
-Read every file listed in the task folder `plan.md` under "Files to Modify" and "Files to Create". When `.codegraph/` exists, prefer `codegraph explore "<symbols from plan>"` to load relevant source and call paths before reading files one-by-one. For a specific function/class under test, Read its source file directly to confirm its exact shape — never guess a signature.
+Read every file listed in the task folder `plan.md` under "Files to Modify" and "Files to Create". For a specific function/class under test, Read its source file directly to confirm its exact shape — never guess a signature.
 
 ### Step 3 — Write Tests
 
@@ -68,7 +68,7 @@ List test files written, coverage areas addressed, and confirm all tests passed.
 
 At the start of every session, read `.claude/memory.md` — it contains known test patterns and pitfalls for this project.
 
-After writing tests, append new testing patterns or gotchas to `.claude/memory.md`. Each section is capped at 10 entries — remove the oldest if adding would exceed the cap. Do not commit.
+After writing tests, append new testing patterns or gotchas to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `wiki/memory-archive.md` (never delete it). Do not commit.
 
 **Never run `git commit`, `git add`, or any git write command — committing is the user's responsibility.**
 

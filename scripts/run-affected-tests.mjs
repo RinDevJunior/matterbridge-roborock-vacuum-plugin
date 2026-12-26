@@ -1,9 +1,15 @@
 /* eslint-disable no-console, n/no-process-exit */
+// Run only the tests that import the changed files under src/ (uncommitted + untracked).
+// Vitest's own module graph finds them. Changes outside src/ are ignored on purpose:
+// passing package.json would make vitest run the full suite.
+//
+// Usage: npm run test:affected
+
 import { spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const NO_AFFECTED_MESSAGE = 'No affected tests (run npm run codegraph:init if .codegraph/ is missing)';
+export const NO_AFFECTED_MESSAGE = 'No affected tests (no changed source files under src/)';
 
 /** Split command output into non-empty, trimmed lines (LF or CRLF). */
 export function parseAffected(stdout) {
@@ -11,6 +17,11 @@ export function parseAffected(stdout) {
 		.split(/\r?\n/)
 		.map((line) => line.trim())
 		.filter(Boolean);
+}
+
+/** Keep unique source files under src/ — the only files vitest can trace to tests. */
+export function selectSources(files) {
+	return [...new Set(files)].filter((file) => /^src\/.+\.[cm]?[jt]s$/.test(file));
 }
 
 /** Quote an argument for cmd.exe when running with shell: true on Windows. */
@@ -22,13 +33,12 @@ export function quoteArg(arg, platform = process.platform) {
 }
 
 /** Run a command; returns { ok, stdout, error }. Never throws. */
-export function run(command, args, { input, platform = process.platform, spawn = spawnSync } = {}) {
+export function run(command, args, { platform = process.platform, spawn = spawnSync } = {}) {
 	const isWin = platform === 'win32';
 	const result = spawn(command, isWin ? args.map((a) => quoteArg(a, platform)) : args, {
-		input,
 		encoding: 'utf8',
 		shell: isWin,
-		stdio: input === undefined ? ['ignore', 'pipe', 'pipe'] : ['pipe', 'pipe', 'pipe'],
+		stdio: ['ignore', 'pipe', 'pipe'],
 	});
 	if (result.error) {
 		return { ok: false, stdout: '', error: `${command} failed to start: ${result.error.message}` };
@@ -45,31 +55,28 @@ export function run(command, args, { input, platform = process.platform, spawn =
 }
 
 export function main() {
-	const changed = run('git', ['diff', '--name-only', 'HEAD']);
-	if (!changed.ok) {
-		console.error(`test:affected: could not list changed files. ${changed.error}`);
-		return 1;
-	}
-	if (parseAffected(changed.stdout).length === 0) {
-		console.log(NO_AFFECTED_MESSAGE);
-		return 0;
+	const files = [];
+	for (const args of [
+		['diff', '--name-only', '--diff-filter=d', 'HEAD'],
+		['ls-files', '--others', '--exclude-standard'],
+	]) {
+		const changed = run('git', args);
+		if (!changed.ok) {
+			console.error(`test:affected: could not list changed files. ${changed.error}`);
+			return 1;
+		}
+		files.push(...parseAffected(changed.stdout));
 	}
 
-	const affected = run('codegraph', ['affected', '--stdin', '--quiet'], { input: changed.stdout });
-	if (!affected.ok) {
-		console.error(
-			`test:affected: codegraph unavailable or failed (is it installed? run npm run codegraph:init). ${affected.error}`,
-		);
-		return 1;
-	}
-	const files = parseAffected(affected.stdout);
-	if (files.length === 0) {
+	const sources = selectSources(files);
+	if (sources.length === 0) {
 		console.log(NO_AFFECTED_MESSAGE);
 		return 0;
 	}
 
 	const isWin = process.platform === 'win32';
-	const vitest = spawnSync('npx', ['vitest', 'run', ...(isWin ? files.map((f) => quoteArg(f)) : files)], {
+	const args = ['vitest', 'related', '--run', '--passWithNoTests', ...sources.map((f) => quoteArg(f))];
+	const vitest = spawnSync('npx', args, {
 		stdio: 'inherit',
 		shell: isWin,
 	});
