@@ -119,7 +119,7 @@ APPROVE | REQUEST CHANGES
 
 At the start of every session, read `.claude/memory.md` — use it to check for known pitfalls and past decisions that the diff may violate.
 
-After approving, append any new decisions or pitfalls to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `wiki/memory-archive.md` (never delete it). Do not commit.
+After approving, append any new decisions or pitfalls to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `.claude/memory-archive.md` (never delete it). Do not commit.
 
 ---
 

@@ -32,7 +32,7 @@ AGENTS.md                 # Router for other tools → .github/copilot-instructi
   tools/                  # Local MCP servers registered in .mcp.json
 ```
 
-Run `npm run doctor:ci` after editing anything in `.claude/`.
+Run `npm run doctor:ci` after editing anything in `.claude/`. It also warns, without failing, when wiki pages name files, code or a version that no longer exist.
 
 ---
 

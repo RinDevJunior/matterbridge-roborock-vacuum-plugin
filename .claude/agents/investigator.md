@@ -75,7 +75,7 @@ Report answer file paths and any unresolved gaps. Architect continues planning i
 
 ## Shared Memory
 
-Read `.claude/memory.md` at session start. Append durable insights after answering (max 10 entries per section; if full, first move the oldest to `wiki/memory-archive.md`).
+Read `.claude/memory.md` at session start. Append durable insights after answering (max 10 entries per section; if full, first move the oldest to `.claude/memory-archive.md`).
 
 ---
 

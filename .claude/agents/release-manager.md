@@ -80,6 +80,12 @@ If the user specifies a new major version (e.g., `1.1.8`), use `1.1.8-rc01`.
 
 - `requiredMatterbridgeVersion` → match the `precondition` matterbridge version from `package.json`
 
+**`wiki/`** (skip if the folder is empty)
+
+- `Home.md` (`Current release candidate`), `Code-Structure.md` (`Version`) and `Constants-Reference.md` (`version` row) → new version
+
+`wiki/` is a separate repo: edit these lines only, never commit there, and list them in the report.
+
 ### Step 4 — Collect Commits Since Last Release
 
 ```bash
@@ -173,7 +179,7 @@ Follow `.claude/templates/commit-message.md`. Never use `git commit -a`, `--amen
 
 ### Step 9 — Report
 
-List every file changed and the old → new value for each version field. Give the commit hash, or say why the bump was not committed. Remind the user to review and push, and that the Discord post goes out with the GitHub release, not now.
+List every file changed and the old → new value for each version field. Give the commit hash, or say why the bump was not committed. List the edited `wiki/` pages as uncommitted: the user commits them in the wiki repo, then updates the pointer here. Remind the user to review and push, and that the Discord post goes out with the GitHub release, not now.
 
 ## GitHub Release (separate, on explicit request only)
 
@@ -194,24 +200,18 @@ Before calling `mcp__github-release__GitHubRelease`, confirm the bump is already
 git fetch origin <targetBranch>
 ```
 
-3. Confirm working tree / local branch are not ahead of the remote with an unpushed bump:
-
-```bash
-git status -sb
-git log origin/<targetBranch>..HEAD --oneline -- package.json CHANGELOG.md matterbridge-roborock-vacuum-plugin.config.json matterbridge-roborock-vacuum-plugin.schema.json
-```
-
-If `git status` shows the branch is ahead of `origin/<targetBranch>`, or the log above is non-empty → **stop** (bump not pushed).
-
-4. Confirm remote `package.json` already has the release version:
+3. Confirm the remote has both the new version and its changelog entry:
 
 ```bash
 git show origin/<targetBranch>:package.json | grep '"version"'
+git show origin/<targetBranch>:CHANGELOG.md | grep -n -F "## [<version>]"
 ```
 
-If that version does not equal the release/`tag` version → **stop** (wrong commit on remote, or bump not pushed).
+If the version differs from the release/`tag` version, or the changelog entry is missing → **stop** (bump not pushed or not merged yet).
 
-Only when steps 3–4 pass, call `mcp__github-release__GitHubRelease` with:
+Judge only by the file contents on the remote. Do not compare commits with `git log origin/<targetBranch>..HEAD`: after a squash merge the release branch always looks ahead, even though its changes are merged.
+
+Only when step 3 passes, call `mcp__github-release__GitHubRelease` with:
 
 - `tag`: the release/RC version (e.g. `1.1.7` or `1.1.7-rc07`)
 - `targetBranch`: same branch used in the preflight above

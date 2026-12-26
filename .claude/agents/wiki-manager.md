@@ -137,4 +137,5 @@ Report:
 - Do not create a new `wiki/` structure unprompted — if it's missing, report that and stop
 - Edit only what's stale because of this task; don't rewrite unrelated content
 - No implementation recommendations — reflect what changed, factually
+- Run `npm run doctor:ci`: it warns about wiki pages that name missing files, names or an old version. Fix the ones in pages you edit and list the rest in the report
 - **Verification gate:** run `npm run format:ci` after edits; must PASS before reporting

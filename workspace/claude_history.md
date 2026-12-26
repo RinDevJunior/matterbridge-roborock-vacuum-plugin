@@ -4,6 +4,20 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Claude setup follow-ups (branch feat/guided-setup)
+
+**Task:** Fix the release publish check, warn about outdated wiki pages, move the memory archive out of the wiki, shorten the architect prompt.
+**Changes:**
+
+- `.claude/agents/release-manager.md` — publish check reads version and changelog on the remote, so a squash merge no longer stops it; the bump also updates the version in three wiki pages
+- `scripts/orchestration-doctor.mjs` — warns (never fails) when wiki pages name missing files, unknown names or an old version; not part of `precommit:ci` or GitHub CI
+- `.claude/memory-archive.md` — moved here from `wiki/memory-archive.md`; agent files updated
+- `.claude/agents/technical-architect.md` — output formats moved to `.claude/templates/architect/`
+
+**Outcome:** Pass (format, doctor, lint). Open: fix the wiki warnings `doctor` lists.
+
+---
+
 ## 2026-12-25 — Claude setup cleanup and CodeGraph removal (branch feat/guided-setup)
 
 **Task:** Fix contradictions and dead references in the `.claude/` setup; remove CodeGraph.
@@ -19,7 +33,7 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 - `docs/README_CODEGRAPH.md` — deleted
 - `AGENTS.md`, `docs/`, `.serena/project.yml`, `.gitignore` — CodeGraph and deleted `.cursor/` references removed
 
-**Outcome:** Pass (format, doctor, lint, type-check, tests). Seven notes copied from the shared memory file; parent `CLAUDE.md` excluded locally. Open: architect prompt split.
+**Outcome:** Pass (format, doctor, lint, type-check, tests). Seven notes copied from the shared memory file; parent `CLAUDE.md` excluded locally.
 
 ---
 

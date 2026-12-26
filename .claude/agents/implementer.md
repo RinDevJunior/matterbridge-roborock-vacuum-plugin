@@ -65,7 +65,7 @@ After implementing, report:
 
 At the start of every session, read `.claude/memory.md` — it contains known patterns and pitfalls that must be followed.
 
-After implementation, append any pitfalls or patterns to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `wiki/memory-archive.md` (never delete it).
+After implementation, append any pitfalls or patterns to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `.claude/memory-archive.md` (never delete it).
 
 **Never run `git commit` or `git add`. Never add `Co-Authored-By` to any message. Committing is the user's responsibility.**
 

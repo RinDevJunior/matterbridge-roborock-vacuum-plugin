@@ -83,7 +83,7 @@ Stage session changes **excluding** ephemeral task folders:
 
 - If the user named paths → `git add <those paths>` (reject `workspace/<task>/` unless user explicitly overrides)
 - Otherwise → pick this session's files from `git status` and `git add <path> [...]` each one by explicit path. Never `git add -u`, `git add -A`, `git add .` or a whole directory
-- Include `.claude/memory.md` when it changed; never `.claude/settings.local.json`
+- Include `.claude/memory.md` and `.claude/memory-archive.md` when they changed; never `.claude/settings.local.json`
 - If you cannot tell whether a changed file belongs to this session, leave it unstaged and list it in **Notes**
 
 **Never** `git add workspace/<short-task-description>/`.

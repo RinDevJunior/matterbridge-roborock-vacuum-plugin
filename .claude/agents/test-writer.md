@@ -68,7 +68,7 @@ List test files written, coverage areas addressed, and confirm all tests passed.
 
 At the start of every session, read `.claude/memory.md` — it contains known test patterns and pitfalls for this project.
 
-After writing tests, append new testing patterns or gotchas to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `wiki/memory-archive.md` (never delete it). Do not commit.
+After writing tests, append new testing patterns or gotchas to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `.claude/memory-archive.md` (never delete it). Do not commit.
 
 **Never run `git commit`, `git add`, or any git write command — committing is the user's responsibility.**
 

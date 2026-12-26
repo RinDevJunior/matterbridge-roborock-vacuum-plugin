@@ -3,7 +3,7 @@
 Durable knowledge store. Read at session start **only** by: `technical-architect`, `investigator`, `implementer`, `reviewer`, `test-writer` (and `wiki-manager` as a gather-mode source). Other agents skip it.
 It is version-controlled — commit and push changes so teammates can pull the latest knowledge.
 
-**Pruning rules:** max 10 bullets per section, **max 2 lines per bullet**. When adding would exceed the cap, move the oldest/least-durable entry to `wiki/memory-archive.md` (never delete outright). `reviewer` enforces the caps whenever it appends. Compress wording — keep file paths and hard facts, drop rationale prose.
+**Pruning rules:** max 10 bullets per section, **max 2 lines per bullet**. When adding would exceed the cap, move the oldest/least-durable entry to `.claude/memory-archive.md` (never delete outright). `reviewer` enforces the caps whenever it appends. Compress wording — keep file paths and hard facts, drop rationale prose.
 
 ---
 
@@ -113,4 +113,4 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 ## Archive
 
-Older entries and one-off research (B01/Q7/Q10 current-room detection, featureSet decoding reference) live in `wiki/memory-archive.md` — consult it when working on those areas.
+Older entries and one-off research (B01/Q7/Q10 current-room detection, featureSet decoding reference) live in `.claude/memory-archive.md` — consult it when working on those areas.

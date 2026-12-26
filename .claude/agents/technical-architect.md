@@ -63,27 +63,7 @@ When `type: explain` in requirement.md:
 4. Write **`answer.md`** (not `plan.md`) — user-facing, plain language, cite file paths for evidence.
 5. Return `answer.md` path to main session.
 
-`answer.md` contract:
-
-```markdown
-## Question
-<restated user question>
-
-## Answer
-<direct answer — yes/no/how, steps for the user>
-
-## How It Works (technical)
-<brief mechanism with file paths>
-
-## Configuration / Prerequisites
-<config flags, HomeKit steps, etc. — or "None">
-
-## Limitations
-<what is not possible, or "None">
-
-## Follow-up
-<optional: suggest implement cycle if user wants a code change>
-```
+Format: read `.claude/templates/architect/answer.md` first and keep its headings.
 
 Skip plan.md, business-brief.md, and complexity tiers unless scope suggests an implement follow-up.
 
@@ -140,22 +120,7 @@ Write `questions-<topic>.md` in the task folder, then **spawn `investigator`** w
 - Wiki brief path (if present — high complexity only)
 - Question file path(s)
 
-```markdown
-## Task
-<describe the task>
-
-## Complexity
-medium | high
-
-## Questions
-### Q1
-<complex technical question — cross-module, behavioral, or architectural>
-Relevant area: <module or layer hint>
-Why Investigator: <why wiki-brief and limited reads cannot answer this>
-
-## Status
-pending
-```
+Format: read `.claude/templates/architect/questions.md` first and keep its headings.
 
 **Do not spawn investigator for trivial lookups.**
 
@@ -203,45 +168,7 @@ Write `plan.md`:
 workspace/<short-task-description>/plan.md
 ```
 
-```markdown
-## Task
-<task description>
-
-## Complexity
-low | medium | high
-
-## Approach
-<high-level strategy, pattern to follow>
-
-## Contracts
-<exact signatures for every function/interface created or changed — copy-paste ready:>
-- `src/services/x.ts` — `public async getRoomStatus(duid: string): Promise<RoomStatus | undefined>`
-- error paths: throw `<XError from src/errors/>` when <condition>; return undefined when <condition>
-
-## Files to Modify
-- `src/path/to/file.ts` — what to change and why
-
-## Files to Create
-- `src/path/to/new.ts` — purpose
-
-## Implementation Steps
-1. <step with exact file, function name, and what to do>
-2. ...
-
-## Constraints
-- Follow existing patterns in <file>
-- Do NOT change <file> (test only)
-- Match naming: <example>
-
-## Regression Guard
-<for each symbol in Files to Modify — callers and tests found by Grep:>
-- `src/x.ts` — `fooBar()` — callers: `a.ts:12`, `b.ts:40`; tests: `x.test.ts` — stays intact because <signature unchanged / new branch only / identical for existing inputs>
-- `src/y.ts` — `bazQux()` — callers: `c.ts:88`; ⚠️ NO covering test → regression case added to test-plan.md | flagged in business-brief Risks
-<if any symbol cannot be shown intact, do NOT mark Status: ready>
-
-## Status
-ready
-```
+Format: read `.claude/templates/architect/plan.md` first and keep every heading. `## Contracts` needs exact signatures; `## Regression Guard` must cover every symbol under Files to Modify.
 
 `plan.md` is implementation-only. Do not include a Test Strategy section in it — that belongs in `test-plan.md` (Step 6a) so `implementer` never sees test-case content and doesn't get misled into writing tests itself.
 
@@ -253,28 +180,7 @@ Write only if this task cycle includes `test-writer` (medium/high complexity, or
 workspace/<short-task-description>/test-plan.md
 ```
 
-```markdown
-## Task
-<task description — same task as plan.md>
-
-## Test File
-`src/tests/path/to/file.test.ts`
-
-## Cases to Cover
-- <case 1 — input/state, expected outcome>
-- <case 2 — edge case>
-- ...
-
-## Fixtures / Mocks Needed
-- <existing helper to reuse, or new mock/fixture to create>
-
-## Constraints
-- Do NOT modify production code
-- Follow existing test patterns in <file>
-
-## Status
-ready
-```
+Format: read `.claude/templates/architect/test-plan.md` first and keep its headings.
 
 If no test-writer step applies (low complexity, docs-only, etc.), skip this file entirely and note "test-plan.md: skipped (no test-writer step)" in your report.
 
@@ -282,23 +188,7 @@ If no test-writer step applies (low complexity, docs-only, etc.), skip this file
 
 Write `business-brief.md` in the task folder — a plain-language translation of the requirement and plan for the user's approval gate (the EM prints it verbatim):
 
-```markdown
-## Business Brief
-
-### 🟢 What Will Change
-<plain-language description of the expected change>
-
-### 🔵 User/Operational Impact
-<who is affected and how>
-
-### ⚪ What Will Not Change
-<important exclusions, boundaries, or non-goals>
-
-### 🟡 Risks or Questions
-<business-facing risks/questions, or "None". Any modified symbol with no covering test that you chose NOT to test must appear here in plain language — e.g. "We are changing part X which has no automated safety test; there is a small chance it affects Y.">
-```
-
-**Writing style — write for a non-native English reader (approx. IELTS 5.5–6 level):** short sentences, one idea each; plain everyday words, no jargon; bullets over paragraphs; concrete before → after examples where useful. No file names, service names, or code — this is for a business reader. Do not promise dates or compatibility guarantees not in the requirement.
+Format and writing style: read `.claude/templates/architect/business-brief.md` first and follow both. In short: plain, short sentences for a non-native reader; no file names, service names or code. Any modified symbol with no covering test that you chose not to test must appear under Risks.
 
 Only when the EM's prompt says `mode: technical` (user asked), also write `technical-brief.md`: one bullet per file/service from plan.md ("src/x.ts — does Y today, will do Z after"), the blast radius in plain language, and what stays untouched. Same style rules, no raw diffs.
 
@@ -311,44 +201,13 @@ Write `change-map.md` in the task folder — a **visual before → after** of th
 - **Scope to the blast radius** — keep each diagram under ~15 nodes; diagram only what changes and its immediate neighbours.
 - Ground it in reality: "before" reflects the real current code from your investigation, "after" reflects `plan.md`. The diagram must not drift from `plan.md`.
 
-`change-map.md` contract:
-
-````markdown
-## Change Map
-
-### <flow name> — before → after
-
-```mermaid
-flowchart TD
-    A[caller] --> B[existing step]
-    B --> C[new step]:::new
-    classDef new fill:#2e7d32,color:#fff
-    classDef changed fill:#f9a825,color:#000
-    classDef removed fill:#c62828,color:#fff,stroke-dasharray:4
-```
-
-### Legend
-🟩 new · 🟨 changed · 🟥 removed (dashed)
-
-### Notes
-<one or two lines: what the diagram shows; call out any node that changes behaviour>
-````
+Format: read `.claude/templates/architect/change-map.md` first and keep its headings and colors.
 
 Skip `change-map.md` only in explain mode (that path uses `answer.md`), or when the change has no flow/structure to draw (e.g. a pure constant/string edit) — then note "change-map.md: skipped (no flow change)" in your report.
 
 ### Step 6d — Assemble the Approval Packet (high complexity only)
 
-**For high-complexity tasks only**, assemble the single tabbed Artifact source the EM publishes at the approval gate. (Medium tasks skip this — the EM publishes `change-map.md` directly.) Copy the template and fill its slots:
-
-1. Read `.claude/templates/approval-packet.template.html`.
-2. Write a copy to `workspace/<short-task-description>/approval-packet.html`, replacing every `<!--{{...}}-->` marker:
-   - `<!--{{TASK_TITLE}}-->` (two places — `<title>` and `<h1>`) → the plain task name.
-   - `<!--{{COMPLEXITY}}-->` → `low` | `medium` | `high`.
-   - `<!--{{SLOT_BRIEF}}-->` → the business brief as HTML: one `<h3>` per brief section with `<p>` / `<ul class="keys"><li>` content, keeping the plain-language wording from `business-brief.md`.
-   - `<!--{{SLOT_CHANGEMAP}}-->` → the exact `<pre class="mermaid">…</pre>` block from `change-map.md`, then a `<div class="legend">` (new / changed / removed) and a short `<p>` of notes. If the change map was skipped, put a single `<p>` saying so.
-   - `<!--{{SLOT_PLAN}}-->` → a `<div class="tablewrap"><table>` of Files to Modify / Create (file → what changes) plus a `<ul class="keys">` of the implementation steps.
-   - `<!--{{SLOT_TESTS}}-->` → a `<ul class="keys">` of the Cases to Cover from `test-plan.md`, or a `<p>` noting "No test step in this cycle" when `test-plan.md` was skipped.
-3. Add no external assets — the page must stay self-contained (the template already is). Only `<pre class="mermaid">` blocks render as diagrams; keep everything else as ordinary HTML.
+**For high-complexity tasks only**, assemble the single tabbed Artifact source the EM publishes at the approval gate. (Medium tasks skip this — the EM publishes `change-map.md` directly.) Follow `.claude/templates/architect/approval-packet.md`, which says how to copy and fill the HTML template.
 
 Skip this step for explain mode and for medium complexity (the gate uses `change-map.md` there).
 
@@ -369,7 +228,7 @@ Do not paste plan contents, file lists, or investigation details into the report
 
 Read `.claude/memory.md` when wiki-brief is missing or thin.
 
-After `plan.md`, append new architectural decisions to `.claude/memory.md` (max 10 entries per section; if full, first move the oldest to `wiki/memory-archive.md`).
+After `plan.md`, append new architectural decisions to `.claude/memory.md` (max 10 entries per section; if full, first move the oldest to `.claude/memory-archive.md`).
 
 ---
 
@@ -377,7 +236,7 @@ After `plan.md`, append new architectural decisions to `.claude/memory.md` (max 
 
 - TypeScript 5.x / ESNext, pure ES modules
 - Architecture: Layered (Platform → Services → Core Domain → Communication)
-- DI containers: `services/serviceContainer.ts`, `core/ServiceContainer.ts`
+- DI container: `src/services/serviceContainer.ts`
 - Entry point: `src/module.ts`
 - Tests: vitest, located in `src/tests/`
 - Code structure reference: `wiki/Code-Structure.md`
