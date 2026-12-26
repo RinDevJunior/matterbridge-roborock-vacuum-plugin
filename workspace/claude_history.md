@@ -4,6 +4,20 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Restructure plugin settings into 8 sections (branch feat/restructure-settings)
+
+**Task:** Regroup the plugin settings into 8 sections, remove the `enableAdvancedFeature` master switch, carry saved values over in a migration step, mask both passwords, and lock the schema shape with a test.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — 8 sections (authentication, devices, homeApp, cleanModes, deviceNaming, email, advanced, troubleshooting); master switch removed; both passwords use format `password`; no schema `default` on moved keys
+- `src/platform/configMigration.ts` — migration step 2 moves saved values; gated switch = master AND old value
+- `src/tests/schema/schemaShapeLock.test.ts` — new; fails when a schema property is renamed, removed or changes type
+- `README.md`, `CHANGELOG.md` — settings layout and migration notes
+
+**Outcome:** Pass (all gates), reviewer approved. Nothing committed. Not verified on a real Matterbridge: settings page rendering and password masking, upgrade from a real config file. Settings changed while downgraded are not migrated again (noted as a to-do, not yet in CHANGELOG).
+
+---
+
 ## 2026-12-26 — Changelog for 1.2.0-rc10 (branch release/1.2.0-rc10-changelog)
 
 **Task:** Complete the rc10 changelog entry after #204 was merged. rc10 was never published, so the version stays the same.

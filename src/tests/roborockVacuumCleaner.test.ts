@@ -15,13 +15,7 @@ import { CommandNames } from '../behaviors/BehaviorDeviceGeneric.js';
 import { MapInfo } from '../core/application/models/MapInfo.js';
 import { RoomMap } from '../core/application/models/RoomMap.js';
 import { HomeEntity } from '../core/domain/entities/Home.js';
-import {
-	AdvancedFeatureConfiguration,
-	AdvancedFeatureSetting,
-	createDefaultAdvancedFeature,
-	PluginConfiguration,
-	RoborockPluginPlatformConfig,
-} from '../model/RoborockPluginPlatformConfig.js';
+import { createDefaultSettingsSections, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
 import { PlatformConfigManager } from '../platform/platformConfigManager.js';
 import { Device, DeviceModel } from '../roborockCommunication/models/index.js';
 import { RoborockService } from '../services/roborockService.js';
@@ -62,10 +56,7 @@ describe('RoborockVacuumCleaner', () => {
 		homeInfo = new HomeEntity(1, 'Test Home', roomMap, mapInfo, 0);
 		configManager = PlatformConfigManager.create(
 			asPartial<RoborockPluginPlatformConfig>({
-				pluginConfiguration: asPartial<PluginConfiguration>({
-					enableMultipleMap: false,
-					enableServerMode: false,
-				}),
+				...createDefaultSettingsSections(),
 			}),
 			createMockLogger(),
 		);
@@ -565,38 +556,21 @@ describe('RoborockVacuumCleaner', () => {
 				forceAuthentication: false,
 				authenticationMethod: 'Password',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				enableServerMode: true,
-				enableMultipleMap: true,
-				sanitizeSensitiveLogs: false,
-				refreshInterval: 60,
-				debug: false,
-				unregisterOnShutdown: false,
+			...createDefaultSettingsSections(),
+			devices: { whiteList: [], enableServerMode: true },
+			homeApp: { ...createDefaultSettingsSections().homeApp, enableMultipleMap: true },
+			advanced: { ...createDefaultSettingsSections().advanced, refreshInterval: 60, enableLiveMapUpdates: false },
+			troubleshooting: { debug: false, sanitizeSensitiveLogs: false, unregisterOnShutdown: false },
+			cleanModes: { ...createDefaultSettingsSections().cleanModes, forceRunAtDefault: true },
+			deviceNaming: {
+				...createDefaultSettingsSections().deviceNaming,
+				overrideMatterConfiguration: false,
+				matterVendorName: 'xxx',
+				matterVendorId: 123,
+				matterProductName: 'yy',
+				matterProductId: 456,
 			},
-			advancedFeature: {
-				enableAdvancedFeature: true,
-				settings: {
-					clearStorageOnStartup: false,
-					enableLiveMapUpdates: false,
-					showRoutinesAsRoom: false,
-					includeDockStationStatus: false,
-					includeVacuumErrorStatus: false,
-					forceRunAtDefault: true,
-					useVacationModeToSendVacuumToDock: false,
-					enableCleanModeMapping: false,
-					cleanModeSettings: {} as any,
-					overrideMatterConfiguration: false,
-					matterOverrideSettings: {
-						matterVendorName: 'xxx',
-						matterVendorId: 123,
-						matterProductName: 'yy',
-						matterProductId: 456,
-					},
-					enableEmailNotification: false,
-					emailNotificationSettings: {},
-				},
-			},
+			email: { enableEmailNotification: false },
 		});
 		const configManager = PlatformConfigManager.create(expConfig, expLogger);
 		const dev = { ...device, data: { model: 'roborock.s7', firmwareVersion: '2.0.0' } };
@@ -623,38 +597,8 @@ describe('RoborockVacuumCleaner', () => {
 				forceAuthentication: false,
 				authenticationMethod: 'Password',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				enableServerMode: false,
-				enableMultipleMap: false,
-				sanitizeSensitiveLogs: false,
-				refreshInterval: 60,
-				debug: false,
-				unregisterOnShutdown: false,
-			},
-			advancedFeature: {
-				enableAdvancedFeature: false,
-				settings: {
-					clearStorageOnStartup: false,
-					enableLiveMapUpdates: false,
-					showRoutinesAsRoom: false,
-					includeDockStationStatus: false,
-					includeVacuumErrorStatus: false,
-					forceRunAtDefault: false,
-					useVacationModeToSendVacuumToDock: false,
-					enableCleanModeMapping: false,
-					cleanModeSettings: {} as any,
-					overrideMatterConfiguration: false,
-					matterOverrideSettings: {
-						matterVendorName: 'xxx',
-						matterVendorId: 123,
-						matterProductName: 'yy',
-						matterProductId: 456,
-					},
-					enableEmailNotification: false,
-					emailNotificationSettings: {},
-				},
-			},
+			...createDefaultSettingsSections(),
+			troubleshooting: { debug: false, sanitizeSensitiveLogs: false, unregisterOnShutdown: false },
 		});
 		const configManager = PlatformConfigManager.create(minConfig, minLogger);
 		const result = RoborockVacuumCleaner['initializeDeviceConfiguration'](
@@ -695,14 +639,8 @@ describe('RoborockVacuumCleaner', () => {
 
 			const mockConfigManager = PlatformConfigManager.create(
 				asPartial<RoborockPluginPlatformConfig>({
-					pluginConfiguration: asPartial<PluginConfiguration>({
-						enableMultipleMap: false,
-						enableServerMode: false,
-					}),
-					advancedFeature: asPartial<AdvancedFeatureConfiguration>({
-						enableAdvancedFeature: false,
-						settings: asPartial<AdvancedFeatureSetting>({ showRoutinesAsRoom: false }),
-					}),
+					...createDefaultSettingsSections(),
+					homeApp: { ...createDefaultSettingsSections().homeApp, showRoutinesAsRoom: false },
 				}),
 				logger,
 			);
@@ -732,14 +670,8 @@ describe('RoborockVacuumCleaner', () => {
 
 			const mockConfigManager = PlatformConfigManager.create(
 				asPartial<RoborockPluginPlatformConfig>({
-					pluginConfiguration: asPartial<PluginConfiguration>({
-						enableMultipleMap: false,
-						enableServerMode: false,
-					}),
-					advancedFeature: asPartial<AdvancedFeatureConfiguration>({
-						enableAdvancedFeature: false,
-						settings: asPartial<AdvancedFeatureSetting>({ showRoutinesAsRoom: false }),
-					}),
+					...createDefaultSettingsSections(),
+					homeApp: { ...createDefaultSettingsSections().homeApp, showRoutinesAsRoom: false },
 				}),
 				logger,
 			);
@@ -770,14 +702,8 @@ describe('RoborockVacuumCleaner', () => {
 
 			const mockConfigManager = PlatformConfigManager.create(
 				asPartial<RoborockPluginPlatformConfig>({
-					pluginConfiguration: asPartial<PluginConfiguration>({
-						enableMultipleMap: false,
-						enableServerMode: false,
-					}),
-					advancedFeature: asPartial<AdvancedFeatureConfiguration>({
-						enableAdvancedFeature: false,
-						settings: asPartial<AdvancedFeatureSetting>({ showRoutinesAsRoom: true }),
-					}),
+					...createDefaultSettingsSections(),
+					homeApp: { ...createDefaultSettingsSections().homeApp, showRoutinesAsRoom: true },
 				}),
 				logger,
 			);
@@ -807,14 +733,8 @@ describe('RoborockVacuumCleaner', () => {
 
 			const mockConfigManager = PlatformConfigManager.create(
 				asPartial<RoborockPluginPlatformConfig>({
-					pluginConfiguration: asPartial<PluginConfiguration>({
-						enableMultipleMap: false,
-						enableServerMode: false,
-					}),
-					advancedFeature: asPartial<AdvancedFeatureConfiguration>({
-						enableAdvancedFeature: false,
-						settings: asPartial<AdvancedFeatureSetting>({ showRoutinesAsRoom: false }),
-					}),
+					...createDefaultSettingsSections(),
+					homeApp: { ...createDefaultSettingsSections().homeApp, showRoutinesAsRoom: false },
 				}),
 				logger,
 			);
@@ -843,14 +763,8 @@ describe('RoborockVacuumCleaner', () => {
 
 			const mockConfigManager = PlatformConfigManager.create(
 				asPartial<RoborockPluginPlatformConfig>({
-					pluginConfiguration: asPartial<PluginConfiguration>({
-						enableMultipleMap: false,
-						enableServerMode: false,
-					}),
-					advancedFeature: asPartial<AdvancedFeatureConfiguration>({
-						enableAdvancedFeature: false,
-						settings: asPartial<AdvancedFeatureSetting>({ showRoutinesAsRoom: false }),
-					}),
+					...createDefaultSettingsSections(),
+					homeApp: { ...createDefaultSettingsSections().homeApp, showRoutinesAsRoom: false },
 				}),
 				logger,
 			);
@@ -992,14 +906,8 @@ describe('RoborockVacuumCleaner', () => {
 			});
 			const enabledConfigManager = PlatformConfigManager.create(
 				asPartial<RoborockPluginPlatformConfig>({
-					pluginConfiguration: asPartial<PluginConfiguration>({
-						enableMultipleMap: false,
-						enableServerMode: false,
-					}),
-					advancedFeature: {
-						enableAdvancedFeature: true,
-						settings: { ...createDefaultAdvancedFeature().settings, enableFilterMonitoring: true },
-					},
+					...createDefaultSettingsSections(),
+					homeApp: { ...createDefaultSettingsSections().homeApp, enableFilterMonitoring: true },
 				}),
 				createMockLogger(),
 			);
@@ -1064,14 +972,8 @@ describe('RoborockVacuumCleaner', () => {
 			});
 			const enabledConfigManager = PlatformConfigManager.create(
 				asPartial<RoborockPluginPlatformConfig>({
-					pluginConfiguration: asPartial<PluginConfiguration>({
-						enableMultipleMap: false,
-						enableServerMode: false,
-					}),
-					advancedFeature: {
-						enableAdvancedFeature: true,
-						settings: { ...createDefaultAdvancedFeature().settings, enableFilterMonitoring: true },
-					},
+					...createDefaultSettingsSections(),
+					homeApp: { ...createDefaultSettingsSections().homeApp, enableFilterMonitoring: true },
 				}),
 				createMockLogger(),
 			);
@@ -1133,14 +1035,8 @@ describe('RoborockVacuumCleaner', () => {
 			});
 			const enabledConfigManager = PlatformConfigManager.create(
 				asPartial<RoborockPluginPlatformConfig>({
-					pluginConfiguration: asPartial<PluginConfiguration>({
-						enableMultipleMap: false,
-						enableServerMode: false,
-					}),
-					advancedFeature: {
-						enableAdvancedFeature: true,
-						settings: { ...createDefaultAdvancedFeature().settings, enableFilterMonitoring: true },
-					},
+					...createDefaultSettingsSections(),
+					homeApp: { ...createDefaultSettingsSections().homeApp, enableFilterMonitoring: true },
 				}),
 				createMockLogger(),
 			);

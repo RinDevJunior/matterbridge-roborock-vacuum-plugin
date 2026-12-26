@@ -6,30 +6,35 @@ import { asType, createMockLogger } from '../helpers/testUtils.js';
 
 function createConfig(
 	refreshInterval: unknown,
-	matterOverrideSettings?: { matterVendorId?: unknown; matterProductId?: unknown },
+	deviceNaming?: { matterVendorId?: unknown; matterProductId?: unknown },
 ): RoborockPluginPlatformConfig {
 	return asType<RoborockPluginPlatformConfig>({
 		name: 'matterbridge-roborock-vacuum-plugin',
-		pluginConfiguration: { refreshInterval },
-		advancedFeature: { settings: { matterOverrideSettings } },
+		advanced: { refreshInterval },
+		deviceNaming,
 	});
+}
+
+function firstWarnText(logger: ReturnType<typeof createMockLogger>): string {
+	return vi.mocked(logger.warn).mock.calls[0]?.[0] ?? '';
 }
 
 describe('normalizeSettings', () => {
 	let mockLogger: ReturnType<typeof createMockLogger>;
 
 	beforeEach(() => {
+		vi.clearAllMocks();
 		mockLogger = createMockLogger();
 	});
 
-	describe('refreshInterval', () => {
+	describe('advanced.refreshInterval', () => {
 		it('should raise refreshInterval to 30 and warn once when value is 10', () => {
 			// Arrange
 			const config = createConfig(10);
 			// Act
 			normalizeSettings(config, mockLogger);
 			// Assert
-			expect(config.pluginConfiguration.refreshInterval).toBe(30);
+			expect(config.advanced.refreshInterval).toBe(30);
 			expect(mockLogger.warn).toHaveBeenCalledOnce();
 		});
 
@@ -39,7 +44,7 @@ describe('normalizeSettings', () => {
 			// Act
 			normalizeSettings(config, mockLogger);
 			// Assert
-			expect(config.pluginConfiguration.refreshInterval).toBe(30);
+			expect(config.advanced.refreshInterval).toBe(30);
 			expect(mockLogger.warn).toHaveBeenCalledOnce();
 		});
 
@@ -49,7 +54,7 @@ describe('normalizeSettings', () => {
 			// Act
 			normalizeSettings(config, mockLogger);
 			// Assert
-			expect(config.pluginConfiguration.refreshInterval).toBe(value);
+			expect(config.advanced.refreshInterval).toBe(value);
 			expect(mockLogger.warn).not.toHaveBeenCalled();
 		});
 
@@ -59,7 +64,7 @@ describe('normalizeSettings', () => {
 			// Act
 			normalizeSettings(config, mockLogger);
 			// Assert
-			expect(config.pluginConfiguration.refreshInterval).toBeUndefined();
+			expect(config.advanced.refreshInterval).toBeUndefined();
 			expect(mockLogger.warn).not.toHaveBeenCalled();
 		});
 
@@ -71,10 +76,19 @@ describe('normalizeSettings', () => {
 				// Act
 				normalizeSettings(config, mockLogger);
 				// Assert
-				expect(config.pluginConfiguration.refreshInterval).toBe(30);
+				expect(config.advanced.refreshInterval).toBe(30);
 				expect(mockLogger.warn).toHaveBeenCalledOnce();
 			},
 		);
+
+		it('should name "Check for updates every (seconds)" in the warning', () => {
+			// Arrange
+			const config = createConfig(5);
+			// Act
+			normalizeSettings(config, mockLogger);
+			// Assert
+			expect(firstWarnText(mockLogger)).toContain('Check for updates every (seconds)');
+		});
 
 		it('should not include the raw bad value in the warning text', () => {
 			// Arrange
@@ -82,12 +96,11 @@ describe('normalizeSettings', () => {
 			// Act
 			normalizeSettings(config, mockLogger);
 			// Assert
-			const message = firstWarnText(mockLogger);
-			expect(message).not.toContain('abc');
+			expect(firstWarnText(mockLogger)).not.toContain('abc');
 		});
 	});
 
-	describe('matterOverrideSettings', () => {
+	describe('deviceNaming ids', () => {
 		it.each([0, 65536, 1.5, 'abc', NaN, -1])(
 			'should set matterVendorId to 65521 and warn naming Vendor Id when value is %s',
 			(value) => {
@@ -96,7 +109,7 @@ describe('normalizeSettings', () => {
 				// Act
 				normalizeSettings(config, mockLogger);
 				// Assert
-				expect(config.advancedFeature?.settings?.matterOverrideSettings?.matterVendorId).toBe(65521);
+				expect(config.deviceNaming.matterVendorId).toBe(65521);
 				expect(mockLogger.warn).toHaveBeenCalledOnce();
 				expect(firstWarnText(mockLogger)).toContain('Vendor Id');
 			},
@@ -108,7 +121,7 @@ describe('normalizeSettings', () => {
 			// Act
 			normalizeSettings(config, mockLogger);
 			// Assert
-			expect(config.advancedFeature?.settings?.matterOverrideSettings?.matterVendorId).toBe(value);
+			expect(config.deviceNaming.matterVendorId).toBe(value);
 			expect(mockLogger.warn).not.toHaveBeenCalled();
 		});
 
@@ -120,7 +133,7 @@ describe('normalizeSettings', () => {
 				// Act
 				normalizeSettings(config, mockLogger);
 				// Assert
-				expect(config.advancedFeature?.settings?.matterOverrideSettings?.matterProductId).toBe(32768);
+				expect(config.deviceNaming.matterProductId).toBe(32768);
 				expect(mockLogger.warn).toHaveBeenCalledOnce();
 				expect(firstWarnText(mockLogger)).toContain('Product Id');
 			},
@@ -132,7 +145,18 @@ describe('normalizeSettings', () => {
 			// Act
 			normalizeSettings(config, mockLogger);
 			// Assert
-			expect(config.advancedFeature?.settings?.matterOverrideSettings?.matterProductId).toBe(value);
+			expect(config.deviceNaming.matterProductId).toBe(value);
+			expect(mockLogger.warn).not.toHaveBeenCalled();
+		});
+
+		it('should leave the ids undefined and not warn when they are missing', () => {
+			// Arrange
+			const config = createConfig(60, {});
+			// Act
+			normalizeSettings(config, mockLogger);
+			// Assert
+			expect(config.deviceNaming.matterVendorId).toBeUndefined();
+			expect(config.deviceNaming.matterProductId).toBeUndefined();
 			expect(mockLogger.warn).not.toHaveBeenCalled();
 		});
 
@@ -154,42 +178,6 @@ describe('normalizeSettings', () => {
 			expect(mockLogger.warn).toHaveBeenCalledTimes(3);
 		});
 
-		it('should not throw or warn when matterOverrideSettings is missing', () => {
-			// Arrange
-			const config = asType<RoborockPluginPlatformConfig>({
-				pluginConfiguration: { refreshInterval: 60 },
-				advancedFeature: {},
-			});
-			// Act
-			const act = (): void => normalizeSettings(config, mockLogger);
-			// Assert
-			expect(act).not.toThrow();
-			expect(mockLogger.warn).not.toHaveBeenCalled();
-		});
-
-		it('should not throw or warn when advancedFeature is missing', () => {
-			// Arrange
-			const config = asType<RoborockPluginPlatformConfig>({ pluginConfiguration: { refreshInterval: 60 } });
-			// Act
-			const act = (): void => normalizeSettings(config, mockLogger);
-			// Assert
-			expect(act).not.toThrow();
-			expect(mockLogger.warn).not.toHaveBeenCalled();
-		});
-
-		it('should not throw or warn when settings is missing', () => {
-			// Arrange
-			const config = asType<RoborockPluginPlatformConfig>({
-				pluginConfiguration: { refreshInterval: 60 },
-				advancedFeature: { settings: undefined },
-			});
-			// Act
-			const act = (): void => normalizeSettings(config, mockLogger);
-			// Assert
-			expect(act).not.toThrow();
-			expect(mockLogger.warn).not.toHaveBeenCalled();
-		});
-
 		it.each(['abc', 99999])('should not include raw value %s in any warning text', (value) => {
 			// Arrange
 			const config = createConfig(60, { matterVendorId: value, matterProductId: value });
@@ -199,12 +187,33 @@ describe('normalizeSettings', () => {
 			const warnings = vi.mocked(mockLogger.warn).mock.calls.map((call) => call[0]);
 			expect(warnings.length).toBeGreaterThan(0);
 			for (const message of warnings) {
-				expect(message).not.toContain(String(value));
+				expect(message).not.toContain(`${value}`);
 			}
 		});
 	});
-});
 
-function firstWarnText(logger: ReturnType<typeof createMockLogger>): string {
-	return vi.mocked(logger.warn).mock.calls[0]?.[0] ?? '';
-}
+	describe('missing sections', () => {
+		it('should not throw or warn when deviceNaming and advanced are both missing', () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>({ name: 'matterbridge-roborock-vacuum-plugin' });
+			// Act
+			const act = (): void => normalizeSettings(config, mockLogger);
+			// Assert
+			expect(act).not.toThrow();
+			expect(mockLogger.warn).not.toHaveBeenCalled();
+		});
+
+		it('should not throw or warn when deviceNaming is missing but advanced is valid', () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>({
+				name: 'matterbridge-roborock-vacuum-plugin',
+				advanced: { refreshInterval: 60 },
+			});
+			// Act
+			const act = (): void => normalizeSettings(config, mockLogger);
+			// Assert
+			expect(act).not.toThrow();
+			expect(mockLogger.warn).not.toHaveBeenCalled();
+		});
+	});
+});

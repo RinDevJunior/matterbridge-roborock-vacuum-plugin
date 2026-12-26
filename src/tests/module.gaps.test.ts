@@ -1,7 +1,10 @@
 import type { PlatformMatterbridge } from 'matterbridge';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
+import {
+	createDefaultSettingsSections,
+	type RoborockPluginPlatformConfig,
+} from '../model/RoborockPluginPlatformConfig.js';
 import { RoborockMatterbridgePlatform } from '../module.js';
 import { DeviceDiscovery } from '../platform/deviceDiscovery.js';
 import { asPartial, createMockLocalStorage, createMockLogger, createMockMatterbridge } from './helpers/testUtils.js';
@@ -21,41 +24,15 @@ function createMockConfig(): RoborockPluginPlatformConfig {
 			forceAuthentication: false,
 			authenticationMethod: 'VerificationCode',
 		},
-		pluginConfiguration: {
-			whiteList: [],
-			enableServerMode: false,
-			enableMultipleMap: false,
-			sanitizeSensitiveLogs: false,
-			refreshInterval: 30,
+		...createDefaultSettingsSections(),
+		devices: { ...createDefaultSettingsSections().devices, whiteList: [], enableServerMode: false },
+		homeApp: { ...createDefaultSettingsSections().homeApp, enableMultipleMap: false },
+		advanced: { ...createDefaultSettingsSections().advanced, refreshInterval: 30 },
+		troubleshooting: {
+			...createDefaultSettingsSections().troubleshooting,
 			debug: false,
+			sanitizeSensitiveLogs: false,
 			unregisterOnShutdown: false,
-		},
-		advancedFeature: {
-			enableAdvancedFeature: false,
-			settings: {
-				clearStorageOnStartup: false,
-				enableLiveMapUpdates: false,
-				showRoutinesAsRoom: false,
-				includeDockStationStatus: false,
-				includeVacuumErrorStatus: false,
-				forceRunAtDefault: false,
-				useVacationModeToSendVacuumToDock: false,
-				enableCleanModeMapping: false,
-				cleanModeSettings: {
-					vacuuming: { fanMode: 'Balanced', mopRouteMode: 'Standard' },
-					mopping: { waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-					vacmop: { fanMode: 'Balanced', waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-				},
-				overrideMatterConfiguration: false,
-				matterOverrideSettings: {
-					matterVendorName: 'xxx',
-					matterVendorId: 123,
-					matterProductName: 'yy',
-					matterProductId: 456,
-				},
-				enableEmailNotification: false,
-				emailNotificationSettings: {},
-			},
 		},
 	});
 }

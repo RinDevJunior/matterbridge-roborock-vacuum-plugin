@@ -9,19 +9,11 @@ function createConfig(whiteList: string[]): RoborockPluginPlatformConfig {
 		authentication: {
 			username: 'testuser',
 			region: 'US',
-			forceAuthentication: false,
 			authenticationMethod: 'Password',
 			password: 'pass',
 		},
-		pluginConfiguration: asPartial<RoborockPluginPlatformConfig['pluginConfiguration']>({
-			whiteList,
-			enableServerMode: false,
-			enableMultipleMap: false,
-			sanitizeSensitiveLogs: true,
-			refreshInterval: 60,
-			debug: false,
-			unregisterOnShutdown: false,
-		}),
+		devices: { whiteList, enableServerMode: false },
+		troubleshooting: { debug: false, sanitizeSensitiveLogs: true, unregisterOnShutdown: false },
 	});
 }
 
@@ -41,7 +33,7 @@ describe('PlatformConfigManager whiteList gap coverage', () => {
 			// Arrange
 			const config = createConfig(['SN-1']);
 			const manager = PlatformConfigManager.create(config, mockLogger);
-			config.pluginConfiguration.whiteList = asType<string[]>(undefined);
+			config.devices.whiteList = asType<string[]>(undefined);
 			// Act
 			const result = manager.hasWhiteListConfig;
 			// Assert
@@ -52,7 +44,7 @@ describe('PlatformConfigManager whiteList gap coverage', () => {
 			// Arrange
 			const config = createConfig(['SN-1']);
 			const manager = PlatformConfigManager.create(config, mockLogger);
-			config.pluginConfiguration.whiteList = asType<string[]>(undefined);
+			config.devices.whiteList = asType<string[]>(undefined);
 			// Act
 			const result = manager.whiteList;
 			// Assert

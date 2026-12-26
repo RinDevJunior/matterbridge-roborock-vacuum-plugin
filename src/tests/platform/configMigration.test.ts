@@ -50,7 +50,7 @@ describe('runConfigMigrations', () => {
 	});
 
 	describe('step 1 with a sample old config', () => {
-		it('should migrate legacy switches, remove both keys, keep other values, and stamp configVersion 1', () => {
+		it('should migrate legacy switches, remove both keys, keep other values, and stamp configVersion 2', () => {
 			// Arrange
 			const config = buildOldConfig();
 			// Act
@@ -58,13 +58,13 @@ describe('runConfigMigrations', () => {
 			// Assert
 			expect(result).toEqual({ configChanged: true, clearLogin: true, clearStorage: true });
 			expect(Object.hasOwn(config.authentication, 'forceAuthentication')).toBe(false);
-			expect(Object.hasOwn(config.advancedFeature.settings, 'clearStorageOnStartup')).toBe(false);
+			expect(Object.hasOwn(config.advancedFeature?.settings ?? {}, 'clearStorageOnStartup')).toBe(false);
 			expect(config.authentication.username).toBe('user@example.com');
 			expect(config.authentication.region).toBe('EU');
-			expect(config.pluginConfiguration.enableMultipleMap).toBe(true);
-			expect(config.advancedFeature.settings.enableLiveMapUpdates).toBe(true);
-			expect(config.advancedFeature.settings.showRoutinesAsRoom).toBe(false);
-			expect(config.configVersion).toBe(1);
+			expect(config.pluginConfiguration?.enableMultipleMap).toBe(true);
+			expect(config.advancedFeature?.settings?.enableLiveMapUpdates).toBe(true);
+			expect(config.advancedFeature?.settings?.showRoutinesAsRoom).toBe(false);
+			expect(config.configVersion).toBe(2);
 		});
 
 		it('should report no changes and leave the config untouched when run a second time', () => {
@@ -373,6 +373,41 @@ describe('moveSettings', () => {
 				y: { c: 'two' },
 				z: { d: 'secret-value' },
 			});
+		});
+	});
+
+	describe('empty lists', () => {
+		it('should replace an empty new list with a non-empty old list', () => {
+			// Arrange
+			const config = buildMoveConfig({ old: { list: ['a', 'b'] }, fresh: { list: [] } });
+			const step = moveSettings([['old.list', 'fresh.list']]);
+			// Act
+			const result = step(config, mockLogger);
+			// Assert
+			expect(result.configChanged).toBe(true);
+			expect(viewOf(config)['fresh']).toEqual({ list: ['a', 'b'] });
+		});
+
+		it('should not replace a non-empty new list when the old list is empty', () => {
+			// Arrange
+			const config = buildMoveConfig({ old: { list: [] }, fresh: { list: ['x'] } });
+			const step = moveSettings([['old.list', 'fresh.list']]);
+			// Act
+			const result = step(config, mockLogger);
+			// Assert
+			expect(result.configChanged).toBe(false);
+			expect(viewOf(config)['fresh']).toEqual({ list: ['x'] });
+		});
+
+		it('should keep a non-empty new list when the old list is non-empty', () => {
+			// Arrange
+			const config = buildMoveConfig({ old: { list: ['a'] }, fresh: { list: ['x'] } });
+			const step = moveSettings([['old.list', 'fresh.list']]);
+			// Act
+			const result = step(config, mockLogger);
+			// Assert
+			expect(result.configChanged).toBe(false);
+			expect(viewOf(config)['fresh']).toEqual({ list: ['x'] });
 		});
 	});
 

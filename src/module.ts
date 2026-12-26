@@ -90,8 +90,8 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			clearStorage: false,
 		},
 	) {
-		super(matterbridge, new FilterLogger(logger, config.pluginConfiguration.sanitizeSensitiveLogs), config);
-		logger.logLevel = this.config.pluginConfiguration.debug ? LogLevel.DEBUG : LogLevel.INFO;
+		super(matterbridge, new FilterLogger(logger, config.troubleshooting?.sanitizeSensitiveLogs ?? true), config);
+		logger.logLevel = this.config.troubleshooting?.debug ? LogLevel.DEBUG : LogLevel.INFO;
 
 		checkDependencyVersions(this);
 		this.log.info('Initializing platform:', this.config.name);

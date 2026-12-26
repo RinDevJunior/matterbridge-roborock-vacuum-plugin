@@ -7,9 +7,7 @@ import { MapInfo } from '../../core/application/models/MapInfo.js';
 import { RoomMap } from '../../core/application/models/RoomMap.js';
 import { HomeEntity } from '../../core/domain/entities/Home.js';
 import {
-	AdvancedFeatureConfiguration,
-	AdvancedFeatureSetting,
-	PluginConfiguration,
+	createDefaultSettingsSections,
 	RoborockPluginPlatformConfig,
 } from '../../model/RoborockPluginPlatformConfig.js';
 import { PlatformConfigManager } from '../../platform/platformConfigManager.js';
@@ -48,13 +46,11 @@ function createMockHomeInfo(activeMapId: number): HomeEntity {
 }
 
 function createMockConfigManager(showRoutinesAsRoom: boolean): PlatformConfigManager {
+	const defaults = createDefaultSettingsSections();
 	return PlatformConfigManager.create(
 		asPartial<RoborockPluginPlatformConfig>({
-			pluginConfiguration: asPartial<PluginConfiguration>({ enableMultipleMap: false, enableServerMode: false }),
-			advancedFeature: asPartial<AdvancedFeatureConfiguration>({
-				enableAdvancedFeature: true,
-				settings: asPartial<AdvancedFeatureSetting>({ showRoutinesAsRoom }),
-			}),
+			...defaults,
+			homeApp: { ...defaults.homeApp, showRoutinesAsRoom },
 		}),
 		createMockLogger(),
 	);

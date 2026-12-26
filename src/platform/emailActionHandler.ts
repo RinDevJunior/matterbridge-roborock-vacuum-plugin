@@ -44,9 +44,8 @@ export class EmailActionHandler {
 	}
 
 	private async sendTestEmail(formData: PlatformConfig | undefined): Promise<void> {
-		const pageSettings = (formData as Partial<RoborockPluginPlatformConfig> | undefined)?.advancedFeature?.settings
-			?.emailNotificationSettings;
-		const savedSettings = this.configManager.rawConfig.advancedFeature?.settings?.emailNotificationSettings;
+		const pageSettings = (formData as Partial<RoborockPluginPlatformConfig> | undefined)?.email;
+		const savedSettings = this.configManager.rawConfig.email;
 
 		const smtpHost = this.pickString(pageSettings, savedSettings, 'smtpHost').trim();
 		const smtpUser = this.pickString(pageSettings, savedSettings, 'smtpUser').trim();

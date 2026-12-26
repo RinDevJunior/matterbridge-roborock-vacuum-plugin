@@ -40,6 +40,8 @@ function deleteSetting(root: Settings, path: string): void {
 	if (isSettings(parent)) Reflect.deleteProperty(parent, last);
 }
 
+const isEmptyList = (value: unknown): boolean => Array.isArray(value) && value.length === 0;
+
 /** Copies each old value to its new path if that is absent. Keeps the old value unless it is a secret. */
 export function moveSettings(moves: readonly SettingMove[]): ConfigMigrationStep {
 	return (config) => {
@@ -48,7 +50,8 @@ export function moveSettings(moves: readonly SettingMove[]): ConfigMigrationStep
 		for (const [from, to, kind] of moves) {
 			const value = readSetting(root, from);
 			if (value === undefined) continue;
-			if (readSetting(root, to) === undefined) {
+			const current = readSetting(root, to);
+			if (current === undefined || (isEmptyList(current) && !isEmptyList(value))) {
 				if (!writeSetting(root, to, structuredClone(value))) continue;
 				configChanged = true;
 			}
@@ -61,6 +64,82 @@ export function moveSettings(moves: readonly SettingMove[]): ConfigMigrationStep
 	};
 }
 
+/** Like moveSettings for on/off switches: writes `true` only when the master switch was also on. */
+export function moveGatedSwitches(masterPath: string, moves: readonly SettingMove[]): ConfigMigrationStep {
+	return (config, log) => {
+		const root = config as unknown as Settings;
+		const masterOn = Boolean(readSetting(root, masterPath));
+		const keptOff: string[] = [];
+		let configChanged = false;
+		for (const [from, to] of moves) {
+			const value = readSetting(root, from);
+			if (value === undefined || readSetting(root, to) !== undefined) continue;
+			if (!writeSetting(root, to, masterOn && Boolean(value))) continue;
+			configChanged = true;
+			if (!masterOn && value) keptOff.push(to);
+		}
+		if (keptOff.length > 0) log.info(`Kept off because "Advanced features" was off: ${keptOff.join(', ')}.`);
+		return { configChanged, clearLogin: false, clearStorage: false };
+	};
+}
+
+const MASTER_SWITCH_PATH = 'advancedFeature.enableAdvancedFeature';
+
+const GATED_SWITCH_MOVES: readonly SettingMove[] = [
+	['advancedFeature.settings.showRoutinesAsRoom', 'homeApp.showRoutinesAsRoom'],
+	['advancedFeature.settings.useVacationModeToSendVacuumToDock', 'homeApp.useVacationModeToSendVacuumToDock'],
+	['advancedFeature.settings.includeVacuumErrorStatus', 'homeApp.includeVacuumErrorStatus'],
+	['advancedFeature.settings.includeDockStationStatus', 'homeApp.includeDockStationStatus'],
+	['advancedFeature.settings.enableFilterMonitoring', 'homeApp.enableFilterMonitoring'],
+	['advancedFeature.settings.forceRunAtDefault', 'cleanModes.forceRunAtDefault'],
+	['advancedFeature.settings.enableCleanModeMapping', 'cleanModes.enableCleanModeMapping'],
+	['advancedFeature.settings.overrideMatterConfiguration', 'deviceNaming.overrideMatterConfiguration'],
+	['advancedFeature.settings.enableEmailNotification', 'email.enableEmailNotification'],
+	['advancedFeature.settings.enableLiveMapUpdates', 'advanced.enableLiveMapUpdates'],
+	['advancedFeature.settings.enableReachability', 'advanced.enableReachability'],
+	['advancedFeature.settings.enableEstimatedEndTime', 'advanced.enableEstimatedEndTime'],
+	['advancedFeature.settings.enablePersistCleaningState', 'advanced.enablePersistCleaningState'],
+];
+
+const PLAIN_SETTING_MOVES: readonly SettingMove[] = [
+	['pluginConfiguration.whiteList', 'devices.whiteList'],
+	['pluginConfiguration.enableServerMode', 'devices.enableServerMode'],
+	['pluginConfiguration.enableMultipleMap', 'homeApp.enableMultipleMap'],
+	['pluginConfiguration.refreshInterval', 'advanced.refreshInterval'],
+	['pluginConfiguration.debug', 'troubleshooting.debug'],
+	['pluginConfiguration.sanitizeSensitiveLogs', 'troubleshooting.sanitizeSensitiveLogs'],
+	['pluginConfiguration.unregisterOnShutdown', 'troubleshooting.unregisterOnShutdown'],
+	['advancedFeature.settings.reachabilityDelaySeconds', 'advanced.reachabilityDelaySeconds'],
+	['advancedFeature.settings.cleanModeSettings.vacuuming.fanMode', 'cleanModes.vacuuming.fanMode'],
+	['advancedFeature.settings.cleanModeSettings.vacuuming.mopRouteMode', 'cleanModes.vacuuming.mopRouteMode'],
+	['advancedFeature.settings.cleanModeSettings.mopping.waterFlowMode', 'cleanModes.mopping.waterFlowMode'],
+	['advancedFeature.settings.cleanModeSettings.mopping.mopRouteMode', 'cleanModes.mopping.mopRouteMode'],
+	['advancedFeature.settings.cleanModeSettings.mopping.distanceOff', 'cleanModes.mopping.distanceOff'],
+	['advancedFeature.settings.cleanModeSettings.vacmop.fanMode', 'cleanModes.vacmop.fanMode'],
+	['advancedFeature.settings.cleanModeSettings.vacmop.waterFlowMode', 'cleanModes.vacmop.waterFlowMode'],
+	['advancedFeature.settings.cleanModeSettings.vacmop.mopRouteMode', 'cleanModes.vacmop.mopRouteMode'],
+	['advancedFeature.settings.cleanModeSettings.vacmop.distanceOff', 'cleanModes.vacmop.distanceOff'],
+	['advancedFeature.settings.matterOverrideSettings.matterVendorName', 'deviceNaming.matterVendorName'],
+	['advancedFeature.settings.matterOverrideSettings.matterVendorId', 'deviceNaming.matterVendorId'],
+	['advancedFeature.settings.matterOverrideSettings.matterProductName', 'deviceNaming.matterProductName'],
+	['advancedFeature.settings.matterOverrideSettings.matterProductId', 'deviceNaming.matterProductId'],
+	['advancedFeature.settings.matterOverrideSettings.deviceProductNames', 'deviceNaming.deviceProductNames'],
+	['advancedFeature.settings.emailNotificationSettings.smtpHost', 'email.smtpHost'],
+	['advancedFeature.settings.emailNotificationSettings.smtpPort', 'email.smtpPort'],
+	['advancedFeature.settings.emailNotificationSettings.smtpSecure', 'email.smtpSecure'],
+	['advancedFeature.settings.emailNotificationSettings.smtpUser', 'email.smtpUser'],
+	['advancedFeature.settings.emailNotificationSettings.recipient', 'email.recipient'],
+	['advancedFeature.settings.emailNotificationSettings.smtpPassword', 'email.smtpPassword', 'secret'],
+];
+
+const restructureSettings: ConfigMigrationStep = (config, log) => {
+	const gated = moveGatedSwitches(MASTER_SWITCH_PATH, GATED_SWITCH_MOVES)(config, log);
+	const plain = moveSettings(PLAIN_SETTING_MOVES)(config, log);
+	const configChanged = gated.configChanged || plain.configChanged;
+	if (configChanged) log.notice('Plugin settings were moved into new sections. Your saved values were carried over.');
+	return { configChanged, clearLogin: false, clearStorage: false };
+};
+
 /**
  * Step N is entry N - 1. Append only: once a step is in any release (rc too), never reorder or remove it.
  * Steps must be safe to run again, because a stale settings page can drop `configVersion`.
@@ -68,8 +147,9 @@ export function moveSettings(moves: readonly SettingMove[]): ConfigMigrationStep
  * would fill it and the user's value would never be copied.
  * Remove the old property from the schema to hide it; delete its value later in a new step.
  * To move properties, append e.g. `moveSettings([['sectionA.foo', 'sectionB.foo']])`.
+ * A test locks the schema's property paths and types; when it fails, add a step here.
  */
-export const CONFIG_MIGRATIONS: readonly ConfigMigrationStep[] = [migrateLegacySwitches];
+export const CONFIG_MIGRATIONS: readonly ConfigMigrationStep[] = [migrateLegacySwitches, restructureSettings];
 
 /**
  * Runs the steps newer than `config.configVersion` (missing means 0) and records the latest version.

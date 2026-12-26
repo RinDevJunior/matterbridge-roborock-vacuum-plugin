@@ -9,6 +9,8 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] **Config migration: real-install check with an old config** — confirm `configMigration.ts` runs once on a real config from an older version and sets `configVersion`
 - [ ] **Config migration: old-to-new key mapping** — none yet; append a `moveSettings([...])` step when a real key move is needed
 - [ ] **Settings: check account and SMTP password fields on the settings page** — noticed by TA, unverified; confirm whether they show as plain text and mask them if so
+- [ ] **Settings restructure: real-Matterbridge check of the 8-section settings page and password masking** — both passwords use format `password`; not verified in a live UI
+- [ ] **Settings restructure: upgrade with a real config file** — confirm migration step 2 moves old keys to the new sections once, keeps a switch that was off off, and does not re-run on restart
 - [ ] **Settings: region dropdown and recipient email format on a real Matterbridge settings page** — verified statically only
 - [ ] **Settings: real SMTP check of SEND TEST EMAIL** — confirm success and failure toasts against a real server
 - [ ] **Settings actions: real-install check of RE-LOGIN and CLEAR STORAGE buttons** — confirm toast, restart request, and clean storage on a live Matterbridge

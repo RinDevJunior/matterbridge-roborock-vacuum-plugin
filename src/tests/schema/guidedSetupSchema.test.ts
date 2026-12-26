@@ -18,7 +18,7 @@ interface SchemaField {
 
 interface SchemaShape {
 	properties: {
-		pluginConfiguration: { properties: { whiteList: SchemaField } };
+		devices: { properties: { whiteList: SchemaField } };
 		authentication: {
 			dependencies: {
 				authenticationMethod: {
@@ -38,10 +38,10 @@ describe('guided setup schema', () => {
 		schema = JSON.parse(raw) as SchemaShape;
 	});
 
-	describe('whiteList picker', () => {
+	describe('whiteList picker (devices section)', () => {
 		it('should expose whiteList as a serial picker array with unique items', () => {
 			// Arrange
-			const whiteList = schema.properties.pluginConfiguration.properties.whiteList;
+			const whiteList = schema.properties.devices.properties.whiteList;
 			// Act
 			const picker = { selectFrom: whiteList.selectFrom, uniqueItems: whiteList.uniqueItems, type: whiteList.type };
 			// Assert

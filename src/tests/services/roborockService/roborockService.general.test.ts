@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoomIndexMap } from '../../../core/application/models/index.js';
 import { AreaInfo } from '../../../initialData/getSupportedAreas.js';
-import type { RoborockPluginPlatformConfig } from '../../../model/RoborockPluginPlatformConfig.js';
+import {
+	createDefaultSettingsSections,
+	type RoborockPluginPlatformConfig,
+} from '../../../model/RoborockPluginPlatformConfig.js';
 import { PlatformConfigManager as PlatformConfigManagerStatic } from '../../../platform/platformConfigManager.js';
 import { Device } from '../../../roborockCommunication/models/device.js';
 import { RoborockService } from '../../../services/roborockService.js';
@@ -33,42 +36,7 @@ describe('RoborockService basic behaviors', () => {
 				authenticationMethod: 'Password',
 				password: '',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				enableServerMode: false,
-				enableMultipleMap: false,
-				sanitizeSensitiveLogs: false,
-				refreshInterval: 10,
-				debug: false,
-				unregisterOnShutdown: false,
-			},
-			advancedFeature: {
-				enableAdvancedFeature: false,
-				settings: {
-					clearStorageOnStartup: false,
-					enableLiveMapUpdates: false,
-					showRoutinesAsRoom: false,
-					includeDockStationStatus: false,
-					includeVacuumErrorStatus: false,
-					forceRunAtDefault: false,
-					useVacationModeToSendVacuumToDock: false,
-					enableCleanModeMapping: false,
-					cleanModeSettings: {
-						vacuuming: { fanMode: 'Balanced', mopRouteMode: 'Standard' },
-						mopping: { waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-						vacmop: { fanMode: 'Balanced', waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-					},
-					overrideMatterConfiguration: false,
-					matterOverrideSettings: {
-						matterVendorName: 'xxx',
-						matterVendorId: 123,
-						matterProductName: 'yy',
-						matterProductId: 456,
-					},
-					enableEmailNotification: false,
-					emailNotificationSettings: {},
-				},
-			},
+			...createDefaultSettingsSections(),
 		} as RoborockPluginPlatformConfig;
 		Object.assign(config, { name: 'test', type: 'test', version: '1.0', debug: false, unregisterOnShutdown: false });
 		const configManager = PlatformConfigManager.create(config, asType<AnsiLogger>(logger));
@@ -124,42 +92,7 @@ describe('RoborockService - Facade Pattern Testing', () => {
 				authenticationMethod: 'Password',
 				password: '',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				enableServerMode: false,
-				enableMultipleMap: false,
-				sanitizeSensitiveLogs: false,
-				refreshInterval: 10,
-				debug: false,
-				unregisterOnShutdown: false,
-			},
-			advancedFeature: {
-				enableAdvancedFeature: false,
-				settings: {
-					clearStorageOnStartup: false,
-					enableLiveMapUpdates: false,
-					showRoutinesAsRoom: false,
-					includeDockStationStatus: false,
-					includeVacuumErrorStatus: false,
-					forceRunAtDefault: false,
-					useVacationModeToSendVacuumToDock: false,
-					enableCleanModeMapping: false,
-					cleanModeSettings: {
-						vacuuming: { fanMode: 'Balanced', mopRouteMode: 'Standard' },
-						mopping: { waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-						vacmop: { fanMode: 'Balanced', waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-					},
-					overrideMatterConfiguration: false,
-					matterOverrideSettings: {
-						matterVendorName: 'xxx',
-						matterVendorId: 123,
-						matterProductName: 'yy',
-						matterProductId: 456,
-					},
-					enableEmailNotification: false,
-					emailNotificationSettings: {},
-				},
-			},
+			...createDefaultSettingsSections(),
 		} as RoborockPluginPlatformConfig;
 		Object.assign(config, { name: 'test', type: 'test', version: '1.0', debug: false, unregisterOnShutdown: false });
 		const configManager = PlatformConfigManager.create(config, asType<AnsiLogger>(logger));

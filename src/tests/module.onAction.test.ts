@@ -2,7 +2,10 @@ import { MatterbridgeDynamicPlatform, type PlatformConfig, type PlatformMatterbr
 import type { AnsiLogger } from 'matterbridge/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
+import {
+	createDefaultSettingsSections,
+	type RoborockPluginPlatformConfig,
+} from '../model/RoborockPluginPlatformConfig.js';
 import { RoborockMatterbridgePlatform } from '../module.js';
 import { createMockLogger } from './helpers/testUtils.js';
 import { asPartial } from './testUtils.js';
@@ -21,10 +24,8 @@ function createMockConfig(): RoborockPluginPlatformConfig {
 		username: 'test@example.com',
 		whiteList: [],
 		blackList: [],
-		pluginConfiguration: asPartial<RoborockPluginPlatformConfig['pluginConfiguration']>({
-			sanitizeSensitiveLogs: false,
-			debug: false,
-		}),
+		...createDefaultSettingsSections(),
+		troubleshooting: { ...createDefaultSettingsSections().troubleshooting, sanitizeSensitiveLogs: false, debug: false },
 		authentication: asPartial<RoborockPluginPlatformConfig['authentication']>({
 			username: 'test@example.com',
 			region: 'US',
