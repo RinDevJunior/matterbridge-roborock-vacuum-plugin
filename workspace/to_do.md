@@ -4,6 +4,9 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [ ] **Manual test email after nodemailer 11 upgrade** — use SEND TEST EMAIL with a real SMTP server
+- [ ] **Lint: 531 errors from typescript-eslint 8.77** — `no-unsafe-class-instance-assignment` and `no-unsafe-enum-assignment` (97 production, 434 tests); needs a decision on approach
+- [ ] **Lint: `unified-signatures` disable pair in `roborockVacuumCleaner.ts` reported unused** — `lint:fix:ci` deletes it; decide whether to keep it
 - [ ] **`main` branch protection still requires Node 25.x checks** — blocks PR #165; CI runs 22, 24 and 26
 - [x] **Release 1.2.0-rc10** — published to npm `dev` tag (2026-12-26)
 - [ ] **Config migration: real-install check with an old config** — confirm `configMigration.ts` runs once on a real config from an older version and sets `configVersion`

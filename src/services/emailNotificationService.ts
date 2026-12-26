@@ -1,10 +1,10 @@
 import type { AnsiLogger } from 'matterbridge/logger';
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 
 import type { EmailNotificationSettings } from '../model/RoborockPluginPlatformConfig.js';
 
 export class EmailNotificationService {
-	private readonly transporter: nodemailer.Transporter;
+	private readonly transporter: Transporter;
 	private readonly from: string;
 	private readonly recipient: string;
 

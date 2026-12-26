@@ -4,6 +4,18 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — nodemailer 11 and eslint tooling upgrade (branch feat/restructure-settings)
+
+**Task:** Upgrade nodemailer to 11, upgrade the eslint tooling and fix the lint errors.
+**Changes:**
+
+- `package.json`, `package-lock.json` — nodemailer ^11.3.0, `@types/nodemailer` removed (own types), eslint tooling at latest non-major versions
+- `src/services/emailNotificationService.ts` and its test — import the `Transporter` type by name
+
+**Outcome:** Format, type-check and tests pass; production audit is clean. Lint still fails with 531 errors (97 production, 434 tests); the earlier "25" was the line cap of `lint:fix:ci`. Lint fixes not started. Nothing committed.
+
+---
+
 ## 2026-12-26 — Platform-neutral settings wording (branch feat/restructure-settings)
 
 **Task:** Remove Apple-only wording from settings text; the plugin also works with Google Home and Amazon Alexa.

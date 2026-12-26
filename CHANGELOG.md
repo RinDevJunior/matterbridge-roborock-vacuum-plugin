@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Security
+
+- **Dependency security updates** — Updated dependencies with known vulnerabilities, including `nodemailer` 11. Email notifications now require the SMTP username to be an email address, as it is used as the sender.
+
 ### Changed
 
 - **New settings sections** — Settings are now grouped into Roborock account, Your vacuums, Features in your Home app, Cleaning modes, Model name in your Home app, Email notifications, Advanced and experimental, and Troubleshooting.
