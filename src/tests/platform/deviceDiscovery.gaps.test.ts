@@ -86,11 +86,11 @@ describe('DeviceDiscovery (gaps)', () => {
 		log = createMockLogger();
 		platform = asPartial<MatterbridgeDynamicPlatform>({
 			onConfigChanged: vi.fn().mockResolvedValue(undefined),
+			setSelectDevice: vi.fn(),
 		});
 		configManager = createMockConfigManager();
 		defineGetter(configManager, 'cleanModeSettings', undefined);
 		defineGetter(configManager, 'isCustomCleanModeMappingEnabled', false);
-		defineGetter(configManager, 'alwaysExecuteAuthentication', false);
 		defineGetter(configManager, 'refreshInterval', 60);
 		defineGetter(configManager, 'region', 'US');
 		defineGetter(configManager, 'isServerModeEnabled', true);
@@ -211,26 +211,10 @@ describe('DeviceDiscovery (gaps)', () => {
 		});
 	});
 
-	describe('forced authentication reset', () => {
-		it('should disable forceAuthentication and call onConfigChanged when authentication succeeded and alwaysExecuteAuthentication is enabled', async () => {
+	describe('post-authentication config', () => {
+		it('should not call onConfigChanged when authentication succeeded', async () => {
 			// Arrange
-			const rawConfig = { authentication: { forceAuthentication: true } };
-			defineGetter(configManager, 'rawConfig', rawConfig);
-			defineGetter(configManager, 'alwaysExecuteAuthentication', true);
 			mockAuthenticate.mockResolvedValue({ userData: asPartial<UserData>({}), shouldContinue: true, isSuccess: true });
-			// Act
-			await discovery.discoverDevices();
-			// Assert
-			expect(rawConfig.authentication.forceAuthentication).toBe(false);
-			expect(platform.onConfigChanged).toHaveBeenCalledTimes(1);
-			expect(platform.onConfigChanged).toHaveBeenCalledWith(rawConfig);
-		});
-
-		it('should not call onConfigChanged when authentication did not succeed even if alwaysExecuteAuthentication is enabled', async () => {
-			// Arrange
-			defineGetter(configManager, 'rawConfig', { authentication: { forceAuthentication: true } });
-			defineGetter(configManager, 'alwaysExecuteAuthentication', true);
-			mockAuthenticate.mockResolvedValue({ userData: asPartial<UserData>({}), shouldContinue: true, isSuccess: false });
 			// Act
 			await discovery.discoverDevices();
 			// Assert

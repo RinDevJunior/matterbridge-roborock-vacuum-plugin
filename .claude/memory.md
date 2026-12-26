@@ -1,9 +1,9 @@
 # Project Shared Memory
 
-Durable knowledge store. Read at session start **only** by: `technical-architect`, `investigator`, `implementer`, `reviewer`, `test-writer` (and `wiki-manager` as a gather-mode source). Other agents skip it.
+Durable knowledge store. Read at session start **only** by: `technical-architect`, `investigator`, `implementer`, `reviewer`, `test-writer` (and `wiki-manager` as a gather-mode source). Other agents skip it. `implementer`, `reviewer` and `test-writer` read only the sections named in their own file, so keep the section headings as they are.
 It is version-controlled — commit and push changes so teammates can pull the latest knowledge.
 
-**Pruning rules:** max 10 bullets per section, **max 2 lines per bullet**. When adding would exceed the cap, move the oldest/least-durable entry to `wiki/memory-archive.md` (never delete outright). `reviewer` enforces the caps whenever it appends. Compress wording — keep file paths and hard facts, drop rationale prose.
+**Pruning rules:** max 10 bullets per section, **max 2 lines per bullet**. When adding would exceed the cap, move the oldest/least-durable entry to `.claude/memory-archive.md` (never delete outright). Whoever adds an entry enforces the caps; `reviewer` is read-only and hands its notes to `documenter`. Compress wording — keep file paths and hard facts, drop rationale prose.
 
 ---
 
@@ -26,7 +26,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- Coding patterns established in this project -->
 
-- **Commit messages:** `<type>(<optional scope>): <short summary>` + optional why-body. Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `style`, `perf`. Imperative mood; no `Co-Authored-By`.
 - Per-device override pattern: array of objects with key (`serialNumber`) + value (`productName`), gated by a boolean in `advancedFeature.settings`. See `DeviceProductNameOverride` (`RoborockPluginPlatformConfig.ts:58`).
 - New config sections in schema use JSON Schema `if/then` blocks under `advancedFeature.allOf`.
 - **Agent frontmatter:** `effort`/`maxTurns` after `color`, before `tools`; `tools` MUST be a comma-separated string — YAML block lists silently fail and the subagent falls back to Read/Write/Edit/Bash only.
@@ -34,12 +33,15 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Mode enum name lookup (Oct 18, 2026):** `cleanModeUtils.ts` resolves `MopWaterFlow[str]`/`MopRoute[str]` by member NAME, so new members (Min/Max/Extreme/SmartWater/DeepPlusCn) now accept those config strings instead of falling back.
 - **format:ci rewrites files:** it reflows edited code (e.g. `(x) =>` arrows, wrapped args); re-Read the file before any further edit.
 - **Subagent task tracking:** `TaskCreate`/`TaskUpdate`/`TodoWrite` never reach Task subagents (Jul 10 2026) — don't list in frontmatter; EM tracks steps in main session, subagents report plain text.
+- **Retiring config keys (settings-actions, Dec 2026):** keep old key `@deprecated` optional in the type, read+`delete` it in a pure migration fn (`platform/legacySwitchMigration.ts`), persist via `saveConfig`.
+
+- **Settings validation (Dec 2026):** `normalizeSettings` (`platform/settingsNormalizer.ts`) runs in `PlatformConfigManager` ctor (one warn per field). Frontend rjsf bundles ajv-formats (`format:"email"` ok); `oneOf`+`const`+`title` renders a select. `EmailNotificationService.send` swallows errors; test button uses throwing `sendTestEmail`.
+- **Config migrations (`platform/configMigration.ts`):** append-only `CONFIG_MIGRATIONS` steps (step N = index N-1), run in `initializePlugin`; `configVersion` hidden in schema, no `default`. Copy-only-if-new-absent; never remove old steps.
 
 ## Decisions Made
 
 <!-- Architectural and design decisions with rationale -->
 
-- `extra_time`→`estimatedEndTime` removed (Jul 2026); opt-in `enableEstimatedEndTime` (default off) + `clean_time`/`clean_percent` linear ETA in `src/share/estimatedEndTime.ts`. Sep 20: Q10 reads DP 87 (`b01StatusListener.ts` `tryHandleQ10Push`) so flag works for Q10; Q7 stays `null`.
 - Matterbridge 3.10.12 native skipArea (PR #643) forwards to the `skipArea` command handler BEFORE `assertSkipServiceArea`; plugin `RoborockServiceAreaServer.skipArea` must validate (#172 rule) first, then `super.skipArea`, then `finalizeSkipArea`.
 - `RoboticVacuumCleanerOptions.progress` exists only on the options-object ctor (positional is deprecated); min Matterbridge = 3.10.14. npm `dev` build 20261002-6a30fb3 predates PR #643 (no skipArea/progress) — wait for npm 3.10.12.
 - `dss` `isUpdownWaterReady` (bits 0-1) is unreliable on real hardware (dss=2729 → Error while idle, no other error): excluded from `hasError()`/`DSS_FIELD_PRIORITY` (Jul 22, 2026), still parsed. python-roborock parses nothing at bits 0-1 (`v1_containers.py:277-278` is `hatch_door_status`, bits 12-14).
@@ -54,22 +56,21 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 ## Test Patterns
 
-- **selectAreas/skipArea progress (Oct 16, 2026):** writes go via `this.state.progress`/`currentArea` (no `updateAttribute`); assert `updateAttribute` calls filtered by attr name, read state via `server['state']`.
-- **Enum name-lookup tests (Oct 18, 2026):** `MopWaterFlow[name]`/`MopRoute[name]` reverse lookup covered in `enums/enums.test.ts`; config-name cases in `cleanModeUtils.test.ts` "name lookup" block.
-- **LZ4/getSupportedAreas regression (Oct 18, 2026):** truncated LZ4 cases go in `it.each` (`[0xf0]`, `[0x1f,0x41,0x01,0x00]`); nameless-room cases use `result.roomIndexMap.areaInfo.get(i)`.
-- **Water-slide codes (Oct 18, 2026):** `waterSlide.ts` normalizes 221-250 by position; 225/235/245 map to 201-203 in `ModeResolver.resolve` before lookup. Raw setting still goes to `customCheckFn`.
 - **`it.each` typing for CleanModeLabelInfo:** it's keyed by `CleanModeLabel`, not `CleanModeDisplayLabel`. Pass `.mode` numbers in the tuple (`it.each<[number, number]>`).
 - **Run-start grace tests (Oct 18, 2026):** `vi.useFakeTimers()`+`setSystemTime` in describe `beforeEach`; set `robot.runStartSeededAtMs` directly on `createMockRobot`. Boundary: 29 999 kept, 30 000 cleared.
 - **Mocking `node:crypto.randomInt` (Oct 12, 2026):** `vi.mock('node:crypto', importOriginal => ({...actual, randomInt: vi.fn()}))`; set `mockImplementation` in `beforeEach` (not once at top). `MapInfo` names never undefined (`Default Map N`), so use `asPartial<MapInfo>` for the `?? 'Map <id>'` arm.
 - **Command-handler wrapper tests (Oct 18, 2026):** `vi.spyOn(vacuum,'addCommandHandler')` pre-configureHandler, then invoke `mock.calls` handler with `asType<CommandHandlerPayload>`; `describeCommandSender` returns exact strings (no regex on PASE parens).
 - **selectAreas same-list no-op tests (Oct 18, 2026):** `spyOnParentSelectAreas(server)` helper; `it.each` objects with `$label`. Mocked super never writes, so no-op guards also need `setProgress`/`trySwitchMap` not-called asserts.
 - **persistCleaningRunState tests (Oct 12, 2026):** SAVE only runs when `operationalState` attr is actively cleaning; CLEAR runs for Docked/Charging unless `message.state` is a cleaning state. Confirmed-restore with attr Docked + Cleaning msg → no clear, no save.
+- **Settings-validation tests (Dec 2026):** schema read via `fs` (ajv not a direct dep, skip). Private `platform['snackbarMessage'] = vi.fn()` (`vi.spyOn` type-fails). No `String()` on string mock args (lint).
+- **Legacy-key migration tests (Dec 2026, settings-actions):** `migrateLegacySwitches` deletes keys, so assert with `Object.hasOwn(x ?? {}, key)` — `not.toHaveProperty` throws on undefined parents. Module tests mutate `platform.config` via `asType<RoborockPluginPlatformConfig>`.
+- **selectAreas/skipArea progress (Oct 16, 2026):** writes go via `this.state.progress`/`currentArea` (no `updateAttribute`); assert `updateAttribute` calls filtered by attr name, read state via `server['state']`.
+- **Factory-built platform tests (config migration):** use `initializePlugin` + `setReadOnlyProperty(p,'log',…)`, stub `saveConfig` (BroadcastChannel). Legacy keys must be set BEFORE construction.
 
 ## Common Pitfalls
 
 <!-- Things to avoid — bugs found, anti-patterns, footguns -->
 
-- Valley flag (Oct 18): `decodeFeatureSet` sets `is_supported_valley_electricity` for BOTH a187 and a306 strings — use featureSet `'0'` for the "no valley" case.
 - ESLint `preserve-caught-error` requires re-thrown errors to carry `{ cause: err }` — omitting it fails `lint:fix:ci` even when the message embeds the original error text.
 - ESLint `no-base-to-string` prohibits stringifying `err.cause` directly in templates (`String(err.cause)`) — check `if (cause instanceof Error)` first, then safely access `.message`; this prevents accidental `[object Object]` in logs.
 - Static `import` of `scripts/*.mjs` from `src/tests` breaks `type-check:ci` (checkJs TS7006 + tsconfig rootDir TS6059). Test scripts via child process instead.
@@ -79,6 +80,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - `errorStateHandler.ts` `handleErrorOccurred` (fixed Sep 13 2026): `!includeDockStationStatus` guard did bare `return;` without clearing `operationalError`, sticking a vacuum `errorStateId` forever. Fix: `buildOperationalError` helper clears before early return; `errorStateDetails` on all writes.
 - `format:ci` reflows edited files mid-task (Nov 4): Edit anchors on wrapped lines fail; re-Read before further edits. Q10 `// #endregion` comments use one tab.
 - B01/Q10 currentArea (Sep 20, 2026): `resolveAreaFromCleaningInfo`/`RoomIndexMap.getAreaId` (`serviceAreaHandler.ts:392-444`) has no V1-only gate; `B01StatusListener.tryHandleQ10Push` now fills `cleaningInfo.segment_id` from `common_request`(101)→`clean_expand`(91)→`room_id_list`. No handler changes.
+- vitest 4 `vi.mock` constructor fakes: use `vi.fn(function () { return obj; })`, not arrow impls (`new` fails). `vi.fn<Fn>()` for typed toast/restart mocks (`.mock` access). `platform.log` is a FilterLogger: `vi.spyOn(platform.log, 'debug')`.
 
 ## Tooling & Environment
 
@@ -96,6 +98,10 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - ioBroker's Q10 parser lives at `ioBroker.roborock/src/lib/map/q10/Q10YxMapParser.ts` (not `b01/`) — a structurally different "YxMap" format (28-byte header, version/pixLen/pixLzLen fields) vs python-roborock's `01 01`+offset-27/29 layout; only LZ4-block-format + big-endian u16 width/height are cross-corroborated.
 - Q10 fix: `b01MapParser.ts.parseRoomsFromEncryptedBinary` routes `0x01 0x01` payloads to `b01Q10MapParser.ts`/`lz4BlockDecompressor.ts` (zero-dep); Q7 AES+zlib untouched. `0x02 0x01` trace packets → `b01Q10TraceParser.ts` (`parseQ10TracePacket` → `B01MapInfo.currentPose` = last point; rooms/mapId/roomMatrix empty).
 - `0x02 0x01` = python-roborock `Q10TracePacket` (10B header + i16be x/y pairs, position = last point); not in ioBroker. Real Q10 S5+: 598B active vs 7076B full map; live-validated. `mapInfoListener.ts`/`roomMatrixResolver.ts` needed no changes; area wiring out of scope.
+- Matterbridge 3.11.8 config: writes `platform.config` after `onStart` resolves; `saveConfig` goes via BroadcastChannel and swaps `platform.config` for a clone.
+- Matterbridge loads config+schema for disabled/failed plugins too: a migrated property must have no schema `default` (saving the settings page would fill it before the step runs).
+- Matterbridge settings UI reads `ui:*` only via `properties`/`items`/`allOf` entries, not `then`/`else`/`dependencies`; keys absent from schema are kept on Save.
+- Battery pipeline (Nov 6, 2026, bug investigation — no fix needed): `batteryStateHandler.ts:22` `batPercentRemaining = batteryLevel*2` is spec-correct (Matter half-percent 0-200); confirmed in real log (94%→75%, 20 clean writes, exact math, no errors). Endpoint default is hardcoded 80% in `@matterbridge/core` `roboticVacuumCleaner.js:47`, not 100 — not the "stuck 100%" source. If reported again, suspect Apple Home's own battery-tile client cache, not this plugin; see `workspace/battery-percent-stuck-100-apple-home/answer.md`.
 
 ## Open Questions
 
@@ -107,4 +113,4 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 ## Archive
 
-Older entries and one-off research (B01/Q7/Q10 current-room detection, featureSet decoding reference) live in `wiki/memory-archive.md` — consult it when working on those areas.
+Older entries and one-off research (B01/Q7/Q10 current-room detection, featureSet decoding reference) live in `.claude/memory-archive.md` — consult it when working on those areas.

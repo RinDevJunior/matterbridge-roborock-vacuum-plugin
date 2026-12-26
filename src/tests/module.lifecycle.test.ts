@@ -122,6 +122,17 @@ describe('module.ts coverage tests', () => {
 			expect(platform).toBeInstanceOf(RoborockMatterbridgePlatform);
 			expect(platform.config).toBe(config);
 		});
+
+		it('should remove the legacy keys and stamp configVersion 1 before onStart when the config is old', () => {
+			// Arrange
+			const config = createMockConfig();
+			// Act
+			const platform = initializePlugin(mockMatterbridge, mockLogger, config);
+			// Assert
+			expect(Object.hasOwn(platform.config.authentication, 'forceAuthentication')).toBe(false);
+			expect(Object.hasOwn(platform.config.advancedFeature.settings, 'clearStorageOnStartup')).toBe(false);
+			expect(platform.config.configVersion).toBe(1);
+		});
 	});
 
 	describe('onChangeLoggerLevel', () => {

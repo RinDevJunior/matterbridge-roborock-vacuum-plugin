@@ -240,28 +240,6 @@ describe('DeviceConfigurator gap coverage', () => {
 			expect(platformRunner.updateRobotWithPayload).toHaveBeenCalledWith(payload);
 		});
 
-		it('should skip activation and periodic refresh for a failed device without taking its rrHomeId', async () => {
-			const okDevice = makeDevice('duid-ok', { rrHomeId: 2 });
-			const failedDevice = makeDevice('duid-failed', { rrHomeId: 1 });
-			const robots = new Map<string, RoborockVacuumCleaner>([
-				['duid-ok', asPartial<RoborockVacuumCleaner>({ device: okDevice })],
-				['duid-failed', asPartial<RoborockVacuumCleaner>({ device: failedDevice })],
-			]);
-			const configurator = buildConfigurator([okDevice, failedDevice], robots);
-			// configureDevice always returns true in production; stub the private seam to exercise the skip path.
-			configurator['configureDevice'] = vi
-				.fn()
-				.mockImplementation((vacuum: Device) => Promise.resolve(vacuum.duid === 'duid-ok'));
-
-			await configurator.onConfigureDevice(roborockService);
-
-			expect(configurator.rrHomeId).toBe(2);
-			expect(roborockService.activateDeviceNotify).toHaveBeenCalledTimes(1);
-			expect(roborockService.activateDeviceNotify).toHaveBeenCalledWith(okDevice);
-			expect(roborockService.startPeriodicAreaRefresh).toHaveBeenCalledTimes(1);
-			expect(roborockService.startPeriodicAreaRefresh).toHaveBeenCalledWith('duid-ok');
-		});
-
 		it('should log the raw value when requestHomeData rejects with a non-Error', async () => {
 			vi.mocked(platformRunner.requestHomeData).mockRejectedValue('raw failure');
 			const configurator = buildConfigurator([]);
@@ -287,12 +265,11 @@ describe('DeviceConfigurator gap coverage', () => {
 		it('should warn and skip registration when the robot has no deviceName', async () => {
 			const configurator = buildConfigurator([]);
 
-			const result = await configurator['configureDevice'](makeDevice(DUID, { name: undefined }), roborockService);
+			await configurator['configureDevice'](makeDevice(DUID, { name: undefined }), roborockService);
 
 			expect(platform.validateDevice).toHaveBeenCalledWith('');
 			expect(platform.registerDevice).not.toHaveBeenCalled();
 			expect(log.warn).toHaveBeenCalledWith('Cannot add device: missing rvc or deviceName');
-			expect(result).toBe(true);
 		});
 	});
 
@@ -345,7 +322,7 @@ describe('DeviceConfigurator gap coverage', () => {
 			});
 			const rvc = makeRvc(basicOptions, { device });
 
-			await configurator['addDevice'](rvc);
+			const result = await configurator['addDevice'](rvc);
 
 			expect(basicOptions.hardwareVersion).toBe(1);
 			expect(basicOptions.hardwareVersionString).toBe('abc');

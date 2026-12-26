@@ -101,8 +101,8 @@ export class TwoFactorAuthStrategy extends BaseAuthStrategy implements IAuthStra
 		const message = `============================================
 ACTION REQUIRED: Enter verification code
 A verification code ${wasPreviouslySent ? 'was previously sent' : 'has been sent'} to: ${email}
-Enter the 6-digit code in the plugin configuration
-under the "verificationCode" field, then restart the plugin.
+On the plugin settings page, enter the 6-digit code next to VERIFY
+and press VERIFY (or press SEND CODE for a new one), then restart Matterbridge.
 ============================================`;
 		this.logger.notice(message);
 		this.toastMessage(message, 60 * 1000, 'warning');

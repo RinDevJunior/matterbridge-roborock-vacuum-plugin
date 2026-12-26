@@ -4,13 +4,18 @@ export type RoborockPluginPlatformConfig = PlatformConfig & {
 	authentication: AuthenticationConfiguration;
 	pluginConfiguration: PluginConfiguration;
 	advancedFeature: AdvancedFeatureConfiguration;
+	configVersion?: number;
 };
 
 export interface AuthenticationConfiguration {
 	username: string;
 	region: 'US' | 'EU' | 'CN' | 'RU';
-	forceAuthentication: boolean;
+	/** @deprecated read only for migration */
+	forceAuthentication?: boolean;
 	authenticationMethod: 'VerificationCode' | 'Password';
+	reLogin?: boolean;
+	sendVerificationCode?: boolean;
+	verifyCode?: boolean;
 	verificationCode?: string;
 	password?: string;
 }
@@ -23,6 +28,7 @@ export interface PluginConfiguration {
 	refreshInterval: number;
 	debug: boolean;
 	unregisterOnShutdown: boolean;
+	clearStorage?: boolean;
 }
 
 export interface AdvancedFeatureConfiguration {
@@ -37,10 +43,12 @@ export interface EmailNotificationSettings {
 	smtpUser?: string;
 	smtpPassword?: string;
 	recipient?: string;
+	sendTestEmail?: boolean;
 }
 
 export interface AdvancedFeatureSetting {
-	clearStorageOnStartup: boolean;
+	/** @deprecated read only for migration */
+	clearStorageOnStartup?: boolean;
 	showRoutinesAsRoom: boolean;
 	includeDockStationStatus: boolean;
 	includeVacuumErrorStatus: boolean;
@@ -101,7 +109,6 @@ export function createDefaultAdvancedFeature(): AdvancedFeatureConfiguration {
 	return {
 		enableAdvancedFeature: false,
 		settings: {
-			clearStorageOnStartup: false,
 			showRoutinesAsRoom: false,
 			includeDockStationStatus: false,
 			includeVacuumErrorStatus: false,
@@ -129,7 +136,7 @@ export function createDefaultAdvancedFeature(): AdvancedFeatureConfiguration {
 			matterOverrideSettings: {
 				matterVendorName: 'Matterbridge',
 				matterVendorId: 65521,
-				matterProductName: 'Robotic Vaccum Cleaner',
+				matterProductName: 'Robotic Vacuum Cleaner',
 				matterProductId: 32768,
 				deviceProductNames: [],
 			},

@@ -5,23 +5,26 @@
 // frontmatter, or a `.claude/...` / `scripts/...` file reference that no longer resolves
 // (e.g. a renamed script or template). Prints a compact PASS line or a list of problems,
 // and exits non-zero on any problem so it can gate a precommit run.
+// Also warns, without failing, when wiki pages name code or a version that no longer exists.
 //
 // Usage: node scripts/orchestration-doctor.mjs
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 const problems = [];
+// Printed but never fail the run.
+const warnings = [];
 const stats = { agents: 0, skills: 0, styles: 0, refs: 0 };
 
-function walk(dir) {
+function walk(dir, ext = /\.md$/) {
 	const out = [];
 	if (!existsSync(dir)) return out;
 	for (const name of readdirSync(dir)) {
 		const p = join(dir, name);
 		const s = statSync(p);
-		if (s.isDirectory()) out.push(...walk(p));
-		else if (name.endsWith('.md')) out.push(p);
+		if (s.isDirectory()) out.push(...walk(p, ext));
+		else if (ext.test(name)) out.push(p);
 	}
 	return out;
 }
@@ -77,6 +80,7 @@ const EXT = /\.(md|html|json|mjs|cjs|js|ts|sh)$/;
 const EXAMPLE_LINE = /\b(e\.g\.|example|instead|such as|would be|could be)\b/i;
 const seen = new Set();
 for (const f of walk('.claude')) {
+	if (f === join('.claude', 'memory-archive.md')) continue; // old notes, may name removed files
 	const text = readFileSync(f, 'utf8');
 	const lines = text.split(/\r?\n/);
 	for (const line of lines) {
@@ -92,6 +96,54 @@ for (const f of walk('.claude')) {
 			if (!existsSync(ref)) problems.push(`ref: ${f} points to missing "${ref}"`);
 		}
 	}
+}
+
+// 5. Outdated wiki pages (warnings only). Skipped when the wiki submodule is not checked out.
+const wikiPages = walk('wiki');
+if (wikiPages.length) {
+	const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+	const code = [...walk('src', /\.ts$/), ...walk('scripts', /\.mjs$/)]
+		.filter((f) => !f.startsWith(join('src', 'tests')))
+		.concat(readdirSync('.').filter((f) => /\.(json|js|ts)$/.test(f) && f !== 'package-lock.json'))
+		.map((f) => readFileSync(f, 'utf8'))
+		.join('\n');
+	const words = new Set(code.match(/\w+/g));
+	const testWords = new Set(
+		walk(join('src', 'tests'), /\.ts$/).flatMap((f) => readFileSync(f, 'utf8').match(/\w+/g) ?? []),
+	);
+	const add = (page, message) => {
+		const warning = `${page}: ${message}`;
+		if (!warnings.includes(warning)) warnings.push(warning);
+	};
+
+	for (const page of wikiPages) {
+		const text = readFileSync(page, 'utf8');
+		for (const [, found] of text.matchAll(
+			/(?:\*\*(?:Version|Current release candidate):\*\*\s*|^\|\s*`version`\s*\|\s*`)(\d+\.\d+\.\d+(?:-rc\d+)?)/gm,
+		)) {
+			if (found !== version) add(page, `version ${found}, package.json has ${version}`);
+		}
+		// `src/x.ts` paths and [x](../src/x.ts) links
+		for (const [, quoted, linked] of text.matchAll(
+			/`((?:src|scripts)\/[\w./-]+\.(?:ts|mjs))(?::[\d-]+)?`|\]\((\.\.\/[^)#\s]+)/g,
+		)) {
+			const file = quoted ?? relative('.', join(dirname(page), linked));
+			if (!existsSync(file)) add(page, `missing file ${file}`);
+		}
+		// `camelCase` or `camelCase()` names
+		for (const [, name] of text.matchAll(/`([a-z]+[A-Z]\w*)(?:\(\))?`/g)) {
+			// Only the testing guide may name test helpers.
+			if (words.has(name) || (page.endsWith('Testing-Guide.md') && testWords.has(name))) continue;
+			add(page, `unknown name ${name}`);
+		}
+	}
+}
+
+if (warnings.length) {
+	const max = 10;
+	console.log(`DOCTOR: ${warnings.length} wiki warning(s), not blocking`);
+	for (const w of warnings.slice(0, max)) console.log(`  - ${w}`);
+	if (warnings.length > max) console.log(`  - ...and ${warnings.length - max} more`);
 }
 
 if (problems.length) {

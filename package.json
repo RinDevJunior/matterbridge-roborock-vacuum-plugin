@@ -36,7 +36,7 @@
 		"precommit:ci": "node scripts/run-precommit-summary.mjs",
 		"doctor": "node scripts/orchestration-doctor.mjs",
 		"doctor:ci": "node scripts/orchestration-doctor.mjs",
-		"precondition": "npm install -g matterbridge@3.11.1",
+		"precondition": "npm install -g matterbridge@3.11.8",
 		"build:local": "npm run deepClean && npm install && npm link matterbridge && npm run build && npm run matterbridge:add",
 		"build:local:ci": "node scripts/run-build-local-summary.mjs",
 		"build:production": "tsc --project tsconfig.production.json",
@@ -55,8 +55,7 @@
 		"test:report": "vitest run --reporter=junit --outputFile=test-report.junit.xml",
 		"test:ci": "node scripts/run-test-summary.mjs",
 		"test:affected": "node scripts/run-affected-tests.mjs",
-		"codegraph:init": "codegraph init",
-		"codegraph:status": "codegraph status",
+		"test:hooks": "node --test .claude/hooks/guard-subagent-git.test.mjs",
 		"lint": "eslint --max-warnings=0 .",
 		"lint:fix": "eslint --fix --max-warnings=0 .",
 		"lint:fix:ci": "node scripts/run-lint-fix-summary.mjs",
@@ -76,7 +75,7 @@
 		"dev:unlink": "npm unlink matterbridge"
 	},
 	"engines": {
-		"matterbridge": "^3.11.1",
+		"matterbridge": "^3.11.8",
 		"node": ">=22.13.0 <23.0.0 || >=24.0.0 <25.0.0 || >=26.0.0 <27.0.0"
 	},
 	"devDependencies": {

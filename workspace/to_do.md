@@ -2,19 +2,19 @@
 
 Completed items have been archived to `workspace/to_do_archive.md`. This file tracks active pending work only.
 
-## Recently done
-
-- [x] **Release 1.2.0-rc08 published (2026-10-18 05:57 UTC)** — publish run succeeded; release comments posted on #186, #187, #188 (#184/#185 shipped in rc07 before the job existed)
-- [x] **Cleanups, sender log, CLI consumable command, two bug fixes (PR #187, d79e2e7)** — WP1–WP3 done
-- [x] **Release-comments on merged PRs (PR #186, 5ea859c)** — `announce-release` job; release PRs skipped; first real proof on rc08
-- [x] **Release 1.2.0-rc07 (07e3a80)** — includes selectAreas fix #184
-- [x] **Clean check on rc07 (2026-10-18 08:00)** — full four-room cycle completed; selectAreas accepted in 33 ms
-- [x] **Wiki constants-reference note** — done with WP1
-- [x] **selectAreas hang fix (PR #184, b7adbed)**
-- [x] **Release 1.2.0-rc05 and 1.2.0-rc06** — published as prereleases + Discord
-
 ## Pending
 
+- [ ] **`main` branch protection still requires Node 25.x checks** — blocks PR #165; CI runs 22, 24 and 26
+- [ ] **Release 1.2.0-rc10** — version bumped on dev (#201); not yet published (latest release is rc09)
+- [ ] **Config migration: real-install check with an old config** — confirm `configMigration.ts` runs once on a real config from an older version and sets `configVersion`
+- [ ] **Config migration: old-to-new key mapping** — none yet; append a `moveSettings([...])` step when a real key move is needed
+- [ ] **Settings: check account and SMTP password fields on the settings page** — noticed by TA, unverified; confirm whether they show as plain text and mask them if so
+- [ ] **Settings: region dropdown and recipient email format on a real Matterbridge settings page** — verified statically only
+- [ ] **Settings: real SMTP check of SEND TEST EMAIL** — confirm success and failure toasts against a real server
+- [ ] **Settings actions: real-install check of RE-LOGIN and CLEAR STORAGE buttons** — confirm toast, restart request, and clean storage on a live Matterbridge
+- [ ] **Settings actions: migration on a real config** — verify old `forceAuthentication` and `clearStorageOnStartup` set to true apply once and are removed
+- [ ] **Guided setup: real-install check of add-from-list button** — confirm it appears for the nested `pluginConfiguration.whiteList`
+- [ ] **Guided setup: real-device check of SEND CODE / VERIFY** — end to end login with a real verification code
 - [ ] **Real-device check of rc07 over several days** — beyond the one full clean passed on 2026-10-18; watch for stuck transactions
 - [ ] **PR #165 (dev to main, 1.2.0 release PR)** — still open; description updated 2026-10-18; public 1.2.0 still needs version bump + GitHub release
 - [ ] **Older issues #107, #80, #69, #63, #42** — unchanged
@@ -34,10 +34,8 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] **Persisted cleaning run state (PR #181, `enablePersistCleaningState` default OFF)** — needs real-robot test before enabling by default
 - [ ] **Known limitation: Idle-code status between Start and first active status** — can clear Pending seed
 - [ ] **Known limitation: mid-run recharge resume and plugin restart mid-run** — decide whether to persist/restore
-- [ ] **Status line command path is relative** — `.claude/settings*.json` breaks if cwd leaves repo root
-- [ ] **Dead code: `DeviceConfigurator.configureDevice`** — never returns false
-- [ ] **Optional CLI tests batch 10** — `src/cli` untested; excluded from coverage thresholds
-- [ ] **.claude/memory.md over cap** — Test Patterns (11) and Decisions Made (14) still exceed 10-bullet limit (checked 2026-10-18); archive to wiki/memory-archive.md
+- [x] **.claude/memory.md over cap** — all sections back to 10 bullets or fewer (2026-12-25)
+- [x] **Merge the shared project memory into `.claude/memory.md`** — seven missing notes copied (2026-12-25)
 - [ ] **RVC FillingWaterTank real-device validation** — `wash_status` / `replenish_mode` disambiguation on dock-fill robots
 - [ ] **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running
 - [ ] **B01/Q10 Apple Home icon validation** — room category icons on real device (IDs 2001–2011)
@@ -47,7 +45,6 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] **Legacy map hex fixture** — optional A187 `"rr"` binary fixture from live run
 - [ ] **Startup room name real-device validation** — real names (not "Room 1"–"Room 4") on V10 after restart
 - [ ] **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed
-- [ ] **Deferred: log noise redundant writes** — architect plan in `workspace/log-noise-redundant-writes/`; not implemented (decision 2026-10-18)
 
 ### Open Feature Gaps
 

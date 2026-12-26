@@ -517,9 +517,8 @@ describe('module.ts - complete coverage', () => {
 			});
 			platform.registry.registerRobot(mockRobot);
 
-			const result = await platform.configurator['configureDevice'](mockDevice, platform.roborockService);
+			await platform.configurator['configureDevice'](mockDevice, platform.roborockService);
 
-			expect(result).toBe(true);
 			expect(mockRoborockService.registerAreasListener).toHaveBeenCalledWith('device1', expect.any(Function));
 		});
 
@@ -576,9 +575,9 @@ describe('module.ts - complete coverage', () => {
 			});
 			platform.registry.registerRobot(mockRobot);
 
-			const result = await platform.configurator['configureDevice'](mockDevice, platform.roborockService);
+			await platform.configurator['configureDevice'](mockDevice, platform.roborockService);
 
-			expect(result).toBe(true);
+			expect(mockRoborockService.setDeviceRooms).toHaveBeenCalledWith('device1', []);
 		});
 	});
 });

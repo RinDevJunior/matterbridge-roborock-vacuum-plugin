@@ -4,6 +4,110 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Claude setup follow-ups (branch feat/guided-setup)
+
+**Task:** Fix the release publish check, warn about outdated wiki pages, move the memory archive out of the wiki, shorten the architect prompt.
+**Changes:**
+
+- `.claude/agents/release-manager.md` — publish check reads version and changelog on the remote, so a squash merge no longer stops it; the bump also updates the version in three wiki pages
+- `scripts/orchestration-doctor.mjs` — warns (never fails) when wiki pages name missing files, unknown names or an old version; not part of `precommit:ci` or GitHub CI
+- `.claude/memory-archive.md` — moved here from `wiki/memory-archive.md`; agent files updated
+- `.claude/agents/technical-architect.md` — output formats moved to `.claude/templates/architect/`
+
+- `.claude/hooks/guard-subagent-git.test.mjs` — hook tests moved out of `src/tests/` so GitHub CI only checks the plugin; run with `npm run test:hooks`
+- `wiki/` — 10 pages corrected against the code, mainly `Code-Structure.md`
+- `.claude/agents/compiler.md` — deleted; the main session runs the `*:ci` scripts itself
+- `.claude/agents/reviewer.md`, `documenter.md` — reviewer is read-only and lists memory notes in its report; documenter saves them
+- `.claude/agents/implementer.md`, `test-writer.md`, `reviewer.md` — read only the memory sections they need
+- `src/tests/platform/schemaWatcher.test.ts` — new, 17 tests; brings function coverage back above the 99% minimum
+
+**Outcome:** Pass (precommit, coverage, hook tests). The hook was confirmed to block a real subagent. One `doctor` wiki warning left (`bridgedNode`, a false alarm).
+
+---
+
+## 2026-12-25 — Claude setup cleanup and CodeGraph removal (branch feat/guided-setup)
+
+**Task:** Fix contradictions and dead references in the `.claude/` setup; remove CodeGraph.
+**Changes:**
+
+- `.claude/agents/*`, `.claude/instructions/*`, `.claude/skills/ref-idea` — test-writer now runs before reviewer; lite path adds type-check and history updates; implementer prompt carries the approval; finalizer stages by explicit path; memory overflow is archived, not deleted
+- `.claude/settings.json` — `attribution` replaces deprecated `includeCoAuthoredBy`; `*:ci` scripts allowlisted
+- `.claude/hooks/guard-subagent-git.mjs` and `src/tests/scripts/guardSubagentGit.test.ts` — new; blocks `git commit`/`git push` by subagents, except `release-manager` committing the bump on `release/*`
+- `.claude/agents/release-manager.md` — Discord post moved from the version-bump flow to after a successful GitHub release
+- `.claude/memory.md`, `wiki/memory-archive.md` — one bullet archived from each of three over-full sections
+- `package.json` — `codegraph:*` scripts removed
+- `scripts/run-affected-tests.mjs` and its test — now uses `vitest related` on changed and untracked files under `src/`
+- `docs/README_CODEGRAPH.md` — deleted
+- `AGENTS.md`, `docs/`, `.serena/project.yml`, `.gitignore` — CodeGraph and deleted `.cursor/` references removed
+
+**Outcome:** Pass (format, doctor, lint, type-check, tests). Seven notes copied from the shared memory file; parent `CLAUDE.md` excluded locally.
+
+---
+
+## 2026-12-25 — Versioned config migration with hidden configVersion (branch feat/guided-setup)
+
+**Task:** Add a versioned config migration framework driven by a hidden `configVersion` config field (task folder `workspace/config-migration`).
+**Changes:**
+
+- `src/platform/configMigration.ts` — new; versioned migration runner that reads and advances the hidden `configVersion`
+- `src/tests/**` — migration tests added
+
+**Outcome:** Pass (format, lint, type-check, tests). Reviewed. No old-to-new key mapping yet; the `moveSettings` helper is ready for the first real move. Follow-ups tracked in `workspace/to_do.md`.
+
+---
+
+## 2026-12-20 — Settings: SEND TEST EMAIL button, stricter settings, start test email removed (branch feat/settings-actions)
+
+**Task:** Add a SEND TEST EMAIL action button, remove the test email sent at every start, and enforce stricter settings bounds with a runtime fix-up and region names (second change on `feat/settings-actions`, on top of 2b9faa3).
+**Changes:**
+
+- `src/platform/emailActionHandler.ts` — new; handles `advancedFeature.settings.emailNotificationSettings.sendTestEmail` via `onAction`; uses form values with saved config as fallback; error toast on missing field, success/failure toast; password and formData never logged
+- `src/platform/EmailNotificationService.ts` — `sendTestEmail` rejects on failure via private `deliver()`; `send()` for real alerts still swallows errors
+- `src/platform/ConnectionService.ts`, `src/platform/RoborockService.ts` — start test email and dead `sendTestEmailNotification` removed
+- `src/platform/settingsNormalizer.ts` — new; `normalizeSettings` runs once in PlatformConfigManager constructor: refreshInterval below 30 or invalid becomes 30; matterVendorId/matterProductId outside 1-65535 or non-integer fall back to 65521/32768; warnings logged
+- `schema` / config type — refreshInterval minimum 30; vendor/product id and smtpPort integers 1-65535; recipient `format: email`; region `oneOf` const/title (United States / Americas, Europe, China, Russia), saved values unchanged
+- `README.md` — SEND TEST EMAIL and settings bounds documented
+- `src/tests/**` — 3 new test files plus updates to existing ones
+
+**Outcome:** Pass (format, lint, type-check, tests). Plan approved by user. Not yet committed. Region dropdown and email format verified statically only; SMTP send not verified against a real server.
+
+---
+
+## 2026-12-20 — Settings actions: RE-LOGIN and CLEAR STORAGE buttons, legacy switch removal (branch feat/settings-actions)
+
+**Task:** Replace the `authentication.forceAuthentication` and `advancedFeature.settings.clearStorageOnStartup` switches with one-time action buttons, migrate old values, and fix config descriptions and the SMTP pairing warning (stacked on `feat/guided-setup`, PR 204).
+**Changes:**
+
+- `src/platform/maintenanceActionHandler.ts` — new; RE-LOGIN (deletes saved userData, toast, restart request) and CLEAR STORAGE (persist.clear, unregister devices, blank stale verificationCode, saveConfig, toast, restart request) via `onAction`
+- `src/platform/legacySwitchMigration.ts` — new; one-time migration in onStart after persist.init; deletes both old keys and saves (save failure only warns); applies old effect once, clearStorageOnStartup only when advanced features are on
+- `src/platform/BaseAuthStrategy.ts`, `src/platform/DeviceDiscovery.ts`, `src/platform/authActionHandler.ts` — old getters and force-auth branches removed
+- `src/platform/PlatformConfigManager.ts` — new `smtpPairingWarning` logs a startup warning for 587 with TLS on, or 465 with TLS off
+- `schema` / config type — 2 switches removed, 2 action buttons added, 8 advanced option descriptions added, `smtpSecure` description updated
+- `matterProductName` default — typo fixed (Vaccum to Vacuum)
+- `README.md` — settings actions and migration documented
+- `src/tests/**` — 52 new tests in 3 new files, about 22 added to existing files, 3 rewritten, 10 removed
+
+**Outcome:** Pass (format, lint, type-check, tests). Plan approved by user. Not yet committed. Follow-ups: real-install check of RE-LOGIN and CLEAR STORAGE; migration check on a real config with old keys set to true. Accepted exception: `useVacationModeToSendVacuumToDock` description has 3 sentences; the description test exempts it.
+
+---
+
+## 2026-12-20 — Guided setup: white-list device picker and verification-code SEND CODE / VERIFY
+
+**Task:** Add Matterbridge "Add a device from the list" picker to the white list, and SEND CODE / VERIFY buttons to verification-code login (branch `feat/guided-setup`, uncommitted).
+**Changes:**
+
+- `src/platform/authActionHandler.ts` — new; handles SEND CODE (existing 15-minute rate limit) and VERIFY (logs in with typed code, saves token, asks for one restart, warns if Force Authentication is on) via `module.onAction`; never calls `super.onAction`
+- `src/platform/sessionIdStore.ts` — new; session-id logic extracted from the platform
+- `src/platform/DeviceDiscovery.ts` — registers every supported device by DUID with `setSelectDevice` before the white-list filter
+- `src/platform/DeviceConfigurator.ts` — `addDevice` uses DUID (was serial number, which could hide a picked vacuum)
+- `schema` / config type — `pluginConfiguration.whiteList` gets `selectFrom: "serial"`; verification-code action buttons added
+- `README.md` — guided setup and verification-code login documented
+- `src/tests/**` — 53 new tests across 4 new and 3 updated test files
+
+**Outcome:** Pass (format, lint, type-check, tests); reviewer APPROVED. Not yet committed. Follow-ups: real-install check that the add-from-list button appears for the nested `pluginConfiguration.whiteList`; real-device check of SEND CODE / VERIFY; a wrong code may show "code has expired" (AuthenticationService error mapping), consider distinguishing later.
+
+---
+
 ## 2026-10-19 — Cleanups, sender log, CLI consumable command, two bug fixes (PR #187)
 
 **Task:** WP1 cleanups, WP2 support tools, WP3 bug fixes from `workspace/cleanups-support-bugs`.

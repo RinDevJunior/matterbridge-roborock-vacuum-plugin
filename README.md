@@ -54,13 +54,13 @@
 
 ### ⚠️ Important Notes
 
-Requires matterbridge@3.11.1
+Requires matterbridge@3.11.8
 
 - **Matterbridge must be run in child bridge mode** for proper operation.
 - **By default, one Matterbridge instance supports one Roborock vacuum.**
   If you have more than one vacuum, you can either:
   - Run separate Matterbridge instances (one per vacuum), or
-  - **Enable Server Mode** in the plugin configuration — this allows a single Matterbridge instance to host multiple vacuums at once.
+  - **Enable server mode** in the plugin configuration — this allows a single Matterbridge instance to host multiple vacuums at once.
 - To control which device(s) are exposed, add their **DUID(s)** to the **White List** in the plugin configuration. If the list is empty, all supported devices are exposed (limited to one unless Server Mode is enabled).
 
   More details available here: [Discussion #264](https://github.com/Luligu/matterbridge/discussions/264)
@@ -69,9 +69,17 @@ Requires matterbridge@3.11.1
 
 ### 🆔 How to Get Your DUID
 
-To get the **DUID** for your devices, you have two options:
+To get the **DUID** for your devices, you have three options:
 
-**Option 1: From Matterbridge Logs**
+**Option 1: Pick from the list in Matterbridge (recommended)**
+
+1. Open the plugin configuration and go to **White list devices**.
+2. Click the **+ / Add a device from the list** button and choose the vacuum(s).
+3. Click **Save**.
+
+The list shows your vacuums after the first successful login and restart.
+
+**Option 2: From Matterbridge Logs**
 
 1. **Start Matterbridge** with the plugin enabled.
 2. **Watch the Docker console logs directly** (not the Matterbridge UI logs, as they may be truncated).
@@ -80,7 +88,7 @@ To get the **DUID** for your devices, you have two options:
    Initializing - devices: [...]
    ```
 
-**Option 2: From the Roborock App**
+**Option 3: From the Roborock App**
 
 1. Open the **Roborock app** on your phone.
 2. Go to your **Device**.
@@ -88,12 +96,34 @@ To get the **DUID** for your devices, you have two options:
 4. Find the **DID** field. The value will look like `rr_xxxxxxx`.
 5. **Remove the `rr_` prefix** from the DID value. The remaining string is your DUID.
 
+#### Verification code login
+
+With the **Email code** authentication method:
+
+1. Press **SEND CODE** to email a 6-digit code to your Roborock account.
+2. Enter the emailed code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
+3. Restart Matterbridge once.
+
+#### Troubleshooting buttons
+
+- **RE-LOGIN** (Account): deletes the saved Roborock login now. Restart Matterbridge and the plugin logs in again.
+- **CLEAR STORAGE** (Plugin configuration): deletes all data the plugin saved and removes its devices. Restart Matterbridge, then log in again.
+
+Upgrading: the old "Force Authentication" and "Clear Storage On Startup" switches are gone. If one was on, it runs once at the next start and is then removed from your settings.
+
+#### Email notifications
+
+- **SEND TEST EMAIL** (Email server settings): sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
+- The plugin no longer sends a test email at every start.
+- **Refresh interval** has a minimum of 30 seconds. A lower saved value is raised to 30 seconds, and the log shows one warning.
+- **Region** now shows names (United States / Americas, Europe, China, Russia). Saved values are unchanged.
+
 ---
 
 ### 🚧 Project Status
 
 - **Under active development**
-- Requires **`matterbridge@3.11.1`**
+- Requires **`matterbridge@3.11.8`**
 
 ---
 

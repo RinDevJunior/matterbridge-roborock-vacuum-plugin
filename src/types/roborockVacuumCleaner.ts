@@ -1,9 +1,10 @@
 import { CommandHandlerPayload, CommandHandlers } from 'matterbridge';
 import { MatterbridgeRvcCleanModeServer, RoboticVacuumCleaner } from 'matterbridge/devices';
 import { AnsiLogger, debugStringify } from 'matterbridge/logger';
-import { CommonAreaNamespaceTag } from 'matterbridge/matter';
+import { Behavior, CommonAreaNamespaceTag } from 'matterbridge/matter';
 import { BasicInformationServer, BridgedDeviceBasicInformationServer } from 'matterbridge/matter/behaviors';
 import { ModeBase, RvcCleanMode, RvcOperationalState, ServiceArea } from 'matterbridge/matter/clusters';
+import type { ClusterId, ClusterType } from 'matterbridge/matter/types';
 
 import { CommandNames } from '../behaviors/BehaviorDeviceGeneric.js';
 import { CleanModeSetting } from '../behaviors/roborock.vacuum/core/CleanModeSetting.js';
@@ -29,6 +30,36 @@ import { describeCommandSender } from '../share/matterCommandSender.js';
 
 interface IdentifyCommandRequest {
 	identifyTime?: number;
+}
+
+type ClusterAttributesOf<T extends ClusterType> = T['Typing'] extends { Attributes: infer Attributes }
+	? Attributes
+	: Record<string, never>;
+
+type AttributeValue = boolean | number | bigint | string | object | null;
+
+/**
+ * Matterbridge compares written structs with deepEqual, which counts own keys. Stored structs hold every
+ * optional key (as undefined), so payloads that omit them always look changed and log "Update endpoint".
+ * Pads the optional keys explicitly with undefined; returns a copy, never mutates the input.
+ */
+export function padOptionalStructKeys(cluster: unknown, attribute: unknown, value: AttributeValue): AttributeValue {
+	if (
+		cluster === RvcOperationalState.id &&
+		attribute === 'operationalError' &&
+		value !== null &&
+		typeof value === 'object'
+	) {
+		return { errorStateLabel: undefined, ...value };
+	}
+	if (cluster === ServiceArea.id && attribute === 'progress' && Array.isArray(value)) {
+		return value.map((row: ServiceArea.Progress) => ({
+			totalOperationalTime: undefined,
+			estimatedTime: undefined,
+			...row,
+		}));
+	}
+	return value;
 }
 
 export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
@@ -98,6 +129,33 @@ export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
       Supported Areas and Routines: ${debugStringify(deviceConfig.supportedAreaAndRoutines)},
       Supported Operational States: ${debugStringify(deviceConfig.operationalState)}`,
 		);
+	}
+
+	/* eslint-disable @typescript-eslint/unified-signatures -- overloads mirror the base class */
+	/** Pads missing optional struct keys so identical repeated writes are not logged as changes. */
+	override updateAttribute<T extends Behavior.Type, A extends keyof Behavior.StateOf<T>>(
+		cluster: T,
+		attribute: A,
+		value: Behavior.StateOf<T>[A],
+		log?: AnsiLogger,
+	): Promise<boolean>;
+
+	override updateAttribute<T extends ClusterType, A extends keyof ClusterAttributesOf<T>>(
+		cluster: T,
+		attribute: A,
+		value: ClusterAttributesOf<T>[A],
+		log?: AnsiLogger,
+	): Promise<boolean>;
+
+	override updateAttribute(
+		cluster: ClusterId | string,
+		attribute: string,
+		value: AttributeValue,
+		log?: AnsiLogger,
+	): Promise<boolean>;
+	/* eslint-enable @typescript-eslint/unified-signatures */
+	override updateAttribute(cluster: never, attribute: never, value: never, log?: AnsiLogger): Promise<boolean> {
+		return super.updateAttribute(cluster, attribute, padOptionalStructKeys(cluster, attribute, value) as never, log);
 	}
 
 	/**

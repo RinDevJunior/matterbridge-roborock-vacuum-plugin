@@ -50,8 +50,6 @@ export class DeviceConfigurator {
 			return;
 		}
 
-		const configureSuccess = new Map<string, boolean>();
-
 		roborockService.setDeviceNotify(async (payload) => {
 			const platformRunner = this.getPlatformRunner();
 			if (payload.type !== NotifyMessageTypes.HomeData) {
@@ -61,17 +59,11 @@ export class DeviceConfigurator {
 		});
 
 		for (const vacuum of this.registry.getAllDevices()) {
-			const success = await this.configureDevice(vacuum, roborockService);
-			configureSuccess.set(vacuum.duid, success);
-			if (success) {
-				this.rrHomeId = vacuum.rrHomeId;
-			}
+			await this.configureDevice(vacuum, roborockService);
+			this.rrHomeId = vacuum.rrHomeId;
 		}
 
-		for (const [duid, robot] of this.registry.robotsMap) {
-			if (!configureSuccess.get(duid)) {
-				continue;
-			}
+		for (const robot of this.registry.robotsMap.values()) {
 			roborockService.activateDeviceNotify(robot.device);
 		}
 
@@ -87,15 +79,14 @@ export class DeviceConfigurator {
 
 		// Start periodic area refresh for all configured devices
 		// (initial area resolution is now done in configureDevice, before registration)
-		for (const [duid, _robot] of this.registry.robotsMap) {
-			if (!configureSuccess.get(duid)) continue;
+		for (const duid of this.registry.robotsMap.keys()) {
 			roborockService.startPeriodicAreaRefresh(duid);
 		}
 
 		this.log.info('onConfigureDevice finished');
 	}
 
-	private async configureDevice(vacuum: Device, roborockService: RoborockService): Promise<boolean> {
+	private async configureDevice(vacuum: Device, roborockService: RoborockService): Promise<void> {
 		const connectedToLocalNetwork = await roborockService.initializeMessageClientForLocal(vacuum);
 
 		if (!connectedToLocalNetwork) {
@@ -187,8 +178,6 @@ export class DeviceConfigurator {
 		if (this.platform.validateDevice(robot.deviceName ?? '')) {
 			await this.addDevice(robot);
 		}
-
-		return true;
 	}
 
 	private async tryLoadRestoredRun(
@@ -226,7 +215,7 @@ export class DeviceConfigurator {
 			this.log.warn('Cannot add device: missing rvc or deviceName');
 			return undefined;
 		}
-		this.platform.setSelectDevice(rvc.serialNumber, rvc.deviceName, undefined, 'hub');
+		this.platform.setSelectDevice(rvc.device.duid, rvc.deviceName, undefined, 'hub');
 
 		const vacuumData = rvc.device.specs;
 		const hardwareVersionString =

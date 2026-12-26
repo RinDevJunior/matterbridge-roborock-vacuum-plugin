@@ -1,5 +1,3 @@
-import crypto from 'node:crypto';
-
 import * as axios from 'axios';
 import { MatterbridgeDynamicPlatform } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
@@ -15,6 +13,7 @@ import { isSupportedDevice } from '../share/helper.js';
 import { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
 import { DeviceRegistry } from './deviceRegistry.js';
 import { PlatformConfigManager } from './platformConfigManager.js';
+import { getOrCreateSessionId } from './sessionIdStore.js';
 
 /**
  * Handles device discovery: authentication, API calls, and device filtering.
@@ -44,15 +43,7 @@ export class DeviceDiscovery {
 
 		const persist = this.getPersistanceStorage();
 
-		// Load or generate sessionId for consistent authentication
-		let sessionId = (await persist.getItem('sessionId')) as string | undefined;
-		if (!sessionId) {
-			sessionId = crypto.randomUUID();
-			await persist.setItem('sessionId', sessionId);
-			this.log.debug('Generated new sessionId:', sessionId);
-		} else {
-			this.log.debug('Using cached sessionId:', sessionId);
-		}
+		const sessionId = await getOrCreateSessionId(persist, this.log);
 		const axiosInstance = axios.default ?? axios;
 		const region = this.configManager.region;
 		const baseUrl = getBaseUrl(region);
@@ -72,21 +63,17 @@ export class DeviceDiscovery {
 			this.configManager,
 		);
 
-		const { userData, shouldContinue, isSuccess } = await this.roborockService.authenticate();
+		const { userData, shouldContinue } = await this.roborockService.authenticate();
 		if (!shouldContinue || !userData || !this.roborockService) {
 			this.log.info('Authentication incomplete, waiting for user action.');
 			return false;
 		}
 
-		if (isSuccess && this.configManager.alwaysExecuteAuthentication) {
-			const config = this.configManager.rawConfig;
-			config.authentication.forceAuthentication = false;
-			await this.platform.onConfigChanged(config);
-		}
-
 		this.log.debug('Initializing - userData:', debugStringify(userData));
 		const devices = await this.roborockService.listDevices();
 		this.log.notice('Initializing - devices: ', debugStringify(devices));
+
+		this.registerSelectableDevices(devices);
 
 		this.log.notice('Whitelist entries: ', debugStringify(this.configManager.whiteList));
 
@@ -118,5 +105,13 @@ export class DeviceDiscovery {
 			this.registry.registerDevice(vacuum);
 		}
 		return true;
+	}
+
+	private registerSelectableDevices(devices: Device[]): void {
+		for (const device of devices) {
+			if (isSupportedDevice(device.specs.model)) {
+				this.platform.setSelectDevice(device.duid, device.name, undefined, 'wifi');
+			}
+		}
 	}
 }

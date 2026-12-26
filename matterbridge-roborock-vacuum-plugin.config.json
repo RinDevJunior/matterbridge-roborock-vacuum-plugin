@@ -2,12 +2,11 @@
 	"name": "matterbridge-roborock-vacuum-plugin",
 	"type": "DynamicPlatform",
 	"version": "1.2.0-rc10",
+	"configVersion": 1,
 	"authentication": {
 		"username": "",
 		"region": "US",
-		"forceAuthentication": false,
 		"authenticationMethod": "VerificationCode",
-		"verificationCode": "",
 		"password": ""
 	},
 	"pluginConfiguration": {
@@ -22,7 +21,6 @@
 	"advancedFeature": {
 		"enableAdvancedFeature": false,
 		"settings": {
-			"clearStorageOnStartup": false,
 			"showRoutinesAsRoom": false,
 			"includeDockStationStatus": false,
 			"includeVacuumErrorStatus": false,
@@ -50,7 +48,7 @@
 			"matterOverrideSettings": {
 				"matterVendorName": "Matterbridge",
 				"matterVendorId": 65521,
-				"matterProductName": "Robotic Vaccum Cleaner",
+				"matterProductName": "Robotic Vacuum Cleaner",
 				"matterProductId": 32768,
 				"deviceProductNames": []
 			},
