@@ -4,17 +4,31 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [1.2.0-rc10] - 2026-11-06
+## [1.2.0-rc10] - 2026-12-26
 
 ### Added
 
 - **Q10 filter-life reporting** — Q10 devices now report filter life to Apple Home (#199).
+- **White list picker** — Pick your vacuums from a list instead of typing their IDs; the list fills after the first successful login and restart (#204).
+- **SEND CODE and VERIFY buttons** — Request an email login code and log in from the settings page, with a clear success or error message (#204).
+- **RE-LOGIN and CLEAR STORAGE buttons** — Delete the saved login, or all plugin data and its devices, once and only when you press the button (#204).
+- **SEND TEST EMAIL button** — Checks your email settings with the values on the page, before you save them (#204).
+- **Automatic config updates** — Old configs are updated step by step at startup, tracked by the hidden `configVersion` setting (#204).
+- **Q8 Max Pro Plus Gen 2 model code** — `roborock.vacuum.ss09` is added to the known models; it has not been tested on a real robot (#204).
 
 ### Changed
 
-- **Minimum Matterbridge raised to 3.11.8** — You may need to run `npm install -g matterbridge@3.11.8` (#198).
-- **Verification Code field removed from settings** — Log in with **SEND CODE** and **VERIFY**; a code already saved in your config still works.
-- **Reachability Delay field** — Now shown in settings only when **Enable Reachability** is on.
+- **Minimum Matterbridge raised to 3.11.8** — You may need to run `npm install -g matterbridge@3.11.8` (#198, #204).
+- **Force Authentication and Clear Storage On Startup removed** — If one of these switches was on, its action runs one last time at the first start (Clear Storage On Startup only with Advanced Features on); use **RE-LOGIN** and **CLEAR STORAGE** from then on (#204).
+- **Verification Code field removed from settings** — Log in with **SEND CODE** and **VERIFY**; a code already saved in your config still works (#204).
+- **No test email at startup** — The plugin no longer sends a test email at every start; real alert emails are unchanged (#204).
+- **Stricter settings** — Refresh Interval is at least 30 seconds, and SMTP Port, Vendor Id and Product Id must be 1 to 65535; saved values out of range are corrected at startup with a warning (#204).
+- **Tidier settings page** — Related settings are grouped, options show under their switch (including Reachability Delay), and help texts are shorter; setting names and saved values are unchanged (#204).
+
+### Fixed
+
+- **Wrong login code message** — A wrong code now says it is wrong instead of "expired" (#204).
+- **Repeated log lines** — Unchanged vacuum error states and room progress no longer log "Update endpoint" every time (#204).
 
 <a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 

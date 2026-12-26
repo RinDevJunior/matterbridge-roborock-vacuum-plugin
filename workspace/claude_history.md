@@ -4,6 +4,17 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Changelog for 1.2.0-rc10 (branch release/1.2.0-rc10-changelog)
+
+**Task:** Complete the rc10 changelog entry after #204 was merged. rc10 was never published, so the version stays the same.
+**Changes:**
+
+- `CHANGELOG.md` — rc10 entry now covers everything merged since rc09, dated 2026-12-26
+
+**Outcome:** Pass (format). Not published yet.
+
+---
+
 ## 2026-12-26 — Claude setup follow-ups (branch feat/guided-setup)
 
 **Task:** Fix the release publish check, warn about outdated wiki pages, move the memory archive out of the wiki, shorten the architect prompt.
