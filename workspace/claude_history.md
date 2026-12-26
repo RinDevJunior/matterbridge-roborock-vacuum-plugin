@@ -47,6 +47,18 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Local Matterbridge guide (branch feat/restructure-settings)
+
+**Task:** Document how to check the plugin settings popup and read logs on a local Matterbridge.
+**Changes:**
+
+- `.claude/instructions/local-matterbridge.md` — new guide: build, start, settings popup in Safari, config and logs; linked from `.claude/CLAUDE.md`
+- `.claude/tools/safari/` — `daemon.py` and `call.py` helpers for `safaridriver --mcp`
+
+**Outcome:** Pass (format, doctor). Popup opening and helper stop were tested; the start steps were not. 1.2.0-rc10 was published.
+
+---
+
 ## 2026-12-26 — Changelog for 1.2.0-rc10 (branch release/1.2.0-rc10-changelog)
 
 **Task:** Complete the rc10 changelog entry after #204 was merged. rc10 was never published, so the version stays the same.
