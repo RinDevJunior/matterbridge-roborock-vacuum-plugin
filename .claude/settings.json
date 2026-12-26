@@ -10,7 +10,6 @@
 		"sessionUrl": false
 	},
 	"enabledPlugins": {
-		"ponytail@ponytail": false,
 		"pyright-lsp@claude-plugins-official": false,
 		"github@claude-plugins-official": false,
 		"code-simplifier@claude-plugins-official": false
