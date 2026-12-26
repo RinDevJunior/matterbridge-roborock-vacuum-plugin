@@ -319,7 +319,7 @@
 			"properties": {
 				"overrideMatterConfiguration": {
 					"title": "Change the model name and Matter IDs",
-					"description": "Change the vendor and product names and IDs reported to Matter (the \"Model\" in Apple Home). Settings appear below and apply when the plugin starts.",
+					"description": "Change the vendor and product names and IDs reported to Matter (the \"Model\" in your Home app). Settings appear below and apply when the plugin starts.",
 					"type": "boolean"
 				}
 			},
@@ -335,14 +335,14 @@
 					"then": {
 						"properties": {
 							"matterProductName": {
-								"title": "Default model name in Apple Home (all devices)",
+								"title": "Default model name in your Home app (all devices)",
 								"type": "string",
 								"maxLength": 32,
 								"description": "Empty uses Robotic Vacuum Cleaner."
 							},
 							"deviceProductNames": {
-								"title": "Per-device model name (Apple Home) - auto-populated on first run",
-								"description": "Edit an entry to set that device's 'Model' in Apple Home. It takes priority over the default model name above.",
+								"title": "Per-device model name - auto-populated on first run",
+								"description": "Edit an entry to set that device's 'Model' in your Home app. It takes priority over the default model name above.",
 								"type": "array",
 								"items": {
 									"type": "object",
@@ -353,7 +353,7 @@
 											"type": "string"
 										},
 										"productName": {
-											"title": "Model name (shown in Apple Home)",
+											"title": "Model name (shown in your Home app)",
 											"type": "string",
 											"maxLength": 32
 										}

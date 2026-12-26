@@ -4,6 +4,17 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Platform-neutral settings wording (branch feat/restructure-settings)
+
+**Task:** Remove Apple-only wording from settings text; the plugin also works with Google Home and Amazon Alexa.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — five model-name titles/descriptions now say "your Home app" or drop "(Apple Home)"; no property, type or default changes
+
+**Outcome:** Pass (format, lint, type-check, tests). No tests asserted on the old text. Nothing committed.
+
+---
+
 ## 2026-12-26 — Settings old-value copy and schema-version tests (branch feat/restructure-settings)
 
 **Task:** Keep the old settings in sync with the new ones so a downgrade restores every value, and cover upgrade and downgrade paths with tests built on test schema JSON.
