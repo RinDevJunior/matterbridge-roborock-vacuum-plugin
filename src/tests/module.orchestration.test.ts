@@ -3,7 +3,7 @@ import type { LocalStorage } from 'node-persist';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
-import { RoborockMatterbridgePlatform } from '../module.js';
+import initializePlugin, { RoborockMatterbridgePlatform } from '../module.js';
 import type { BurstPollingManager } from '../platform/burstPollingManager.js';
 import type { PlatformRunner } from '../platformRunner.js';
 import type { RoborockService } from '../services/roborockService.js';
@@ -13,6 +13,7 @@ import {
 	createMockLocalStorage,
 	createMockLogger,
 	createMockMatterbridge,
+	setReadOnlyProperty,
 } from './helpers/testUtils.js';
 
 function createMockConfig(overrides: Partial<RoborockPluginPlatformConfig> = {}): RoborockPluginPlatformConfig {
@@ -71,6 +72,28 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 	let mockPersist: LocalStorage;
 	let platform: RoborockMatterbridgePlatform;
 
+	/** Applies the same stubs as beforeEach to a platform built through the module factory. */
+	function prepareStartupStubs(target: RoborockMatterbridgePlatform): void {
+		// Replace the FilterLogger-wrapped log with the mock logger so spy assertions work
+		setReadOnlyProperty(target, 'log', mockLogger);
+		(target as { ready?: Promise<void> }).ready = Promise.resolve();
+		target.persist = mockPersist;
+		vi.spyOn(target.configManager, 'validateConfig');
+		Object.defineProperty(target, 'clearSelect', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
+		Object.defineProperty(target, 'unregisterAllDevices', {
+			value: vi.fn().mockResolvedValue(undefined),
+			configurable: true,
+		});
+	}
+
+	/** Builds the platform through initializePlugin so the config migration runs before onStart. */
+	function createPlatformFromFactory(config: RoborockPluginPlatformConfig): RoborockMatterbridgePlatform {
+		const created = initializePlugin(mockMatterbridge, mockLogger, config);
+		prepareStartupStubs(created);
+		vi.spyOn(created, 'saveConfig').mockImplementation(() => {});
+		return created;
+	}
+
 	beforeEach(() => {
 		vi.useFakeTimers();
 		mockLogger = createMockLogger();
@@ -81,16 +104,7 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 		});
 
 		platform = new RoborockMatterbridgePlatform(mockMatterbridge, mockLogger, createMockConfig());
-		// Replace the FilterLogger-wrapped log with the mock logger so spy assertions work
-		(platform as any).log = mockLogger;
-		(platform as { ready?: Promise<void> }).ready = Promise.resolve();
-		platform.persist = mockPersist;
-		vi.spyOn(platform.configManager, 'validateConfig');
-		Object.defineProperty(platform, 'clearSelect', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
-		Object.defineProperty(platform, 'unregisterAllDevices', {
-			value: vi.fn().mockResolvedValue(undefined),
-			configurable: true,
-		});
+		prepareStartupStubs(platform);
 	});
 
 	afterEach(() => {
@@ -184,30 +198,32 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 
 		it('should return early before validateConfig when legacy clearStorageOnStartup is enabled with advanced features on', async () => {
 			// Arrange
-			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			const config = createMockConfig();
 			config.advancedFeature.enableAdvancedFeature = true;
 			config.advancedFeature.settings.clearStorageOnStartup = true;
-			const discoverSpy = vi.spyOn(platform.discovery, 'discoverDevices');
+			const factoryPlatform = createPlatformFromFactory(config);
+			const discoverSpy = vi.spyOn(factoryPlatform.discovery, 'discoverDevices');
 			// Act
-			await platform.onStart('test');
+			await factoryPlatform.onStart('test');
 			// Assert
 			expect(mockPersist.init).toHaveBeenCalled();
-			expect(platform.configManager.validateConfig).not.toHaveBeenCalled();
+			expect(factoryPlatform.configManager.validateConfig).not.toHaveBeenCalled();
 			expect(discoverSpy).not.toHaveBeenCalled();
-			expect(platform['pendingLegacyClearStorage']).toBe(true);
+			expect(factoryPlatform['pendingLegacyClearStorage']).toBe(true);
 		});
 
 		it('should clear persistence and continue startup when legacy forceAuthentication is true', async () => {
 			// Arrange
-			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			const config = createMockConfig();
 			config.authentication.forceAuthentication = true;
-			const discoverSpy = vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
-				platform.discovery.roborockService = asPartial<RoborockService>({});
+			const factoryPlatform = createPlatformFromFactory(config);
+			const discoverSpy = vi.spyOn(factoryPlatform.discovery, 'discoverDevices').mockImplementation(async () => {
+				factoryPlatform.discovery.roborockService = asPartial<RoborockService>({});
 				return true;
 			});
-			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			vi.spyOn(factoryPlatform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
 			// Act
-			await platform.onStart('test');
+			await factoryPlatform.onStart('test');
 			// Assert
 			expect(mockPersist.clear).toHaveBeenCalled();
 			expect(discoverSpy).toHaveBeenCalled();
@@ -215,16 +231,17 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 
 		it('should save the config with legacy keys removed exactly once when a legacy key was present', async () => {
 			// Arrange
-			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			const config = createMockConfig();
 			config.authentication.forceAuthentication = false;
-			const saveSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
-			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
-				platform.discovery.roborockService = asPartial<RoborockService>({});
+			const factoryPlatform = createPlatformFromFactory(config);
+			const saveSpy = vi.spyOn(factoryPlatform, 'saveConfig').mockImplementation(() => {});
+			vi.spyOn(factoryPlatform.discovery, 'discoverDevices').mockImplementation(async () => {
+				factoryPlatform.discovery.roborockService = asPartial<RoborockService>({});
 				return true;
 			});
-			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			vi.spyOn(factoryPlatform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
 			// Act
-			await platform.onStart('test');
+			await factoryPlatform.onStart('test');
 			// Assert
 			expect(saveSpy).toHaveBeenCalledTimes(1);
 			const savedConfig = asType<RoborockPluginPlatformConfig>(saveSpy.mock.calls[0]?.[0]);
@@ -234,58 +251,61 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 
 		it('should not save the config when no legacy keys are present', async () => {
 			// Arrange
-			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			const config = createMockConfig();
 			delete config.authentication.forceAuthentication;
 			delete config.advancedFeature.settings.clearStorageOnStartup;
-			const saveSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
-			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
-				platform.discovery.roborockService = asPartial<RoborockService>({});
+			const factoryPlatform = createPlatformFromFactory(config);
+			const saveSpy = vi.spyOn(factoryPlatform, 'saveConfig').mockImplementation(() => {});
+			vi.spyOn(factoryPlatform.discovery, 'discoverDevices').mockImplementation(async () => {
+				factoryPlatform.discovery.roborockService = asPartial<RoborockService>({});
 				return true;
 			});
-			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			vi.spyOn(factoryPlatform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
 			// Act
-			await platform.onStart('test');
+			await factoryPlatform.onStart('test');
 			// Assert
 			expect(saveSpy).not.toHaveBeenCalled();
+			expect(factoryPlatform.config.configVersion).toBe(1);
 		});
 
 		it('should warn and continue startup when saving the migrated config throws', async () => {
 			// Arrange
-			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			const config = createMockConfig();
 			config.authentication.forceAuthentication = false;
-			vi.spyOn(platform, 'saveConfig').mockImplementation(() => {
+			const factoryPlatform = createPlatformFromFactory(config);
+			vi.spyOn(factoryPlatform, 'saveConfig').mockImplementation(() => {
 				throw new Error('read-only file system');
 			});
-			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
-				platform.discovery.roborockService = asPartial<RoborockService>({});
+			vi.spyOn(factoryPlatform.discovery, 'discoverDevices').mockImplementation(async () => {
+				factoryPlatform.discovery.roborockService = asPartial<RoborockService>({});
 				return true;
 			});
-			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			vi.spyOn(factoryPlatform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
 			// Act
-			await platform.onStart('test');
+			await factoryPlatform.onStart('test');
 			// Assert
 			expect(mockLogger.warn).toHaveBeenCalledWith(
 				expect.stringContaining('Could not save the migrated config: read-only file system'),
 			);
-			expect(platform.state.isStartupCompleted).toBe(true);
+			expect(factoryPlatform.state.isStartupCompleted).toBe(true);
 		});
 
 		it('should not clear persistence and should remove keys when both legacy switches are false', async () => {
 			// Arrange
-			const config = asType<RoborockPluginPlatformConfig>(platform.config);
+			const config = createMockConfig();
 			config.authentication.forceAuthentication = false;
 			config.advancedFeature.settings.clearStorageOnStartup = false;
-			vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
-			vi.spyOn(platform.discovery, 'discoverDevices').mockImplementation(async () => {
-				platform.discovery.roborockService = asPartial<RoborockService>({});
+			const factoryPlatform = createPlatformFromFactory(config);
+			vi.spyOn(factoryPlatform.discovery, 'discoverDevices').mockImplementation(async () => {
+				factoryPlatform.discovery.roborockService = asPartial<RoborockService>({});
 				return true;
 			});
-			vi.spyOn(platform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
+			vi.spyOn(factoryPlatform.configurator, 'onConfigureDevice').mockResolvedValue(undefined);
 			// Act
-			await platform.onStart('test');
+			await factoryPlatform.onStart('test');
 			// Assert
 			expect(mockPersist.clear).not.toHaveBeenCalled();
-			expect(platform.state.isStartupCompleted).toBe(true);
+			expect(factoryPlatform.state.isStartupCompleted).toBe(true);
 			expect(Object.hasOwn(config.authentication, 'forceAuthentication')).toBe(false);
 		});
 

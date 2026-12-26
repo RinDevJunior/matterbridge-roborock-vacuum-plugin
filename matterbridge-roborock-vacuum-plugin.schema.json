@@ -15,6 +15,11 @@
 			"readOnly": true,
 			"ui:widget": "hidden"
 		},
+		"configVersion": {
+			"type": "integer",
+			"readOnly": true,
+			"ui:widget": "hidden"
+		},
 		"authentication": {
 			"title": "Account",
 			"type": "object",

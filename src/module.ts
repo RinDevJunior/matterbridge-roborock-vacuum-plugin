@@ -11,12 +11,12 @@ import {
 } from './constants/index.js';
 import { RoborockPluginPlatformConfig } from './model/RoborockPluginPlatformConfig.js';
 import { AuthActionHandler } from './platform/authActionHandler.js';
+import { ConfigMigrationResult, runConfigMigrations } from './platform/configMigration.js';
 import { DeviceConfigurator } from './platform/deviceConfigurator.js';
 import { DeviceDiscovery } from './platform/deviceDiscovery.js';
 // Platform layer imports
 import { DeviceRegistry } from './platform/deviceRegistry.js';
 import { EmailActionHandler } from './platform/emailActionHandler.js';
-import { migrateLegacySwitches } from './platform/legacySwitchMigration.js';
 import { CLEAR_STORAGE_ACTION, MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
@@ -35,7 +35,9 @@ export default function initializePlugin(
 	log: AnsiLogger,
 	config: PlatformConfig,
 ): RoborockMatterbridgePlatform {
-	return new RoborockMatterbridgePlatform(matterbridge, log, config as RoborockPluginPlatformConfig);
+	const roborockConfig = config as RoborockPluginPlatformConfig;
+	const migration = runConfigMigrations(roborockConfig, log);
+	return new RoborockMatterbridgePlatform(matterbridge, log, roborockConfig, migration);
 }
 
 /**
@@ -82,6 +84,11 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		matterbridge: PlatformMatterbridge,
 		logger: AnsiLogger,
 		override config: RoborockPluginPlatformConfig,
+		private readonly migration: ConfigMigrationResult = {
+			configChanged: false,
+			clearLogin: false,
+			clearStorage: false,
+		},
 	) {
 		super(matterbridge, new FilterLogger(logger, config.pluginConfiguration.sanitizeSensitiveLogs), config);
 		logger.logLevel = this.config.pluginConfiguration.debug ? LogLevel.DEBUG : LogLevel.INFO;
@@ -147,12 +154,11 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		await this.clearSelect();
 		await this.persist.init();
 
-		const legacy = migrateLegacySwitches(this.config, this.log);
-		if (legacy.configChanged) this.saveMigratedConfig();
-		this.pendingLegacyClearStorage = legacy.clearStorage;
+		if (this.migration.configChanged) this.saveMigratedConfig();
+		this.pendingLegacyClearStorage = this.migration.clearStorage;
 		if (this.pendingLegacyClearStorage) return;
 
-		if (legacy.clearLogin) {
+		if (this.migration.clearLogin) {
 			await this.persist.clear();
 		}
 

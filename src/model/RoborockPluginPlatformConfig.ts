@@ -4,6 +4,7 @@ export type RoborockPluginPlatformConfig = PlatformConfig & {
 	authentication: AuthenticationConfiguration;
 	pluginConfiguration: PluginConfiguration;
 	advancedFeature: AdvancedFeatureConfiguration;
+	configVersion?: number;
 };
 
 export interface AuthenticationConfiguration {

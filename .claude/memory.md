@@ -36,6 +36,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Retiring config keys (settings-actions, Dec 2026):** keep old key `@deprecated` optional in the type, read+`delete` it in a pure migration fn (`platform/legacySwitchMigration.ts`), persist via `saveConfig`.
 
 - **Settings validation (Dec 2026):** `normalizeSettings` (`platform/settingsNormalizer.ts`) runs in `PlatformConfigManager` ctor (one warn per field). Frontend rjsf bundles ajv-formats (`format:"email"` ok); `oneOf`+`const`+`title` renders a select. `EmailNotificationService.send` swallows errors; test button uses throwing `sendTestEmail`.
+- **Config migrations (`platform/configMigration.ts`):** append-only `CONFIG_MIGRATIONS` steps (step N = index N-1), run in `initializePlugin`; `configVersion` hidden in schema, no `default`. Copy-only-if-new-absent; never remove old steps.
 
 ## Decisions Made
 
@@ -64,6 +65,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Settings-validation tests (Dec 2026):** schema read via `fs` (ajv not a direct dep, skip). Private `platform['snackbarMessage'] = vi.fn()` (`vi.spyOn` type-fails). No `String()` on string mock args (lint).
 - **Legacy-key migration tests (Dec 2026, settings-actions):** `migrateLegacySwitches` deletes keys, so assert with `Object.hasOwn(x ?? {}, key)` — `not.toHaveProperty` throws on undefined parents. Module tests mutate `platform.config` via `asType<RoborockPluginPlatformConfig>`.
 - **selectAreas/skipArea progress (Oct 16, 2026):** writes go via `this.state.progress`/`currentArea` (no `updateAttribute`); assert `updateAttribute` calls filtered by attr name, read state via `server['state']`.
+- **Factory-built platform tests (config migration):** use `initializePlugin` + `setReadOnlyProperty(p,'log',…)`, stub `saveConfig` (BroadcastChannel). Legacy keys must be set BEFORE construction.
 
 ## Common Pitfalls
 
@@ -97,6 +99,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - Q10 fix: `b01MapParser.ts.parseRoomsFromEncryptedBinary` routes `0x01 0x01` payloads to `b01Q10MapParser.ts`/`lz4BlockDecompressor.ts` (zero-dep); Q7 AES+zlib untouched. `0x02 0x01` trace packets → `b01Q10TraceParser.ts` (`parseQ10TracePacket` → `B01MapInfo.currentPose` = last point; rooms/mapId/roomMatrix empty).
 - `0x02 0x01` = python-roborock `Q10TracePacket` (10B header + i16be x/y pairs, position = last point); not in ioBroker. Real Q10 S5+: 598B active vs 7076B full map; live-validated. `mapInfoListener.ts`/`roomMatrixResolver.ts` needed no changes; area wiring out of scope.
 - Matterbridge 3.11.8 config: writes `platform.config` after `onStart` resolves; `saveConfig` goes via BroadcastChannel and swaps `platform.config` for a clone.
+- Matterbridge loads config+schema for disabled/failed plugins too: a migrated property must have no schema `default` (saving the settings page would fill it before the step runs).
 - Matterbridge settings UI reads `ui:*` only via `properties`/`items`/`allOf` entries, not `then`/`else`/`dependencies`; keys absent from schema are kept on Save.
 - Battery pipeline (Nov 6, 2026, bug investigation — no fix needed): `batteryStateHandler.ts:22` `batPercentRemaining = batteryLevel*2` is spec-correct (Matter half-percent 0-200); confirmed in real log (94%→75%, 20 clean writes, exact math, no errors). Endpoint default is hardcoded 80% in `@matterbridge/core` `roboticVacuumCleaner.js:47`, not 100 — not the "stuck 100%" source. If reported again, suspect Apple Home's own battery-tile client cache, not this plugin; see `workspace/battery-percent-stuck-100-apple-home/answer.md`.
 

@@ -6,6 +6,9 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 - [ ] **`main` branch protection still requires Node 25.x checks** — blocks PR #165; CI runs 22, 24 and 26
 - [ ] **Release 1.2.0-rc10** — version bumped on dev (#201); not yet published (latest release is rc09)
+- [ ] **Config migration: real-install check with an old config** — confirm `configMigration.ts` runs once on a real config from an older version and sets `configVersion`
+- [ ] **Config migration: old-to-new key mapping** — none yet; append a `moveSettings([...])` step when a real key move is needed
+- [ ] **Settings: check account and SMTP password fields on the settings page** — noticed by TA, unverified; confirm whether they show as plain text and mask them if so
 - [ ] **Settings: region dropdown and recipient email format on a real Matterbridge settings page** — verified statically only
 - [ ] **Settings: real SMTP check of SEND TEST EMAIL** — confirm success and failure toasts against a real server
 - [ ] **Settings actions: real-install check of RE-LOGIN and CLEAR STORAGE buttons** — confirm toast, restart request, and clean storage on a live Matterbridge

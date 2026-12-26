@@ -3,7 +3,7 @@ import type { LocalStorage } from 'node-persist';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createDefaultAdvancedFeature, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
-import { RoborockMatterbridgePlatform } from '../module.js';
+import initializePlugin, { RoborockMatterbridgePlatform } from '../module.js';
 import { CleaningRunStateStore } from '../services/cleaningRunStateStore.js';
 import { asPartial, createMockLocalStorage, createMockLogger } from './helpers/testUtils.js';
 
@@ -42,13 +42,23 @@ describe('module onStart cleaning-run store wiring', () => {
 	let removeItem: ReturnType<typeof vi.fn>;
 	let matterbridge: PlatformMatterbridge;
 
-	function createPlatform(config: RoborockPluginPlatformConfig): RoborockMatterbridgePlatform {
-		const platform = new RoborockMatterbridgePlatform(matterbridge, createMockLogger(), config);
+	function prepareStartupStubs(platform: RoborockMatterbridgePlatform): RoborockMatterbridgePlatform {
 		Object.defineProperty(platform, 'clearSelect', { value: vi.fn().mockResolvedValue(undefined) });
 		Object.defineProperty(platform, 'ready', { value: Promise.resolve() });
 		// Stop onStart right after the store wiring: discovery fails, so no device setup runs.
 		vi.spyOn(platform.discovery, 'discoverDevices').mockResolvedValue(false);
 		platform.persist = persist;
+		return platform;
+	}
+
+	function createPlatform(config: RoborockPluginPlatformConfig): RoborockMatterbridgePlatform {
+		return prepareStartupStubs(new RoborockMatterbridgePlatform(matterbridge, createMockLogger(), config));
+	}
+
+	/** Builds through initializePlugin so the legacy config migration runs before onStart. */
+	function createPlatformFromFactory(config: RoborockPluginPlatformConfig): RoborockMatterbridgePlatform {
+		const platform = prepareStartupStubs(initializePlugin(matterbridge, createMockLogger(), config));
+		vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
 		return platform;
 	}
 
@@ -107,7 +117,7 @@ describe('module onStart cleaning-run store wiring', () => {
 	});
 
 	it('should leave cleaningRunStateStore undefined when clearStorageOnStartup returns early', async () => {
-		const platform = createPlatform(createConfig(true, true));
+		const platform = createPlatformFromFactory(createConfig(true, true));
 
 		await platform.onStart();
 

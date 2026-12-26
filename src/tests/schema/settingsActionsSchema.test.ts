@@ -3,6 +3,10 @@ import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import type { RoborockPluginPlatformConfig } from '../../model/RoborockPluginPlatformConfig.js';
+import { CONFIG_MIGRATIONS, runConfigMigrations } from '../../platform/configMigration.js';
+import { asType, createMockLogger } from '../helpers/testUtils.js';
+
 interface SchemaField {
 	type?: string;
 	title?: string;
@@ -11,6 +15,8 @@ interface SchemaField {
 	buttonClose?: boolean;
 	buttonSave?: boolean;
 	default?: unknown;
+	readOnly?: boolean;
+	'ui:widget'?: string;
 	properties?: Record<string, SchemaField>;
 }
 
@@ -20,6 +26,7 @@ interface AllOfEntry {
 
 interface SchemaShape {
 	properties: {
+		configVersion?: SchemaField;
 		authentication: {
 			properties: Record<string, SchemaField>;
 			dependencies: Record<string, unknown>;
@@ -39,6 +46,12 @@ const ADVANCED_OPTION_KEYS = [
 	'overrideMatterConfiguration',
 	'enableEmailNotification',
 ] as const;
+
+function readSampleConfig(): RoborockPluginPlatformConfig {
+	const raw = fs.readFileSync(path.join(process.cwd(), 'matterbridge-roborock-vacuum-plugin.config.json'), 'utf8');
+	const parsed: unknown = JSON.parse(raw);
+	return asType<RoborockPluginPlatformConfig>(parsed);
+}
 
 function countSentences(text: string): number {
 	return (text.match(/\.(\s|$)/g) ?? []).length;
@@ -210,6 +223,48 @@ describe('settings actions schema', () => {
 			const hasTypo = sampleRaw.includes('Vaccum');
 			// Assert
 			expect(hasTypo).toBe(false);
+		});
+	});
+
+	describe('configVersion', () => {
+		it('should define a root configVersion as a hidden integer', () => {
+			// Arrange
+			const field = schema.properties.configVersion;
+			// Act
+			const type = field?.type;
+			const widget = field?.['ui:widget'];
+			// Assert
+			expect(field).toBeDefined();
+			expect(type).toBe('integer');
+			expect(widget).toBe('hidden');
+		});
+
+		it('should not define a default for configVersion', () => {
+			// Arrange
+			const field = schema.properties.configVersion;
+			// Act
+			const hasDefault = field !== undefined && Object.hasOwn(field, 'default');
+			// Assert
+			expect(hasDefault).toBe(false);
+		});
+
+		it('should set the sample config.json configVersion to the latest migration step count', () => {
+			// Arrange
+			const sample = readSampleConfig();
+			// Act
+			const configVersion = sample.configVersion;
+			// Assert
+			expect(configVersion).toBe(CONFIG_MIGRATIONS.length);
+		});
+
+		it('should report no configuration change when the sample config without configVersion is migrated', () => {
+			// Arrange
+			const config = readSampleConfig();
+			delete config.configVersion;
+			// Act
+			const result = runConfigMigrations(config, createMockLogger());
+			// Assert
+			expect(result.configChanged).toBe(false);
 		});
 	});
 });

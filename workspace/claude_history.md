@@ -23,6 +23,18 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-25 — Versioned config migration with hidden configVersion (branch feat/guided-setup)
+
+**Task:** Add a versioned config migration framework driven by a hidden `configVersion` config field (task folder `workspace/config-migration`).
+**Changes:**
+
+- `src/platform/configMigration.ts` — new; versioned migration runner that reads and advances the hidden `configVersion`
+- `src/tests/**` — migration tests added
+
+**Outcome:** Pass (format, lint, type-check, tests). Reviewed. No old-to-new key mapping yet; the `moveSettings` helper is ready for the first real move. Follow-ups tracked in `workspace/to_do.md`.
+
+---
+
 ## 2026-12-20 — Settings: SEND TEST EMAIL button, stricter settings, start test email removed (branch feat/settings-actions)
 
 **Task:** Add a SEND TEST EMAIL action button, remove the test email sent at every start, and enforce stricter settings bounds with a runtime fix-up and region names (second change on `feat/settings-actions`, on top of 2b9faa3).
