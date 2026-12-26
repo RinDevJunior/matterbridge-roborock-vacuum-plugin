@@ -11,7 +11,9 @@ All notable changes to this project will be documented in this file.
 - **New settings sections** — Settings are now grouped into Roborock account, Your vacuums, Features in your Home app, Cleaning modes, Model name in your Home app, Email notifications, Advanced and experimental, and Troubleshooting.
 - **"Enable advanced features" switch removed** — Saved values are carried over at the first start; a feature that was off stays off. Settings changed while running an older version after upgrading are not migrated again on the next upgrade.
 - **Passwords masked** — The Roborock password and the SMTP password are hidden on the settings page.
-- **Downgrading** — Old values stay in the saved config, except the SMTP password, which you need to enter again after a downgrade.
+- **Downgrading** — After a downgrade, enter the SMTP password, your vacuum list and the per-device model names again. If you first installed this version, also add `"pluginConfiguration": {}` to the config, or the older version will not start.
+
+<a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 
 ---
 

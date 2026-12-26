@@ -140,7 +140,7 @@ describe('settings restructure migration (step 2)', () => {
 			});
 		});
 
-		it('should delete only the smtpPassword from the old path and keep the other old values', () => {
+		it('should delete the smtpPassword and the two old lists and keep the other old values', () => {
 			// Arrange
 			const config = buildOldConfig(true);
 			// Act
@@ -149,7 +149,11 @@ describe('settings restructure migration (step 2)', () => {
 			const oldEmail = asType<Record<string, unknown>>(config.advancedFeature?.settings?.['emailNotificationSettings']);
 			expect(Object.hasOwn(oldEmail, 'smtpPassword')).toBe(false);
 			expect(oldEmail['smtpHost']).toBe('smtp.example.com');
-			expect(config.pluginConfiguration?.['whiteList']).toEqual(['DUID1']);
+			expect(Object.hasOwn(config.pluginConfiguration ?? {}, 'whiteList')).toBe(false);
+			const oldNaming = asType<Record<string, unknown>>(config.advancedFeature?.settings?.['matterOverrideSettings']);
+			expect(Object.hasOwn(oldNaming, 'deviceProductNames')).toBe(false);
+			expect(oldNaming['matterVendorName']).toBe('Acme');
+			expect(config.pluginConfiguration?.['enableServerMode']).toBe(true);
 			expect(config.advancedFeature?.settings?.['showRoutinesAsRoom']).toBe(true);
 			expect(config.authentication.password).toBe('pw');
 		});
@@ -302,6 +306,21 @@ describe('settings restructure migration (step 2)', () => {
 			expect(config.deviceNaming.deviceProductNames).toEqual([{ serialNumber: 'SN1', productName: 'Kitchen' }]);
 		});
 
+		it('should keep emptied lists empty when configVersion is deleted and the migration runs again', () => {
+			// Arrange
+			const config = buildOldConfig(true);
+			runConfigMigrations(config, mockLogger);
+			config.devices = { ...config.devices, whiteList: [] };
+			config.deviceNaming = { ...config.deviceNaming, deviceProductNames: [] };
+			delete config.configVersion;
+			// Act
+			const result = runConfigMigrations(config, mockLogger);
+			// Assert
+			expect(result).toEqual(NO_CHANGE);
+			expect(config.devices?.whiteList).toEqual([]);
+			expect(config.deviceNaming?.deviceProductNames).toEqual([]);
+		});
+
 		it('should keep a non-empty new whiteList over the old list', () => {
 			// Arrange
 			const config = buildOldConfig(true);
@@ -310,6 +329,7 @@ describe('settings restructure migration (step 2)', () => {
 			runConfigMigrations(config, mockLogger);
 			// Assert
 			expect(config.devices.whiteList).toEqual(['NEW-DUID']);
+			expect(Object.hasOwn(config.pluginConfiguration ?? {}, 'whiteList')).toBe(false);
 		});
 
 		it('should still copy the other troubleshooting values when clearStorage is already present', () => {

@@ -4,6 +4,19 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Settings restructure review fixes (branch feat/restructure-settings)
+
+**Task:** Fix three review findings on the settings restructure.
+**Changes:**
+
+- `src/platform/configMigration.ts` — new `'list'` move kind; the old vacuum list and per-device model names are deleted once carried over, so a lost `configVersion` cannot restore an emptied list
+- `CHANGELOG.md` — downgrade note lists what to re-enter and the `pluginConfiguration` section needed after a fresh install; Buy Me a Coffee link added
+- `src/tests/platform/settingsRestructureMigration.test.ts`, `configMigration.test.ts` — cover the deletion and the re-run
+
+**Outcome:** Pass (all gates). Nothing committed.
+
+---
+
 ## 2026-12-26 — Restructure plugin settings into 8 sections (branch feat/restructure-settings)
 
 **Task:** Regroup the plugin settings into 8 sections, remove the `enableAdvancedFeature` master switch, carry saved values over in a migration step, mask both passwords, and lock the schema shape with a test.

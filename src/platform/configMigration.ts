@@ -7,8 +7,11 @@ export type ConfigMigrationResult = LegacySwitchMigrationResult;
 
 export type ConfigMigrationStep = (config: RoborockPluginPlatformConfig, log: AnsiLogger) => ConfigMigrationResult;
 
-/** `[fromPath, toPath]` as dotted paths; add `'secret'` for a password or other secret. */
-export type SettingMove = readonly [from: string, to: string, kind?: 'secret'];
+/**
+ * `[fromPath, toPath]` as dotted paths. Add `'secret'` for a password or other secret, or `'list'` for a list the user
+ * can empty; both remove the old value so it cannot come back.
+ */
+export type SettingMove = readonly [from: string, to: string, kind?: 'secret' | 'list'];
 
 type Settings = Record<string, unknown>;
 
@@ -42,7 +45,10 @@ function deleteSetting(root: Settings, path: string): void {
 
 const isEmptyList = (value: unknown): boolean => Array.isArray(value) && value.length === 0;
 
-/** Copies each old value to its new path if that is absent. Keeps the old value unless it is a secret. */
+/**
+ * Copies each old value to its new path if that is absent (or an empty list). Keeps the old value, except for a secret,
+ * or a list once the new path holds a list.
+ */
 export function moveSettings(moves: readonly SettingMove[]): ConfigMigrationStep {
 	return (config) => {
 		const root = config as unknown as Settings;
@@ -55,7 +61,7 @@ export function moveSettings(moves: readonly SettingMove[]): ConfigMigrationStep
 				if (!writeSetting(root, to, structuredClone(value))) continue;
 				configChanged = true;
 			}
-			if (kind === 'secret') {
+			if (kind === 'secret' || (kind === 'list' && Array.isArray(readSetting(root, to)))) {
 				deleteSetting(root, from);
 				configChanged = true;
 			}
@@ -102,7 +108,7 @@ const GATED_SWITCH_MOVES: readonly SettingMove[] = [
 ];
 
 const PLAIN_SETTING_MOVES: readonly SettingMove[] = [
-	['pluginConfiguration.whiteList', 'devices.whiteList'],
+	['pluginConfiguration.whiteList', 'devices.whiteList', 'list'],
 	['pluginConfiguration.enableServerMode', 'devices.enableServerMode'],
 	['pluginConfiguration.enableMultipleMap', 'homeApp.enableMultipleMap'],
 	['pluginConfiguration.refreshInterval', 'advanced.refreshInterval'],
@@ -123,7 +129,7 @@ const PLAIN_SETTING_MOVES: readonly SettingMove[] = [
 	['advancedFeature.settings.matterOverrideSettings.matterVendorId', 'deviceNaming.matterVendorId'],
 	['advancedFeature.settings.matterOverrideSettings.matterProductName', 'deviceNaming.matterProductName'],
 	['advancedFeature.settings.matterOverrideSettings.matterProductId', 'deviceNaming.matterProductId'],
-	['advancedFeature.settings.matterOverrideSettings.deviceProductNames', 'deviceNaming.deviceProductNames'],
+	['advancedFeature.settings.matterOverrideSettings.deviceProductNames', 'deviceNaming.deviceProductNames', 'list'],
 	['advancedFeature.settings.emailNotificationSettings.smtpHost', 'email.smtpHost'],
 	['advancedFeature.settings.emailNotificationSettings.smtpPort', 'email.smtpPort'],
 	['advancedFeature.settings.emailNotificationSettings.smtpSecure', 'email.smtpSecure'],
