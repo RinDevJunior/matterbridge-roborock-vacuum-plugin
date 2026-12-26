@@ -4,6 +4,22 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Settings old-value copy and schema-version tests (branch feat/restructure-settings)
+
+**Task:** Keep the old settings in sync with the new ones so a downgrade restores every value, and cover upgrade and downgrade paths with tests built on test schema JSON.
+**Changes:**
+
+- `src/platform/configMigration.ts` — `mirrorOldSettings` copies current values back to old places at first start and on saves (`saveConfig`, `onConfigChanged`), tracked by a hidden `oldSettingsCopied` marker; old SMTP password and lists are no longer deleted
+- `src/module.ts`, `src/model/RoborockPluginPlatformConfig.ts` — wire the mirror into save paths; add the `oldSettingsCopied` field
+- `src/tests/helpers/testSchemas.ts` — new test schema fixtures for versions 1, 2 and 3
+- `src/tests/platform/configSchemaVersions.test.ts` — new; upgrade 1→2, 1→3, 2→3 with no change, downgrade 2→1 and 3→1
+- `src/tests/module.oldSettingsCopy.test.ts` — new; copy-back on first start and saves, no copy on normal starts
+- `src/tests/platform/configMigration.test.ts`, `settingsRestructureMigration.test.ts`, `src/tests/module.orchestration.test.ts` — updated for the new behaviour
+
+**Outcome:** Pass (all gates), reviewer approved. Nothing committed. Not yet checked: a manual downgrade from rc10 on a real install. Two CHANGELOG wording warnings from review still open.
+
+---
+
 ## 2026-12-26 — Settings restructure review fixes (branch feat/restructure-settings)
 
 **Task:** Fix three review findings on the settings restructure.

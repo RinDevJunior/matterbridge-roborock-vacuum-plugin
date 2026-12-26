@@ -11,7 +11,7 @@ import {
 } from './constants/index.js';
 import { RoborockPluginPlatformConfig } from './model/RoborockPluginPlatformConfig.js';
 import { AuthActionHandler } from './platform/authActionHandler.js';
-import { ConfigMigrationResult, runConfigMigrations } from './platform/configMigration.js';
+import { ConfigMigrationResult, mirrorOldSettings, runConfigMigrations } from './platform/configMigration.js';
 import { DeviceConfigurator } from './platform/deviceConfigurator.js';
 import { DeviceDiscovery } from './platform/deviceDiscovery.js';
 // Platform layer imports
@@ -154,7 +154,9 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		await this.clearSelect();
 		await this.persist.init();
 
-		if (this.migration.configChanged) this.saveMigratedConfig();
+		// Only the first start after an upgrade or a fresh install copies. Later copies happen when the config is saved.
+		const firstCopy = !this.config.oldSettingsCopied && mirrorOldSettings(this.config);
+		if (this.migration.configChanged || firstCopy) this.saveMigratedConfig();
 		this.pendingLegacyClearStorage = this.migration.clearStorage;
 		if (this.pendingLegacyClearStorage) return;
 
@@ -290,6 +292,30 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		if (!handled) {
 			this.log.debug(`Ignoring unknown action "${action}"${id ? ` (id: ${id})` : ''}`);
 		}
+	}
+
+	public override saveConfig(config: PlatformConfig): void {
+		this.refreshOldSettings(config);
+		super.saveConfig(config);
+	}
+
+	/** Matterbridge calls this after it wrote a saved config, so a changed copy has to be saved again. */
+	public override async onConfigChanged(config: PlatformConfig): Promise<void> {
+		if (!this.refreshOldSettings(config)) return;
+		try {
+			this.saveConfig(config);
+		} catch (error) {
+			this.log.warn(
+				`Could not save the settings copy for older versions: ${error instanceof Error ? error.message : String(error)}`,
+			);
+		}
+	}
+
+	/** Updates the old sections of a config that already has them. Returns true when something changed. */
+	private refreshOldSettings(config: PlatformConfig): boolean {
+		const roborockConfig = config as RoborockPluginPlatformConfig;
+		// Without the marker this may be a pre-upgrade settings page; the next start migrates it instead.
+		return roborockConfig.oldSettingsCopied === true && mirrorOldSettings(roborockConfig);
 	}
 	// #endregion Lifecycle
 }

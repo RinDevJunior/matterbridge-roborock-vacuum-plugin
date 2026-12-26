@@ -9,9 +9,9 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - **New settings sections** — Settings are now grouped into Roborock account, Your vacuums, Features in your Home app, Cleaning modes, Model name in your Home app, Email notifications, Advanced and experimental, and Troubleshooting.
-- **"Enable advanced features" switch removed** — Saved values are carried over at the first start; a feature that was off stays off. Settings changed while running an older version after upgrading are not migrated again on the next upgrade.
+- **"Enable advanced features" switch removed** — Saved values are carried over at the first start; a feature that was off stays off.
 - **Passwords masked** — The Roborock password and the SMTP password are hidden on the settings page.
-- **Downgrading** — After a downgrade, enter the SMTP password, your vacuum list and the per-device model names again. If you first installed this version, also add `"pluginConfiguration": {}` to the config, or the older version will not start.
+- **Downgrading** — An older version now reads your settings. The plugin keeps a copy in the old layout and updates it when settings are saved. If you edit the config file by hand, restart Matterbridge, then save from the settings page before you downgrade. The SMTP password is therefore stored twice in the config file, in plain text. Changes made while running the older version are ignored after you upgrade again, and replaced the next time you save settings.
 
 <a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 

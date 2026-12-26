@@ -213,3 +213,8 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 
 - ESLint `preserve-caught-error` requires re-thrown errors to carry `{ cause: err }` — omitting it fails `lint:fix:ci` even when the message embeds the original error text.
 - **Mocking `node:crypto.randomInt` (Oct 12, 2026):** `vi.mock('node:crypto', importOriginal => ({...actual, randomInt: vi.fn()}))`; set `mockImplementation` in `beforeEach` (not once at top). `MapInfo` names never undefined (`Default Map N`), so use `asPartial<MapInfo>` for the `?? 'Map <id>'` arm.
+
+## Known Patterns (archived, moved from memory.md Dec 26)
+
+- Per-device override pattern: array of objects with key (`serialNumber`) + value (`productName`), gated by a boolean in its own section. See `DeviceProductNameOverride` (`deviceNaming.deviceProductNames`).
+- V1 room-detection flip-flop (Aug 3, 2026): `MapInfoListener.tryParseV1MapBinary` (`mapInfoListener.ts:211-238`) published a room per V1 map push with no smoothing; hub rooms flip `findNearestSegment`. Fix: 2-consecutive-match gate in `setV1ResolvedSegment`; see `workspace/room-detection-flip-flop-investigation/plan.md`.

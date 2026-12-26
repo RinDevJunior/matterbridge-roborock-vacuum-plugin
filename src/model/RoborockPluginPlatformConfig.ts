@@ -14,6 +14,8 @@ export type RoborockPluginPlatformConfig = PlatformConfig &
 	SettingsSections & {
 		authentication: AuthenticationConfiguration;
 		configVersion?: number;
+		/** Set once the old sections hold a copy of the current settings, for downgrades. */
+		oldSettingsCopied?: boolean;
 		/** @deprecated old layout, read only by migration */
 		pluginConfiguration?: Record<string, unknown>;
 		/** @deprecated old layout, read only by migration */

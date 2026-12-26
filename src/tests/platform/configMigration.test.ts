@@ -411,54 +411,6 @@ describe('moveSettings', () => {
 		});
 	});
 
-	describe('list', () => {
-		const step = moveSettings([['old.list', 'fresh.list', 'list']]);
-
-		it.each<[string, Record<string, unknown>, string[]]>([
-			['the new path is absent', {}, ['a']],
-			['the new list is empty', { list: [] }, ['a']],
-			['the new list has its own values', { list: ['x'] }, ['x']],
-		])('should delete the old list when %s', (_label, fresh, expected) => {
-			// Arrange
-			const config = buildMoveConfig({ old: { list: ['a'] }, fresh });
-			// Act
-			const result = step(config, mockLogger);
-			// Assert
-			expect(result.configChanged).toBe(true);
-			expect(viewOf(config)).toEqual({ old: {}, fresh: { list: expected } });
-		});
-
-		it('should delete an empty old list when the new list is empty', () => {
-			// Arrange
-			const config = buildMoveConfig({ old: { list: [] }, fresh: { list: [] } });
-			// Act
-			const result = step(config, mockLogger);
-			// Assert
-			expect(result.configChanged).toBe(true);
-			expect(viewOf(config)).toEqual({ old: {}, fresh: { list: [] } });
-		});
-
-		it('should keep the old list when the new value is not a list', () => {
-			// Arrange
-			const config = buildMoveConfig({ old: { list: ['a'] }, fresh: { list: null } });
-			// Act
-			const result = step(config, mockLogger);
-			// Assert
-			expect(result.configChanged).toBe(false);
-			expect(viewOf(config)).toEqual({ old: { list: ['a'] }, fresh: { list: null } });
-		});
-
-		it('should keep the old list when the new parent is not an object', () => {
-			// Arrange
-			const config = buildMoveConfig({ old: { list: ['a'] }, fresh: 'text' });
-			// Act
-			const result = step(config, mockLogger);
-			// Assert
-			expect(result.configChanged).toBe(false);
-			expect(viewOf(config)).toEqual({ old: { list: ['a'] }, fresh: 'text' });
-		});
-	});
-
 	describe('as step 2 in runConfigMigrations', () => {
 		it('should run only the move step when configVersion is 1 and stamp configVersion 2', () => {
 			// Arrange

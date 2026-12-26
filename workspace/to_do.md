@@ -10,7 +10,9 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] **Config migration: old-to-new key mapping** — none yet; append a `moveSettings([...])` step when a real key move is needed
 - [ ] **Settings: check account and SMTP password fields on the settings page** — noticed by TA, unverified; confirm whether they show as plain text and mask them if so
 - [ ] **Settings restructure: real-Matterbridge check of the 8-section settings page and password masking** — both passwords use format `password`; not verified in a live UI
-- [ ] **Settings restructure: upgrade with a real config file** — confirm migration step 2 moves old keys to the new sections once, keeps a switch that was off off, and does not re-run on restart; also confirm the old vacuum list and per-device model names are gone from the saved config
+- [ ] **Settings restructure: upgrade with a real config file** — confirm migration step 2 moves old keys to the new sections once, keeps a switch that was off off, and does not re-run on restart
+- [ ] **Settings restructure: manual downgrade from rc10 test** — on a real install, downgrade and confirm every value is restored (old places copied at first start and on saves)
+- [ ] **Settings restructure: changes made while downgraded** — not migrated again; decide whether to handle or document
 - [ ] **Settings: region dropdown and recipient email format on a real Matterbridge settings page** — verified statically only
 - [ ] **Settings: real SMTP check of SEND TEST EMAIL** — confirm success and failure toasts against a real server
 - [ ] **Settings actions: real-install check of RE-LOGIN and CLEAR STORAGE buttons** — confirm toast, restart request, and clean storage on a live Matterbridge

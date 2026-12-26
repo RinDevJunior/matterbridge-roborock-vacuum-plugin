@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RoborockPluginPlatformConfig } from '../../model/RoborockPluginPlatformConfig.js';
-import { runConfigMigrations } from '../../platform/configMigration.js';
+import {
+	createDefaultCleanModeSettings,
+	createDefaultSettingsSections,
+	type RoborockPluginPlatformConfig,
+} from '../../model/RoborockPluginPlatformConfig.js';
+import { mirrorOldSettings, runConfigMigrations } from '../../platform/configMigration.js';
 import { PlatformConfigManager } from '../../platform/platformConfigManager.js';
 import { asType, createMockLogger } from '../helpers/testUtils.js';
 
@@ -140,18 +144,18 @@ describe('settings restructure migration (step 2)', () => {
 			});
 		});
 
-		it('should delete the smtpPassword and the two old lists and keep the other old values', () => {
+		it('should keep the smtpPassword and the two old lists at their old paths along with the other old values', () => {
 			// Arrange
 			const config = buildOldConfig(true);
 			// Act
 			runConfigMigrations(config, mockLogger);
 			// Assert
 			const oldEmail = asType<Record<string, unknown>>(config.advancedFeature?.settings?.['emailNotificationSettings']);
-			expect(Object.hasOwn(oldEmail, 'smtpPassword')).toBe(false);
+			expect(oldEmail['smtpPassword']).toBe('mail-pw');
 			expect(oldEmail['smtpHost']).toBe('smtp.example.com');
-			expect(Object.hasOwn(config.pluginConfiguration ?? {}, 'whiteList')).toBe(false);
+			expect(config.pluginConfiguration?.['whiteList']).toEqual(['DUID1']);
 			const oldNaming = asType<Record<string, unknown>>(config.advancedFeature?.settings?.['matterOverrideSettings']);
-			expect(Object.hasOwn(oldNaming, 'deviceProductNames')).toBe(false);
+			expect(oldNaming['deviceProductNames']).toEqual([{ serialNumber: 'SN1', productName: 'Kitchen' }]);
 			expect(oldNaming['matterVendorName']).toBe('Acme');
 			expect(config.pluginConfiguration?.['enableServerMode']).toBe(true);
 			expect(config.advancedFeature?.settings?.['showRoutinesAsRoom']).toBe(true);
@@ -275,16 +279,16 @@ describe('settings restructure migration (step 2)', () => {
 	});
 
 	describe('secrets and lists', () => {
-		it('should copy smtpPassword to email.smtpPassword and remove it from the old path', () => {
+		it('should copy smtpPassword to email.smtpPassword and keep it at the old path', () => {
 			// Arrange
 			const config = buildOldConfig(true);
 			// Act
 			runConfigMigrations(config, mockLogger);
 			// Assert
 			expect(config.email?.smtpPassword).toBe('mail-pw');
-			expect(Object.hasOwn(config.advancedFeature?.settings?.['emailNotificationSettings'] ?? {}, 'smtpPassword')).toBe(
-				false,
-			);
+			expect(config.advancedFeature?.settings?.['emailNotificationSettings']).toMatchObject({
+				smtpPassword: 'mail-pw',
+			});
 		});
 
 		it('should copy the old whiteList and deviceProductNames when the new lists are empty', () => {
@@ -310,15 +314,19 @@ describe('settings restructure migration (step 2)', () => {
 			// Arrange
 			const config = buildOldConfig(true);
 			runConfigMigrations(config, mockLogger);
+			mirrorOldSettings(config);
 			config.devices = { ...config.devices, whiteList: [] };
 			config.deviceNaming = { ...config.deviceNaming, deviceProductNames: [] };
 			delete config.configVersion;
 			// Act
 			const result = runConfigMigrations(config, mockLogger);
+			mirrorOldSettings(config);
 			// Assert
 			expect(result).toEqual(NO_CHANGE);
 			expect(config.devices?.whiteList).toEqual([]);
 			expect(config.deviceNaming?.deviceProductNames).toEqual([]);
+			expect(config.pluginConfiguration?.['whiteList']).toEqual([]);
+			expect(config.advancedFeature?.settings?.['matterOverrideSettings']).toMatchObject({ deviceProductNames: [] });
 		});
 
 		it('should keep a non-empty new whiteList over the old list', () => {
@@ -329,7 +337,7 @@ describe('settings restructure migration (step 2)', () => {
 			runConfigMigrations(config, mockLogger);
 			// Assert
 			expect(config.devices.whiteList).toEqual(['NEW-DUID']);
-			expect(Object.hasOwn(config.pluginConfiguration ?? {}, 'whiteList')).toBe(false);
+			expect(config.pluginConfiguration?.['whiteList']).toEqual(['DUID1']);
 		});
 
 		it('should still copy the other troubleshooting values when clearStorage is already present', () => {
@@ -498,6 +506,217 @@ describe('settings restructure migration (step 2)', () => {
 			expect(manager.isReachabilityEnabled).toBe(false);
 			expect(manager.isEstimatedEndTimeEnabled).toBe(false);
 			expect(manager.isPersistCleaningStateEnabled).toBe(false);
+		});
+	});
+
+	describe('old settings copy for downgrade', () => {
+		it('should leave the old sections equal to their values before the migration when nothing changed', () => {
+			// Arrange
+			const config = buildOldConfig(true);
+			const before = structuredClone(config);
+			runConfigMigrations(config, mockLogger);
+			// Act
+			mirrorOldSettings(config);
+			// Assert
+			expect(config.pluginConfiguration).toEqual(before.pluginConfiguration);
+			expect(config.advancedFeature).toEqual(before.advancedFeature);
+		});
+
+		it('should write every changed new value back to its old path', () => {
+			// Arrange
+			const config = buildOldConfig(true);
+			runConfigMigrations(config, mockLogger);
+			config.devices = { whiteList: ['NEW1'], enableServerMode: false };
+			config.homeApp = {
+				showRoutinesAsRoom: false,
+				enableMultipleMap: false,
+				useVacationModeToSendVacuumToDock: false,
+				includeVacuumErrorStatus: false,
+				includeDockStationStatus: false,
+				enableFilterMonitoring: true,
+			};
+			config.cleanModes = {
+				forceRunAtDefault: false,
+				enableCleanModeMapping: false,
+				vacuuming: { fanMode: 'Quiet', mopRouteMode: 'Standard' },
+				mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 5 },
+				vacmop: { fanMode: 'Balanced', waterFlowMode: 'High', mopRouteMode: 'Deep', distanceOff: 20 },
+			};
+			config.deviceNaming = {
+				overrideMatterConfiguration: false,
+				matterVendorName: 'NewVendor',
+				matterVendorId: 1,
+				matterProductName: 'NewProd',
+				matterProductId: 2,
+				deviceProductNames: [{ serialNumber: 'SN2', productName: 'Hall' }],
+			};
+			config.email = {
+				enableEmailNotification: false,
+				smtpHost: 'new.example.com',
+				smtpPort: 587,
+				smtpSecure: false,
+				smtpUser: 'new-user',
+				recipient: 'new@example.com',
+				smtpPassword: 'new-pw',
+			};
+			config.advanced = {
+				refreshInterval: 60,
+				enableLiveMapUpdates: true,
+				enableReachability: false,
+				reachabilityDelaySeconds: 300,
+				enableEstimatedEndTime: false,
+				enablePersistCleaningState: false,
+			};
+			config.troubleshooting = { debug: false, sanitizeSensitiveLogs: true, unregisterOnShutdown: false };
+			// Act
+			mirrorOldSettings(config);
+			// Assert
+			expect(config.pluginConfiguration).toEqual({
+				whiteList: ['NEW1'],
+				enableServerMode: false,
+				enableMultipleMap: false,
+				refreshInterval: 60,
+				debug: false,
+				sanitizeSensitiveLogs: true,
+				unregisterOnShutdown: false,
+			});
+			expect(config.advancedFeature).toEqual({
+				enableAdvancedFeature: true,
+				settings: {
+					showRoutinesAsRoom: false,
+					useVacationModeToSendVacuumToDock: false,
+					includeVacuumErrorStatus: false,
+					includeDockStationStatus: false,
+					enableFilterMonitoring: true,
+					forceRunAtDefault: false,
+					enableCleanModeMapping: false,
+					overrideMatterConfiguration: false,
+					enableEmailNotification: false,
+					enableLiveMapUpdates: true,
+					enableReachability: false,
+					enableEstimatedEndTime: false,
+					enablePersistCleaningState: false,
+					reachabilityDelaySeconds: 300,
+					cleanModeSettings: {
+						vacuuming: { fanMode: 'Quiet', mopRouteMode: 'Standard' },
+						mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 5 },
+						vacmop: { fanMode: 'Balanced', waterFlowMode: 'High', mopRouteMode: 'Deep', distanceOff: 20 },
+					},
+					matterOverrideSettings: {
+						matterVendorName: 'NewVendor',
+						matterVendorId: 1,
+						matterProductName: 'NewProd',
+						matterProductId: 2,
+						deviceProductNames: [{ serialNumber: 'SN2', productName: 'Hall' }],
+					},
+					emailNotificationSettings: {
+						smtpHost: 'new.example.com',
+						smtpPort: 587,
+						smtpSecure: false,
+						smtpUser: 'new-user',
+						recipient: 'new@example.com',
+						smtpPassword: 'new-pw',
+					},
+				},
+			});
+		});
+
+		it('should turn the master switch on and keep only enableReachability on when it is the only switch on', () => {
+			// Arrange
+			const config = buildOldConfig(false, false);
+			runConfigMigrations(config, mockLogger);
+			config.advanced.enableReachability = true;
+			// Act
+			mirrorOldSettings(config);
+			// Assert
+			const settings = config.advancedFeature?.settings ?? {};
+			expect(config.advancedFeature?.enableAdvancedFeature).toBe(true);
+			expect(Object.fromEntries(GATED_SETTING_KEYS.map((key) => [key, settings[key]]))).toEqual(
+				Object.fromEntries(GATED_SETTING_KEYS.map((key) => [key, key === 'enableReachability'])),
+			);
+		});
+
+		it('should create the old sections with their defaults when a fresh config has none', () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>({
+				...createDefaultSettingsSections(),
+				name: 'matterbridge-roborock-vacuum-plugin',
+				type: 'DynamicPlatform',
+				authentication: { username: 'user@example.com', region: 'US', authenticationMethod: 'Password' },
+			});
+			// Act
+			mirrorOldSettings(config);
+			// Assert
+			expect(config.pluginConfiguration).toEqual({
+				whiteList: [],
+				enableServerMode: false,
+				enableMultipleMap: false,
+				refreshInterval: 60,
+				debug: false,
+				sanitizeSensitiveLogs: true,
+				unregisterOnShutdown: false,
+			});
+			expect(config.advancedFeature).toEqual({
+				enableAdvancedFeature: false,
+				settings: {
+					...Object.fromEntries(GATED_SETTING_KEYS.map((key) => [key, false])),
+					reachabilityDelaySeconds: 600,
+					cleanModeSettings: createDefaultCleanModeSettings(),
+					matterOverrideSettings: {
+						matterVendorName: 'Matterbridge',
+						matterVendorId: 65521,
+						matterProductName: 'Robotic Vacuum Cleaner',
+						matterProductId: 32768,
+						deviceProductNames: [],
+					},
+				},
+			});
+			expect(Object.hasOwn(config.advancedFeature?.settings ?? {}, 'emailNotificationSettings')).toBe(false);
+		});
+
+		it('should remove both old SMTP keys when the new values were cleared and the copy runs again', () => {
+			// Arrange
+			const config = buildOldConfig(true);
+			runConfigMigrations(config, mockLogger);
+			mirrorOldSettings(config);
+			delete config.email?.smtpHost;
+			delete config.email?.smtpPassword;
+			delete config.configVersion;
+			// Act
+			const result = runConfigMigrations(config, mockLogger);
+			mirrorOldSettings(config);
+			// Assert
+			expect(result).toEqual(NO_CHANGE);
+			expect(config.email?.smtpHost).toBeUndefined();
+			expect(config.email?.smtpPassword).toBeUndefined();
+			const oldEmail = asType<Record<string, unknown>>(config.advancedFeature?.settings?.['emailNotificationSettings']);
+			expect(Object.hasOwn(oldEmail, 'smtpHost')).toBe(false);
+			expect(Object.hasOwn(oldEmail, 'smtpPassword')).toBe(false);
+		});
+
+		it('should write the default vacmop settings to the old path when cleanModes.vacmop is absent', () => {
+			// Arrange
+			const config = buildOldConfig(true);
+			runConfigMigrations(config, mockLogger);
+			Reflect.deleteProperty(config.cleanModes, 'vacmop');
+			// Act
+			mirrorOldSettings(config);
+			// Assert
+			const oldCleanModes = asType<Record<string, unknown>>(config.advancedFeature?.settings?.['cleanModeSettings']);
+			expect(oldCleanModes['vacmop']).toEqual(createDefaultCleanModeSettings().vacmop);
+		});
+
+		it('should return true on the first copy and false when the copy is already up to date', () => {
+			// Arrange
+			const config = buildOldConfig(true);
+			runConfigMigrations(config, mockLogger);
+			// Act
+			const first = mirrorOldSettings(config);
+			const second = mirrorOldSettings(config);
+			// Assert
+			expect(first).toBe(true);
+			expect(second).toBe(false);
+			expect(config.oldSettingsCopied).toBe(true);
 		});
 	});
 });

@@ -8,6 +8,7 @@ import {
 } from '../model/RoborockPluginPlatformConfig.js';
 import initializePlugin, { RoborockMatterbridgePlatform } from '../module.js';
 import type { BurstPollingManager } from '../platform/burstPollingManager.js';
+import { mirrorOldSettings } from '../platform/configMigration.js';
 import type { PlatformRunner } from '../platformRunner.js';
 import type { RoborockService } from '../services/roborockService.js';
 import {
@@ -233,6 +234,7 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 			const config = createMockConfig();
 			delete config.authentication.forceAuthentication;
 			delete config.advancedFeature.settings.clearStorageOnStartup;
+			mirrorOldSettings(config);
 			const factoryPlatform = createPlatformFromFactory(config);
 			const saveSpy = vi.spyOn(factoryPlatform, 'saveConfig').mockImplementation(() => {});
 			vi.spyOn(factoryPlatform.discovery, 'discoverDevices').mockImplementation(async () => {
@@ -245,6 +247,23 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 			// Assert
 			expect(saveSpy).not.toHaveBeenCalled();
 			expect(factoryPlatform.config.configVersion).toBe(2);
+		});
+
+		it('should save the old sections before returning early for legacy clearStorageOnStartup when no marker is present', async () => {
+			// Arrange
+			const config = createMockConfig();
+			config.advancedFeature.enableAdvancedFeature = true;
+			config.advancedFeature.settings.clearStorageOnStartup = true;
+			const factoryPlatform = createPlatformFromFactory(config);
+			const saveSpy = vi.spyOn(factoryPlatform, 'saveConfig').mockImplementation(() => {});
+			// Act
+			await factoryPlatform.onStart('test');
+			// Assert
+			expect(saveSpy).toHaveBeenCalledTimes(1);
+			const savedConfig = asType<RoborockPluginPlatformConfig>(saveSpy.mock.calls[0]?.[0]);
+			expect(savedConfig.pluginConfiguration).toBeDefined();
+			expect(savedConfig.oldSettingsCopied).toBe(true);
+			expect(factoryPlatform['pendingLegacyClearStorage']).toBe(true);
 		});
 
 		it('should warn and continue startup when saving the migrated config throws', async () => {
