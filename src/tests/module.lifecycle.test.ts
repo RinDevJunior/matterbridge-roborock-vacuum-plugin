@@ -283,7 +283,7 @@ describe('module.ts coverage tests', () => {
 				return true;
 			}
 
-			platform.roborockService = {} as RoborockService;
+			platform.roborockService = asPartial<RoborockService>({}) as RoborockService;
 
 			await configureDeviceImpl(platform, mockDevice as Device);
 

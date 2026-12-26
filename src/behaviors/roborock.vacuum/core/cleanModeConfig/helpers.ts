@@ -12,9 +12,12 @@ export function getModeSettingsMap(configs: CleanModeConfig[]): Record<number, C
 }
 
 export function getModeOptions(configs: CleanModeConfig[]): RvcCleanMode.ModeOption[] {
-	return configs.map((c) => ({
-		mode: c.mode,
-		label: c.label,
-		modeTags: c.modeTags,
-	}));
+	return configs.map(
+		(c) =>
+			new RvcCleanMode.ModeOption({
+				mode: c.mode,
+				label: c.label,
+				modeTags: c.modeTags.map((tag) => new RvcCleanMode.ModeTagStruct(tag)),
+			}),
+	);
 }

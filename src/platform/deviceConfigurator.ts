@@ -139,7 +139,7 @@ export class DeviceConfigurator {
 
 		roborockService.registerAreasListener(vacuum.duid, (areas, maps) => {
 			const routines = roborockService.getSupportedRoutines(vacuum.duid) ?? [];
-			const routineMap: ServiceArea.Map = { mapId: ROUTINE_MAP_ID, name: 'Routine' };
+			const routineMap = new ServiceArea.Map({ mapId: ROUTINE_MAP_ID, name: 'Routine' });
 			const allMaps = routines.length > 0 ? [...maps, routineMap] : maps;
 
 			const pendingResolution = roborockService.consumePendingRoomResolution(vacuum.duid);

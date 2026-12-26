@@ -4,6 +4,22 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Fix ESLint errors after typescript-eslint 8.77 (branch feat/restructure-settings)
+
+**Task:** Fix all ESLint errors after the typescript-eslint 8.77.0 upgrade, production code first, then tests, without disabling rules.
+**Changes:**
+
+- `src/types/roborockVacuumCleaner.ts`, `src/types/MessagePayloads.ts` — wire codes typed as enum | number
+- `src/share/cleaningRunSnapshot.ts`, `src/share/stateResolver.ts`, `src/model/VacuumStatus.ts`, `src/model/DockStationStatus.ts` — Matter structs built with constructors
+- `src/behaviors/roborockServiceAreaServer.ts` — skipArea writes a structuredClone to matter state
+- `src/behaviors/roborock.vacuum/core/**`, `src/initialData/**`, `src/platform/**`, `src/roborockCommunication/**`, `src/runtimes/handlers/**`, `src/services/**`, `src/cli/deviceBuilder.ts` — lint-only typing and construction changes
+- `src/tests/**` — lint-only fixes across the test tree; regression tests added for the fixes above (exact files not itemised here)
+- `planning/*` — moved out of the repo to `workspace/` (shown as deleted)
+
+**Outcome:** Pass. All gates and `eslint .` pass; no rules disabled. Not committed. Possible separate bug noted in to_do (restored cleaning run shares progress objects between endpoint and mirror); mechanism confirmed in code only.
+
+---
+
 ## 2026-12-26 — nodemailer 11 and eslint tooling upgrade (branch feat/restructure-settings)
 
 **Task:** Upgrade nodemailer to 11, upgrade the eslint tooling and fix the lint errors.

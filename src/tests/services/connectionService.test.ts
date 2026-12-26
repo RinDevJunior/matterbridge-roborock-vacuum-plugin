@@ -47,8 +47,8 @@ describe('ConnectionService', () => {
 		name: 'Test Vacuum',
 		localKey: 'test-local-key',
 		pv: '1.0',
-		specs: { protocol: '1.0', model: 'roborock.vacuum.a187' },
-		store: { pv: '1.0', model: 'roborock.vacuum.a187' },
+		specs: { protocol: '1.0', model: asType<DeviceModel>('roborock.vacuum.a187') },
+		store: { pv: '1.0', model: asType<DeviceModel>('roborock.vacuum.a187') },
 	} as Device;
 
 	const mockUserData: UserData = asPartial<UserData>({

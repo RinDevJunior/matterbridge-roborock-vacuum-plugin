@@ -1,6 +1,7 @@
 import { AnsiLogger } from 'matterbridge/logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { RoomEntity } from '../../../core/domain/entities/Room.js';
 import {
 	createDefaultSettingsSections,
 	type RoborockPluginPlatformConfig,
@@ -171,7 +172,7 @@ describe('RoborockService - listDevices', () => {
 					products: [],
 					devices: [],
 					receivedDevices: [],
-					rooms: [{ id: 1, name: 'Living Room' }],
+					rooms: [new RoomEntity(1, 'Living Room')],
 				},
 			}),
 			rrHomeId: 123,

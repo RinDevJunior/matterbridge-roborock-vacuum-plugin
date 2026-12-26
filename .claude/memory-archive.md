@@ -218,3 +218,6 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 
 - Per-device override pattern: array of objects with key (`serialNumber`) + value (`productName`), gated by a boolean in its own section. See `DeviceProductNameOverride` (`deviceNaming.deviceProductNames`).
 - V1 room-detection flip-flop (Aug 3, 2026): `MapInfoListener.tryParseV1MapBinary` (`mapInfoListener.ts:211-238`) published a room per V1 map push with no smoothing; hub rooms flip `findNearestSegment`. Fix: 2-consecutive-match gate in `setV1ResolvedSegment`; see `workspace/room-detection-flip-flop-investigation/plan.md`.
+- ESLint `no-base-to-string` prohibits stringifying `err.cause` directly in templates (`String(err.cause)`) — check `if (cause instanceof Error)` first, then safely access `.message`; this prevents accidental `[object Object]` in logs.
+- **Run-start grace tests (Oct 18, 2026):** `vi.useFakeTimers()`+`setSystemTime` in describe `beforeEach`; set `robot.runStartSeededAtMs` directly on `createMockRobot`. Boundary: 29 999 kept, 30 000 cleared.
+- Static `import` of `scripts/*.mjs` from `src/tests` breaks `type-check:ci` (checkJs TS7006 + tsconfig rootDir TS6059). Test scripts via child process instead.

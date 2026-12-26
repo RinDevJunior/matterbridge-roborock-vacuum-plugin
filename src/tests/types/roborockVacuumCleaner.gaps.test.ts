@@ -57,12 +57,12 @@ function createMockConfigManager(showRoutinesAsRoom: boolean): PlatformConfigMan
 }
 
 function createMockBehaviorHandler(log: AnsiLogger): BehaviorFactoryResult {
-	return {
+	return asPartial<BehaviorFactoryResult>({
 		executeCommand: vi.fn().mockResolvedValue(undefined),
 		setCommandHandler: vi.fn(),
 		log,
 		commands: {},
-	} satisfies BehaviorFactoryResult;
+	}) satisfies BehaviorFactoryResult;
 }
 
 describe('RoborockVacuumCleaner gap coverage', () => {

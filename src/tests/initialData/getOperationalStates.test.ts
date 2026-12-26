@@ -183,7 +183,7 @@ describe('getOperationalStates', () => {
 	});
 
 	it('getErrorFromErrorCode returns UnableToCompleteOperation for unknown error codes', () => {
-		const vacuumStatus = new VacuumStatus(999 as VacuumErrorCode);
+		const vacuumStatus = new VacuumStatus(999);
 		expect(vacuumStatus.getErrorState()).toBe(RvcOperationalState.ErrorState.UnableToCompleteOperation);
 	});
 

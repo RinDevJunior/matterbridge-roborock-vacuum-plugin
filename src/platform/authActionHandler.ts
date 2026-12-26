@@ -145,7 +145,7 @@ export class AuthActionHandler {
 	}> {
 		const persist = this.getPersistanceStorage();
 		const sessionId = await getOrCreateSessionId(persist, this.log);
-		const axiosInstance = axios.default ?? axios;
+		const axiosInstance: Pick<axios.AxiosStatic, 'create'> = axios.default ?? axios;
 		const authApi = new RoborockAuthenticateApi(this.log, axiosInstance, sessionId, getBaseUrl(region));
 		const gateway = new RoborockAuthGateway(authApi, this.log);
 		return {

@@ -102,11 +102,11 @@ export async function maybeEmitOperationCompletion(
 	const elapsedPausedSeconds =
 		robot.operationPausedAccumMs > 0 ? Math.round(robot.operationPausedAccumMs / 1000) : null;
 
-	const payload: OperationalState.OperationCompletionEvent = {
+	const payload = new OperationalState.OperationCompletionEvent({
 		completionErrorCode: after.errorStateId,
 		totalOperationalTime: elapsedSeconds,
 		pausedTime: elapsedPausedSeconds,
-	};
+	});
 
 	try {
 		await robot.triggerEvent(RvcOperationalState, 'operationCompletion', payload, log);

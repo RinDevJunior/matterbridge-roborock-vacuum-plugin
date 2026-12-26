@@ -18,7 +18,7 @@ function createMockDevice(overrides: Partial<RoborockVacuumCleaner> = {}): Robor
 		updateAttribute: vi.fn().mockResolvedValue(true),
 		finalizeSkipArea: vi.fn().mockResolvedValue({
 			updatedProgress: [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
 				{ areaId: 2, status: ServiceArea.OperationalStatus.Skipped },
 				{ areaId: 3, status: ServiceArea.OperationalStatus.Operating },
 			],
@@ -75,7 +75,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSelectAreasSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'selectAreas');
 			superSelectAreasSpy.mockResolvedValue({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
 
-			await server.selectAreas({ newAreas: [] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [] }));
 
 			expect(vi.mocked(device.resolveAllRoomsForActiveMap)).toHaveBeenCalled();
 			expect(superSelectAreasSpy).toHaveBeenCalledWith({ newAreas: [1, 2] });
@@ -88,7 +88,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSelectAreasSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'selectAreas');
 			superSelectAreasSpy.mockResolvedValue({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
 
-			await server.selectAreas({ newAreas: [] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [] }));
 
 			expect(vi.mocked(device.log.info)).toHaveBeenCalledWith(
 				'Clearing selected areas (global cleaning on next start)',
@@ -103,7 +103,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSelectAreasSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'selectAreas');
 			superSelectAreasSpy.mockResolvedValue({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
 
-			await server.selectAreas({ newAreas: [] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [] }));
 
 			expect(vi.mocked(device.trySwitchMap)).not.toHaveBeenCalled();
 		});
@@ -115,7 +115,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSelectAreasSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'selectAreas');
 			superSelectAreasSpy.mockResolvedValue({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
 
-			await server.selectAreas({ newAreas: [] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [] }));
 
 			expect(vi.mocked(device.log.info)).toHaveBeenCalledWith(
 				'Populating selected areas with all rooms of active map for global cleaning: 1, 2',
@@ -128,7 +128,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSelectAreasSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'selectAreas');
 			superSelectAreasSpy.mockResolvedValue({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
 
-			await server.selectAreas({ newAreas: [3] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [3] }));
 
 			expect(vi.mocked(device.trySwitchMap)).toHaveBeenCalledWith([3]);
 			expect(vi.mocked(device.resolveAllRoomsForActiveMap)).not.toHaveBeenCalled();
@@ -136,7 +136,7 @@ describe('RoborockServiceAreaServer', () => {
 		});
 
 		it('should forward original request to super for non-empty input', async () => {
-			const originalRequest = { newAreas: [1, 2] };
+			const originalRequest = new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] });
 			const server = createServer({ selectedAreas: [] }, device);
 
 			const superSelectAreasSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'selectAreas');
@@ -156,8 +156,8 @@ describe('RoborockServiceAreaServer', () => {
 				{
 					selectedAreas: [1, 2],
 					progress: [
-						{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-						{ areaId: 2, status: ServiceArea.OperationalStatus.Completed },
+						new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+						new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Completed }),
 					],
 				},
 				device,
@@ -165,7 +165,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			await server.selectAreas({ newAreas: [1, 2] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }));
 
 			// Assert
 			expect(server['state'].progress).toEqual([]);
@@ -186,14 +186,14 @@ describe('RoborockServiceAreaServer', () => {
 				const server = createServer(
 					{
 						selectedAreas: [1, 2],
-						progress: [{ areaId: 1, status: ServiceArea.OperationalStatus.Completed }],
+						progress: [new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed })],
 					},
 					device,
 				);
 				const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 				// Act
-				await server.selectAreas({ newAreas: [1, 2] });
+				await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }));
 
 				// Assert
 				expect(server['state'].progress).toEqual([]);
@@ -206,14 +206,14 @@ describe('RoborockServiceAreaServer', () => {
 			// Arrange
 			vi.mocked(device.getAttribute).mockReturnValue(RvcOperationalState.OperationalState.Running);
 			const progress = [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
 			];
 			const server = createServer({ selectedAreas: [1, 2], progress }, device);
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			const response = await server.selectAreas({ newAreas: [1, 2] });
+			const response = await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }));
 
 			// Assert
 			expect(response).toEqual({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
@@ -231,8 +231,8 @@ describe('RoborockServiceAreaServer', () => {
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			const reordered = await server.selectAreas({ newAreas: [2, 1] });
-			const duplicated = await server.selectAreas({ newAreas: [1, 1, 2] });
+			const reordered = await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [2, 1] }));
+			const duplicated = await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [1, 1, 2] }));
 
 			// Assert
 			expect(reordered).toEqual({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
@@ -250,12 +250,12 @@ describe('RoborockServiceAreaServer', () => {
 			async ({ operationalState }) => {
 				// Arrange
 				vi.mocked(device.getAttribute).mockReturnValue(operationalState);
-				const progress = [{ areaId: 1, status: ServiceArea.OperationalStatus.Operating }];
+				const progress = [new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating })];
 				const server = createServer({ selectedAreas: [1, 2], progress }, device);
 				const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 				// Act
-				const response = await server.selectAreas({ newAreas: [1, 2] });
+				const response = await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }));
 
 				// Assert
 				expect(response).toEqual({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
@@ -272,14 +272,14 @@ describe('RoborockServiceAreaServer', () => {
 				{
 					selectedAreas: [1, 2],
 					currentArea: 2,
-					progress: [{ areaId: 2, status: ServiceArea.OperationalStatus.Operating }],
+					progress: [new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating })],
 				},
 				device,
 			);
 			spyOnParentSelectAreas(server);
 
 			// Act
-			await server.selectAreas({ newAreas: [1, 2] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }));
 
 			// Assert
 			const attrWrites = vi
@@ -292,12 +292,12 @@ describe('RoborockServiceAreaServer', () => {
 			// Arrange
 			vi.mocked(device.getAttribute).mockReturnValue(RvcOperationalState.OperationalState.Running);
 			vi.mocked(device.resolveAllRoomsForActiveMap).mockReturnValue([1, 2]);
-			const progress = [{ areaId: 1, status: ServiceArea.OperationalStatus.Operating }];
+			const progress = [new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating })];
 			const server = createServer({ selectedAreas: [1, 2], progress }, device);
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			const response = await server.selectAreas({ newAreas: [] });
+			const response = await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [] }));
 
 			// Assert
 			expect(response).toEqual({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
@@ -315,14 +315,14 @@ describe('RoborockServiceAreaServer', () => {
 			const server = createServer(
 				{
 					selectedAreas: [1, 2],
-					progress: [{ areaId: 1, status: ServiceArea.OperationalStatus.Completed }],
+					progress: [new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed })],
 				},
 				device,
 			);
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			await server.selectAreas({ newAreas: [] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [] }));
 
 			// Assert
 			expect(server['state'].progress).toEqual([]);
@@ -337,14 +337,14 @@ describe('RoborockServiceAreaServer', () => {
 			const server = createServer(
 				{
 					selectedAreas: [1, 2],
-					progress: [{ areaId: 1, status: ServiceArea.OperationalStatus.Operating }],
+					progress: [new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating })],
 				},
 				device,
 			);
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			await server.selectAreas({ newAreas: [3] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [3] }));
 
 			// Assert
 			expect(server['state'].progress).toEqual([]);
@@ -360,7 +360,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			await server.selectAreas({ newAreas: [3] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [3] }));
 
 			// Assert
 			expect(vi.mocked(device.trySwitchMap)).toHaveBeenCalledWith([3]);
@@ -374,14 +374,14 @@ describe('RoborockServiceAreaServer', () => {
 			const server = createServer(
 				{
 					selectedAreas: [1, 2],
-					progress: [{ areaId: 1, status: ServiceArea.OperationalStatus.Operating }],
+					progress: [new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating })],
 				},
 				device,
 			);
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			await server.selectAreas({ newAreas: [] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [] }));
 
 			// Assert
 			expect(server['state'].progress).toEqual([]);
@@ -400,7 +400,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			await server.selectAreas({ newAreas: [] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [] }));
 
 			// Assert
 			expect(vi.mocked(device.log.info)).toHaveBeenCalledWith(
@@ -415,14 +415,14 @@ describe('RoborockServiceAreaServer', () => {
 			const server = createServer(
 				{
 					selectedAreas: [1, 2],
-					progress: [{ areaId: 1, status: ServiceArea.OperationalStatus.Completed }],
+					progress: [new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed })],
 				},
 				device,
 			);
 			const superSelectAreasSpy = spyOnParentSelectAreas(server);
 
 			// Act
-			await server.selectAreas({ newAreas: [1, 2] });
+			await server.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }));
 
 			// Assert
 			expect(server['state'].progress).toEqual([]);
@@ -440,7 +440,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
-			const response = await server.skipArea({ skippedArea: 1 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 1 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.InvalidInMode);
 			expect(superSkipAreaSpy).toHaveBeenCalledTimes(0);
@@ -453,7 +453,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
-			const response = await server.skipArea({ skippedArea: 1 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 1 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.InvalidInMode);
 			expect(superSkipAreaSpy).toHaveBeenCalledTimes(0);
@@ -465,7 +465,7 @@ describe('RoborockServiceAreaServer', () => {
 				{
 					selectedAreas: [1, 2],
 					currentArea: 1,
-					progress: [{ areaId: 1, status: ServiceArea.OperationalStatus.Operating }],
+					progress: [new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating })],
 				},
 				device,
 			);
@@ -473,7 +473,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
-			const response = await server.skipArea({ skippedArea: 1 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 1 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.Success);
 			expect(superSkipAreaSpy).toHaveBeenCalledWith({ skippedArea: 1 });
@@ -486,7 +486,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
-			const response = await server.skipArea({ skippedArea: 1 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 1 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.InvalidAreaList);
 			expect(superSkipAreaSpy).toHaveBeenCalledTimes(0);
@@ -498,7 +498,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
-			const response = await server.skipArea({ skippedArea: 99 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 99 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.InvalidSkippedArea);
 			expect(response.statusText).toBe('AreaID 99 is not in the selected areas list');
@@ -511,9 +511,9 @@ describe('RoborockServiceAreaServer', () => {
 					selectedAreas: [1, 2, 3],
 					currentArea: 2,
 					progress: [
-						{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-						{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
-						{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+						new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+						new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+						new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 					],
 				},
 				device,
@@ -522,7 +522,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
-			const response = await server.skipArea({ skippedArea: 3 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 3 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.InvalidInMode);
 			expect(response.statusText).toBe('AreaID 3 is not the area currently being cleaned');
@@ -545,7 +545,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
-			const response = await server.skipArea({ skippedArea: 1 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 1 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.InvalidInMode);
 			expect(superSkipAreaSpy).toHaveBeenCalledTimes(0);
@@ -557,9 +557,9 @@ describe('RoborockServiceAreaServer', () => {
 					selectedAreas: [1, 2, 3],
 					currentArea: 2,
 					progress: [
-						{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-						{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
-						{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+						new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+						new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+						new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 					],
 				},
 				device,
@@ -568,7 +568,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
-			const response = await server.skipArea({ skippedArea: 2 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 2 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.Success);
 			expect(superSkipAreaSpy).toHaveBeenCalledWith({ skippedArea: 2 });
@@ -581,9 +581,9 @@ describe('RoborockServiceAreaServer', () => {
 					selectedAreas: [1, 2, 3],
 					currentArea: null,
 					progress: [
-						{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-						{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
-						{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+						new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+						new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+						new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 					],
 				},
 				device,
@@ -592,7 +592,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
-			const response = await server.skipArea({ skippedArea: 2 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 2 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.Success);
 			expect(superSkipAreaSpy).toHaveBeenCalledWith({ skippedArea: 2 });
@@ -605,9 +605,9 @@ describe('RoborockServiceAreaServer', () => {
 					selectedAreas: [1, 2, 3],
 					currentArea: 2,
 					progress: [
-						{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-						{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
-						{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+						new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+						new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+						new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 					],
 				},
 				device,
@@ -620,7 +620,7 @@ describe('RoborockServiceAreaServer', () => {
 			};
 			superSkipAreaSpy.mockResolvedValue(nativeErrorResponse);
 
-			const response = await server.skipArea({ skippedArea: 2 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 2 }));
 
 			expect(response).toEqual(nativeErrorResponse);
 			expect(device.finalizeSkipArea).not.toHaveBeenCalled();
@@ -632,9 +632,9 @@ describe('RoborockServiceAreaServer', () => {
 					selectedAreas: [1, 2, 3],
 					currentArea: 2,
 					progress: [
-						{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-						{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
-						{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+						new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+						new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+						new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 					],
 				},
 				device,
@@ -643,7 +643,7 @@ describe('RoborockServiceAreaServer', () => {
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockRejectedValue(new Error('Handler failed'));
 
-			const response = await server.skipArea({ skippedArea: 2 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 2 }));
 
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.InvalidInMode);
 			expect(response.statusText).toBe('');
@@ -657,24 +657,24 @@ describe('RoborockServiceAreaServer', () => {
 					selectedAreas: [1, 2, 3],
 					currentArea: 2,
 					progress: [
-						{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-						{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
-						{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+						new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+						new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+						new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 					],
 				},
 				device,
 			);
 			const updatedProgress: ServiceArea.Progress[] = [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Skipped },
-				{ areaId: 3, status: ServiceArea.OperationalStatus.Operating },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Skipped }),
+				new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Operating }),
 			];
 			vi.mocked(device.finalizeSkipArea).mockResolvedValueOnce({ updatedProgress, nextAreaId: 3 });
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
 			// Act
-			const response = await server.skipArea({ skippedArea: 2 });
+			const response = await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 2 }));
 
 			// Assert
 			expect(response.status).toBe(ServiceArea.SkipAreaStatus.Success);
@@ -686,6 +686,37 @@ describe('RoborockServiceAreaServer', () => {
 			expect(progressOrCurrentAreaWrites).toHaveLength(0);
 		});
 
+		it('should keep previous progress status when finalizeSkipArea result is mutated after skipArea', async () => {
+			// Arrange
+			const server = createServer(
+				{
+					selectedAreas: [1, 2, 3],
+					currentArea: 2,
+					progress: [
+						new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+						new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+					],
+				},
+				device,
+			);
+			const returnedEntry = new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed });
+			vi.mocked(device.finalizeSkipArea).mockResolvedValueOnce({
+				updatedProgress: [returnedEntry],
+				nextAreaId: 3,
+			});
+			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
+			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
+
+			// Act
+			await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 2 }));
+			returnedEntry.status = ServiceArea.OperationalStatus.Pending;
+
+			// Assert
+			expect(server['state'].progress.find((entry) => entry.areaId === 1)?.status).toBe(
+				ServiceArea.OperationalStatus.Completed,
+			);
+		});
+
 		it('should set state.currentArea to null when finalizeSkipArea reports no next area', async () => {
 			// Arrange
 			const server = createServer(
@@ -693,22 +724,22 @@ describe('RoborockServiceAreaServer', () => {
 					selectedAreas: [1, 2],
 					currentArea: 2,
 					progress: [
-						{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-						{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
+						new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+						new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
 					],
 				},
 				device,
 			);
 			const updatedProgress: ServiceArea.Progress[] = [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Skipped },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Skipped }),
 			];
 			vi.mocked(device.finalizeSkipArea).mockResolvedValueOnce({ updatedProgress, nextAreaId: null });
 			const superSkipAreaSpy = vi.spyOn(Object.getPrototypeOf(Object.getPrototypeOf(server)), 'skipArea');
 			superSkipAreaSpy.mockResolvedValue({ status: ServiceArea.SkipAreaStatus.Success, statusText: '' });
 
 			// Act
-			await server.skipArea({ skippedArea: 2 });
+			await server.skipArea(new ServiceArea.SkipAreaRequest({ skippedArea: 2 }));
 
 			// Assert
 			expect(server['state'].progress).toEqual(updatedProgress);

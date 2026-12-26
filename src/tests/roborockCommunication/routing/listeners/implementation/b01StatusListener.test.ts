@@ -490,7 +490,7 @@ describe('B01StatusListener', () => {
 		});
 
 		it('handles prop.post method', async () => {
-			const msg = makeQ7Message(duid, { status: 5 }, 'prop.post' as Q7RequestMethod);
+			const msg = makeQ7Message(duid, { status: 5 }, asType<Q7RequestMethod>('prop.post'));
 			await listener.onMessage(msg);
 			expect(handler.onStatusChanged).toHaveBeenCalled();
 		});

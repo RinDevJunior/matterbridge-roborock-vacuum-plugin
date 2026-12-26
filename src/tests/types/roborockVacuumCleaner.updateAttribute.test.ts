@@ -32,7 +32,9 @@ describe('RoborockVacuumCleaner updateAttribute padding', () => {
 	});
 
 	it('pads progress rows with totalOperationalTime and estimatedTime without mutating the input', () => {
-		const rows: ServiceArea.Progress[] = [{ areaId: 1, status: ServiceArea.OperationalStatus.Pending }];
+		const rows: ServiceArea.Progress[] = [
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+		];
 
 		const padded = padOptionalStructKeys(ServiceArea.id, 'progress', rows) as Record<string, unknown>[];
 

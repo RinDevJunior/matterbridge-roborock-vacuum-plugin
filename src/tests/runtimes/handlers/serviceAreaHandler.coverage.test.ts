@@ -116,8 +116,8 @@ describe('serviceAreaHandler coverage gaps', () => {
 			// Arrange
 			const selectedAreas = [1, 2, 3];
 			const progress: ServiceArea.Progress[] = [
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Completed },
-				{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Completed }),
+				new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 			];
 			// Act
 			const result = getNextPendingArea(selectedAreas, progress, 1);
@@ -129,8 +129,8 @@ describe('serviceAreaHandler coverage gaps', () => {
 			// Arrange
 			const selectedAreas = [1, 2, 3];
 			const progress: ServiceArea.Progress[] = [
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Completed },
-				{ areaId: 3, status: ServiceArea.OperationalStatus.Skipped },
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Completed }),
+				new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Skipped }),
 			];
 			// Act
 			const result = getNextPendingArea(selectedAreas, progress, 1);
@@ -155,7 +155,9 @@ describe('serviceAreaHandler coverage gaps', () => {
 
 		it('should leave entries unchanged when skipped area is not in progress and next is null', () => {
 			// Arrange
-			const progress: ServiceArea.Progress[] = [{ areaId: 1, status: ServiceArea.OperationalStatus.Pending }];
+			const progress: ServiceArea.Progress[] = [
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+			];
 			// Act
 			const result = markAreaSkipped(progress, [1], 99, null);
 			// Assert
@@ -164,7 +166,9 @@ describe('serviceAreaHandler coverage gaps', () => {
 
 		it('should mark skipped area and ignore unknown next area id', () => {
 			// Arrange
-			const progress: ServiceArea.Progress[] = [{ areaId: 1, status: ServiceArea.OperationalStatus.Pending }];
+			const progress: ServiceArea.Progress[] = [
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+			];
 			// Act
 			const result = markAreaSkipped(progress, [1], 1, 99);
 			// Assert

@@ -15,7 +15,7 @@ import type { ServiceAreaUpdateMessage } from '../../types/MessagePayloads.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
 import { resetOperationSessionTimers } from './operationCompletionTracker.js';
 
-const CLEANING_STATES = new Set([
+const CLEANING_STATES = new Set<OperationStatusCode | number>([
 	OperationStatusCode.RoomClean,
 	OperationStatusCode.ZoneClean,
 	OperationStatusCode.SpotCleaning,
@@ -55,12 +55,12 @@ function isRunEndOperationalState(operationalState: RvcOperationalState.Operatio
 	);
 }
 
-function isCleaningStateForServiceArea(robot: RoborockVacuumCleaner, state: OperationStatusCode): boolean {
+function isCleaningStateForServiceArea(robot: RoborockVacuumCleaner, state: OperationStatusCode | number): boolean {
 	if (CLEANING_STATES.has(state)) return true;
 	return isB01Q10Robot(robot) && isB01Q10CleaningState(state);
 }
 
-function isIdleStateForServiceArea(robot: RoborockVacuumCleaner, state: OperationStatusCode): boolean {
+function isIdleStateForServiceArea(robot: RoborockVacuumCleaner, state: OperationStatusCode | number): boolean {
 	if (state === OperationStatusCode.Idle) return true;
 	return isB01Q10Robot(robot) && isB01Q10IdleState(state);
 }
@@ -75,10 +75,10 @@ export function buildProgressUpdate(
 
 	for (const areaId of selectedAreas) {
 		if (!progressMap.has(areaId)) {
-			const newEntry: ServiceArea.Progress = {
+			const newEntry = new ServiceArea.Progress({
 				areaId,
 				status: ServiceArea.OperationalStatus.Pending,
-			};
+			});
 			if (areaId === activeAreaId && estimatedTimeForActiveArea !== undefined) {
 				newEntry.estimatedTime = estimatedTimeForActiveArea ?? null;
 			}
@@ -108,12 +108,12 @@ export function buildProgressUpdate(
 export function finalizeProgressOnRunEnd(existing: ServiceArea.Progress[]): ServiceArea.Progress[] {
 	return existing.map((entry) => {
 		if (entry.status === ServiceArea.OperationalStatus.Operating) {
-			return { ...entry, status: ServiceArea.OperationalStatus.Completed };
+			return new ServiceArea.Progress({ ...entry, status: ServiceArea.OperationalStatus.Completed });
 		}
 		if (entry.status === ServiceArea.OperationalStatus.Pending) {
-			return { ...entry, status: ServiceArea.OperationalStatus.Skipped };
+			return new ServiceArea.Progress({ ...entry, status: ServiceArea.OperationalStatus.Skipped });
 		}
-		return { ...entry };
+		return new ServiceArea.Progress(entry);
 	});
 }
 
@@ -161,10 +161,13 @@ export function markAreaSkipped(
 
 	for (const areaId of selectedAreas) {
 		if (!progressMap.has(areaId)) {
-			progressMap.set(areaId, {
+			progressMap.set(
 				areaId,
-				status: ServiceArea.OperationalStatus.Pending,
-			});
+				new ServiceArea.Progress({
+					areaId,
+					status: ServiceArea.OperationalStatus.Pending,
+				}),
+			);
 		}
 	}
 
@@ -209,7 +212,7 @@ async function updateCurrentAreaAndEstimate(
 function shouldPublishEstimatedEndTime(
 	platform: RoborockMatterbridgePlatform,
 	robot: RoborockVacuumCleaner,
-	state: OperationStatusCode,
+	state: OperationStatusCode | number,
 ): boolean {
 	return platform.configManager.isEstimatedEndTimeEnabled && isCleaningStateForServiceArea(robot, state);
 }

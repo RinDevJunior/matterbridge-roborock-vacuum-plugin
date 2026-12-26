@@ -6,9 +6,7 @@ import { SceneParam } from '../roborockCommunication/models/scene.js';
 
 export function buildDevices(homeData: Home, homeId: number, userData: UserData): Device[] {
 	const products = new Map<string, { model: DeviceModel; category: DeviceCategory }>();
-	homeData.products.forEach((p) =>
-		products.set(p.id, { model: p.model as DeviceModel, category: p.category as DeviceCategory }),
-	);
+	homeData.products.forEach((p) => products.set(p.id, { model: p.model, category: p.category }));
 
 	return [...homeData.devices, ...homeData.receivedDevices].map((device) => ({
 		...device,

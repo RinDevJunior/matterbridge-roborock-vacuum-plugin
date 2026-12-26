@@ -11,7 +11,7 @@ import { NotifyMessageTypes } from './notifyMessageTypes.js';
 
 export interface ServiceAreaUpdateMessage {
 	duid: string;
-	state: OperationStatusCode;
+	state: OperationStatusCode | number;
 	cleaningProcess: CleanProcess;
 	cleaningInfo: CleanInformation | undefined;
 }
@@ -47,8 +47,8 @@ export interface ErrorOccurredPayload {
 	type: NotifyMessageTypes.ErrorOccurred;
 	data: {
 		duid: string;
-		vacuumErrorCode: VacuumErrorCode;
-		dockErrorCode: DockErrorCode;
+		vacuumErrorCode: VacuumErrorCode | number;
+		dockErrorCode: DockErrorCode | number;
 		dockStationStatus: number | undefined;
 	};
 }
@@ -61,13 +61,15 @@ export interface DeviceStatusPayload {
 	type: NotifyMessageTypes.DeviceStatus;
 	data: {
 		duid: string;
-		status: OperationStatusCode;
+		status: OperationStatusCode | number;
 		inCleaning: boolean | undefined;
 		inReturning: boolean | undefined;
 		inFreshState: boolean | undefined;
 		isLocating: boolean | undefined;
 		isExploring: boolean | undefined;
 		inWarmup: boolean | undefined;
+		washStatus?: number;
+		replenishMode?: number;
 	};
 }
 
@@ -79,7 +81,7 @@ export interface DeviceStatusSimplePayload {
 	type: NotifyMessageTypes.DeviceStatusSimple;
 	data: {
 		duid: string;
-		status: OperationStatusCode;
+		status: OperationStatusCode | number;
 	};
 }
 

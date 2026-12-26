@@ -21,8 +21,8 @@ const seed: RestoredRunSeed = {
 	selectedAreas: [1, 2],
 	currentArea: 2,
 	progress: [
-		{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-		{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
+		new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+		new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
 	],
 };
 

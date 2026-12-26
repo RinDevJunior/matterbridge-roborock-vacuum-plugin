@@ -1,9 +1,9 @@
 import { DockType } from '../enums/index.js';
 
 export class DockInfo {
-	private readonly dockType: DockType;
+	private readonly dockType: DockType | number;
 
-	constructor(dockType: DockType) {
+	constructor(dockType: DockType | number) {
 		this.dockType = dockType;
 	}
 }

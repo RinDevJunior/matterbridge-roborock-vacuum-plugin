@@ -308,7 +308,7 @@ describe('DeviceConfigurator cleaning-run restore', () => {
 		expect(robot.updateAttribute).toHaveBeenCalledWith(
 			ServiceArea.id,
 			'supportedMaps',
-			[mapOne, { mapId: 999, name: 'Routine' }],
+			[mapOne, new ServiceArea.Map({ mapId: 999, name: 'Routine' })],
 			log,
 		);
 		expect(robot.updateAttribute).toHaveBeenCalledWith(

@@ -3,7 +3,7 @@ import { MatterbridgeRvcCleanModeServer, RoboticVacuumCleaner } from 'matterbrid
 import { AnsiLogger, debugStringify } from 'matterbridge/logger';
 import { Behavior, CommonAreaNamespaceTag } from 'matterbridge/matter';
 import { BasicInformationServer, BridgedDeviceBasicInformationServer } from 'matterbridge/matter/behaviors';
-import { ModeBase, RvcCleanMode, RvcOperationalState, ServiceArea } from 'matterbridge/matter/clusters';
+import { RvcCleanMode, RvcOperationalState, ServiceArea } from 'matterbridge/matter/clusters';
 import type { ClusterId, ClusterType } from 'matterbridge/matter/types';
 
 import { CommandNames } from '../behaviors/BehaviorDeviceGeneric.js';
@@ -30,6 +30,10 @@ import { describeCommandSender } from '../share/matterCommandSender.js';
 
 interface IdentifyCommandRequest {
 	identifyTime?: number;
+}
+
+interface ChangeToModeCommandRequest {
+	newMode: number;
 }
 
 type ClusterAttributesOf<T extends ClusterType> = T['Typing'] extends { Attributes: infer Attributes }
@@ -60,6 +64,30 @@ export function padOptionalStructKeys(cluster: unknown, attribute: unknown, valu
 		}));
 	}
 	return value;
+}
+
+function createFallbackArea(
+	areaId: number,
+	locationName: string,
+	floorNumber: number,
+	areaType: number,
+): ServiceArea.Area {
+	return new ServiceArea.Area({
+		areaId,
+		mapId: null,
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName, floorNumber, areaType },
+			landmarkInfo: null,
+		}),
+	});
+}
+
+function createFallbackCleanMode(label: string, mode: number, tag: RvcCleanMode.ModeTag): RvcCleanMode.ModeOption {
+	return new RvcCleanMode.ModeOption({
+		label,
+		mode,
+		modeTags: [new RvcCleanMode.ModeTagStruct({ value: tag })],
+	});
 }
 
 export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
@@ -131,7 +159,6 @@ export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
 		);
 	}
 
-	/* eslint-disable @typescript-eslint/unified-signatures -- overloads mirror the base class */
 	/** Pads missing optional struct keys so identical repeated writes are not logged as changes. */
 	override updateAttribute<T extends Behavior.Type, A extends keyof Behavior.StateOf<T>>(
 		cluster: T,
@@ -153,7 +180,6 @@ export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
 		value: AttributeValue,
 		log?: AnsiLogger,
 	): Promise<boolean>;
-	/* eslint-enable @typescript-eslint/unified-signatures */
 	override updateAttribute(cluster: never, attribute: never, value: never, log?: AnsiLogger): Promise<boolean> {
 		return super.updateAttribute(cluster, attribute, padOptionalStructKeys(cluster, attribute, value) as never, log);
 	}
@@ -199,38 +225,10 @@ export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
 			RoborockServiceAreaServer.with(ServiceArea.Feature.Maps, ServiceArea.Feature.ProgressReporting),
 			{
 				supportedAreas: supportedAreas ?? [
-					{
-						areaId: 1,
-						mapId: null,
-						areaInfo: {
-							locationInfo: { locationName: 'Living', floorNumber: 0, areaType: CommonAreaNamespaceTag.LivingRoom.tag },
-							landmarkInfo: null,
-						},
-					},
-					{
-						areaId: 2,
-						mapId: null,
-						areaInfo: {
-							locationInfo: { locationName: 'Kitchen', floorNumber: 0, areaType: CommonAreaNamespaceTag.Kitchen.tag },
-							landmarkInfo: null,
-						},
-					},
-					{
-						areaId: 3,
-						mapId: null,
-						areaInfo: {
-							locationInfo: { locationName: 'Bedroom', floorNumber: 1, areaType: CommonAreaNamespaceTag.Bedroom.tag },
-							landmarkInfo: null,
-						},
-					},
-					{
-						areaId: 4,
-						mapId: null,
-						areaInfo: {
-							locationInfo: { locationName: 'Bathroom', floorNumber: 1, areaType: CommonAreaNamespaceTag.Bathroom.tag },
-							landmarkInfo: null,
-						},
-					},
+					createFallbackArea(1, 'Living', 0, CommonAreaNamespaceTag.LivingRoom.tag),
+					createFallbackArea(2, 'Kitchen', 0, CommonAreaNamespaceTag.Kitchen.tag),
+					createFallbackArea(3, 'Bedroom', 1, CommonAreaNamespaceTag.Bedroom.tag),
+					createFallbackArea(4, 'Bathroom', 1, CommonAreaNamespaceTag.Bathroom.tag),
 				],
 				selectedAreas: selectedAreas ?? [],
 				currentArea: currentArea !== undefined ? currentArea : 1,
@@ -252,9 +250,9 @@ export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
 	): this {
 		this.behaviors.require(MatterbridgeRvcCleanModeServer.with(RvcCleanMode.Feature.DirectModeChange), {
 			supportedModes: supportedModes ?? [
-				{ label: 'Vacuum', mode: 1, modeTags: [{ value: RvcCleanMode.ModeTag.Vacuum }] },
-				{ label: 'Mop', mode: 2, modeTags: [{ value: RvcCleanMode.ModeTag.Mop }] },
-				{ label: 'Clean', mode: 3, modeTags: [{ value: RvcCleanMode.ModeTag.DeepClean }] },
+				createFallbackCleanMode('Vacuum', 1, RvcCleanMode.ModeTag.Vacuum),
+				createFallbackCleanMode('Mop', 2, RvcCleanMode.ModeTag.Mop),
+				createFallbackCleanMode('Clean', 3, RvcCleanMode.ModeTag.DeepClean),
 			],
 			currentMode: currentMode ?? 1,
 		});
@@ -296,7 +294,7 @@ export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
 		});
 
 		this.addCommandHandlerWithErrorHandling(CommandNames.CHANGE_TO_MODE, async ({ request }) => {
-			const { newMode } = request as ModeBase.ChangeToModeRequest;
+			const { newMode } = request as ChangeToModeCommandRequest;
 			this.log.info(`Changing to mode: ${newMode}`);
 			// Do NOT await: awaiting would make resetProgressForNewRun's updateAttribute wait on this command's own transaction and deadlock.
 			behaviorHandler.executeCommand(CommandNames.CHANGE_TO_MODE, newMode).catch((error: unknown) => {
@@ -371,7 +369,7 @@ export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
 		}
 
 		if (routineAsRooms.length > 0) {
-			const mapForRoutine: ServiceArea.Map = { mapId: ROUTINE_MAP_ID, name: 'Routine' };
+			const mapForRoutine = new ServiceArea.Map({ mapId: ROUTINE_MAP_ID, name: 'Routine' });
 			supportedMaps.push(mapForRoutine);
 			routineAsRooms.forEach((rt) => {
 				rt.mapId = ROUTINE_MAP_ID;

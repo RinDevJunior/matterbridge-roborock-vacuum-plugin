@@ -33,18 +33,18 @@ interface ProcessedData {
  * @returns Fallback service area configuration
  */
 function createFallbackArea(areaId: number, reason: string): ServiceArea.Area {
-	return {
+	return new ServiceArea.Area({
 		areaId,
 		mapId: 0,
-		areaInfo: {
+		areaInfo: new ServiceArea.AreaInfo({
 			locationInfo: {
 				locationName: `Unknown - ${reason}`,
 				floorNumber: 0,
 				areaType: null,
 			},
 			landmarkInfo: null,
-		},
-	};
+		}),
+	});
 }
 
 export interface SupportedAreasResult {
@@ -55,10 +55,13 @@ export interface SupportedAreasResult {
 
 export function toSupportedMaps(mapInfo: MapInfo, enableMultipleMap = true): ServiceArea.Map[] {
 	const maps = enableMultipleMap ? mapInfo.maps : mapInfo.maps.slice(0, 1);
-	return maps.map((map) => ({
-		mapId: map.id,
-		name: map.name ?? `Map ${map.id}`,
-	}));
+	return maps.map(
+		(map) =>
+			new ServiceArea.Map({
+				mapId: map.id,
+				name: map.name ?? `Map ${map.id}`,
+			}),
+	);
 }
 
 /**
@@ -69,7 +72,7 @@ export function toSupportedMaps(mapInfo: MapInfo, enableMultipleMap = true): Ser
  */
 function buildPlaceholderSupportedMaps(areas: ServiceArea.Area[]): ServiceArea.Map[] {
 	const distinctMapIds = [...new Set(areas.map((a) => a.mapId).filter((id): id is number => id !== null))];
-	return distinctMapIds.map((mapId) => ({ mapId, name: `Map ${mapId}` }));
+	return distinctMapIds.map((mapId) => new ServiceArea.Map({ mapId, name: `Map ${mapId}` }));
 }
 
 /**
@@ -101,7 +104,7 @@ export function getSupportedAreas(
 
 		return {
 			supportedAreas: [createFallbackArea(DEFAULT_AREA_ID_UNKNOWN, 'No Room')],
-			supportedMaps: [{ mapId: 0, name: 'Default Map' }],
+			supportedMaps: [new ServiceArea.Map({ mapId: 0, name: 'Default Map' })],
 			roomIndexMap: new RoomIndexMap(
 				new Map([[DEFAULT_AREA_ID_UNKNOWN, { roomId: DEFAULT_AREA_ID_UNKNOWN, mapId: 0, roomName: 'No Room' }]]), // areaInfo
 				new Map([[`${DEFAULT_AREA_ID_UNKNOWN}-0`, { areaId: DEFAULT_AREA_ID_UNKNOWN, mapId: 0, roomName: 'No Room' }]]), // roomInfos
@@ -151,18 +154,18 @@ function processValidData(homeInFo: HomeEntity): ProcessedData {
 		areaInfos.set(index, { roomId: room.id, mapId: mapId, roomName: locationName });
 		roomInfos.set(`${room.id}-${room.iot_map_id}`, { areaId: index, mapId: room.iot_map_id, roomName: locationName });
 
-		return {
+		return new ServiceArea.Area({
 			areaId: index,
 			mapId: mapId,
-			areaInfo: {
+			areaInfo: new ServiceArea.AreaInfo({
 				locationInfo: {
 					locationName: locationName,
 					floorNumber: mapId,
 					areaType: populateAreaNamespaceTag(room),
 				},
 				landmarkInfo: null,
-			},
-		} satisfies ServiceArea.Area;
+			}),
+		});
 	});
 
 	return {

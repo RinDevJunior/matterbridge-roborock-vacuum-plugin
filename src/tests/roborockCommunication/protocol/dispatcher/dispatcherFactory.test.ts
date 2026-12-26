@@ -7,7 +7,7 @@ import {
 	isV1Device,
 	MessageDispatcherFactory,
 } from '../../../../roborockCommunication/protocol/dispatcher/dispatcherFactory.js';
-import { createMockLogger, makeMockClientRouter } from '../../../helpers/testUtils.js';
+import { asType, createMockLogger, makeMockClientRouter } from '../../../helpers/testUtils.js';
 
 describe('MessageDispatcherFactory', () => {
 	const logger = createMockLogger();
@@ -42,7 +42,10 @@ describe('MessageDispatcherFactory', () => {
 		describe('B01 protocol with Q7 model (sc prefix)', () => {
 			it('should return Q7MessageDispatcher for B01 protocol with sc model', () => {
 				const factory = createFactory();
-				const dispatcher = factory.getMessageDispatcher(ProtocolVersion.B01, 'roborock.vacuum.sc01' as DeviceModel);
+				const dispatcher = factory.getMessageDispatcher(
+					ProtocolVersion.B01,
+					asType<DeviceModel>('roborock.vacuum.sc01'),
+				);
 				expect(dispatcher.dispatcherName).toBe('Q7MessageDispatcher');
 			});
 		});
@@ -69,9 +72,9 @@ describe('MessageDispatcherFactory', () => {
 
 			it('should throw for B01 protocol with unsupported model prefix', () => {
 				const factory = createFactory();
-				expect(() => factory.getMessageDispatcher(ProtocolVersion.B01, 'roborock.vacuum.zz01' as DeviceModel)).toThrow(
-					/Unsupported robot model.*for B01 protocol/,
-				);
+				expect(() =>
+					factory.getMessageDispatcher(ProtocolVersion.B01, asType<DeviceModel>('roborock.vacuum.zz01')),
+				).toThrow(/Unsupported robot model.*for B01 protocol/);
 			});
 
 			it('should throw for B01 protocol when model is undefined', () => {
@@ -125,12 +128,12 @@ describe('MessageDispatcherFactory', () => {
 		});
 
 		it('should return false for B01 protocol with Q7 (sc prefix)', () => {
-			const result = isV1Device(ProtocolVersion.B01, 'roborock.vacuum.sc01' as DeviceModel);
+			const result = isV1Device(ProtocolVersion.B01, asType<DeviceModel>('roborock.vacuum.sc01'));
 			expect(result).toBe(false);
 		});
 
 		it('should return false for B01 protocol with unrecognized model (no throw)', () => {
-			const result = isV1Device(ProtocolVersion.B01, 'roborock.vacuum.zz01' as DeviceModel);
+			const result = isV1Device(ProtocolVersion.B01, asType<DeviceModel>('roborock.vacuum.zz01'));
 			expect(result).toBe(false);
 		});
 
@@ -200,7 +203,7 @@ describe('MessageDispatcherFactory', () => {
 
 		it('should return false when the B01 model code is unknown (no throw)', () => {
 			// Arrange
-			const model = 'roborock.vacuum.zz01' as DeviceModel;
+			const model = asType<DeviceModel>('roborock.vacuum.zz01');
 
 			// Act
 			const result = isQ10Device(ProtocolVersion.B01, model);

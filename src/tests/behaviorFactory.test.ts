@@ -11,7 +11,7 @@ import { asPartial, createMockLogger } from './helpers/testUtils.js';
 describe('configureBehavior', () => {
 	const duid = 'test-duid';
 	const cleanModeSettings: CleanModeSettings = {} as CleanModeSettings;
-	const roborockService = {} as RoborockService;
+	const roborockService = asPartial<RoborockService>({}) as RoborockService;
 	const logger = createMockLogger();
 	const onActionTriggered = vi.fn();
 

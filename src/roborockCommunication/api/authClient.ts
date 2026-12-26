@@ -27,7 +27,7 @@ export class RoborockAuthenticateApi {
 
 	constructor(
 		private readonly logger: AnsiLogger,
-		private readonly axiosFactory: AxiosStatic = axios,
+		private readonly axiosFactory: Pick<AxiosStatic, 'create'> = axios,
 		sessionId?: string,
 		private readonly baseUrl = 'https://usiot.roborock.com',
 	) {

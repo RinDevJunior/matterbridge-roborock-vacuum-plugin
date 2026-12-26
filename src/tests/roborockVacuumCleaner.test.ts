@@ -4,7 +4,8 @@ import { AnsiLogger } from 'matterbridge/logger';
 import { BasicInformationServer, BridgedDeviceBasicInformationServer } from 'matterbridge/matter/behaviors';
 import {
 	HepaFilterMonitoring,
-	ModeBase,
+	Identify,
+	ModeSelect,
 	RvcCleanMode,
 	RvcOperationalState,
 	ServiceArea,
@@ -271,8 +272,16 @@ describe('RoborockVacuumCleaner', () => {
 	describe('resolveAllRoomsForActiveMap', () => {
 		it('should return rooms for active map when single map exists', () => {
 			const mockSupportedAreas: ServiceArea.Area[] = [
-				{ areaId: 1, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 2, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
+				new ServiceArea.Area({
+					areaId: 1,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 2,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
 			];
 			roborockService.getSupportedAreas = vi.fn().mockReturnValue(mockSupportedAreas);
 			vi.spyOn(vacuum, 'getAttribute').mockReturnValue([]);
@@ -284,10 +293,26 @@ describe('RoborockVacuumCleaner', () => {
 
 		it('should infer active map from current selectedAreas attribute', () => {
 			const mockSupportedAreas: ServiceArea.Area[] = [
-				{ areaId: 1, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 2, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 3, mapId: 1, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 4, mapId: 1, areaInfo: { locationInfo: null, landmarkInfo: null } },
+				new ServiceArea.Area({
+					areaId: 1,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 2,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 3,
+					mapId: 1,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 4,
+					mapId: 1,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
 			];
 			roborockService.getSupportedAreas = vi.fn().mockReturnValue(mockSupportedAreas);
 			vi.spyOn(vacuum, 'getAttribute').mockReturnValue([3]);
@@ -299,10 +324,26 @@ describe('RoborockVacuumCleaner', () => {
 
 		it('should use homeInFo.activeMapId when no selectedAreas hint exists', () => {
 			const mockSupportedAreas: ServiceArea.Area[] = [
-				{ areaId: 1, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 2, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 3, mapId: 1, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 4, mapId: 1, areaInfo: { locationInfo: null, landmarkInfo: null } },
+				new ServiceArea.Area({
+					areaId: 1,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 2,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 3,
+					mapId: 1,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 4,
+					mapId: 1,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
 			];
 			roborockService.getSupportedAreas = vi.fn().mockReturnValue(mockSupportedAreas);
 			vi.spyOn(vacuum, 'getAttribute').mockReturnValue([]);
@@ -323,9 +364,21 @@ describe('RoborockVacuumCleaner', () => {
 
 		it('should fall back to first map rooms when no hints exist', () => {
 			const mockSupportedAreas: ServiceArea.Area[] = [
-				{ areaId: 1, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 2, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 3, mapId: 1, areaInfo: { locationInfo: null, landmarkInfo: null } },
+				new ServiceArea.Area({
+					areaId: 1,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 2,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 3,
+					mapId: 1,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
 			];
 			roborockService.getSupportedAreas = vi.fn().mockReturnValue(mockSupportedAreas);
 			vi.spyOn(vacuum, 'getAttribute').mockReturnValue([]);
@@ -347,16 +400,16 @@ describe('RoborockVacuumCleaner', () => {
 	});
 
 	it('should call behaviorHandler for identify command', async () => {
-		const behaviorHandler = {
+		const behaviorHandler = asPartial<BehaviorFactoryResult>({
 			executeCommand: vi.fn().mockResolvedValue(undefined),
 			setCommandHandler: vi.fn(),
 			log: logger,
 			commands: {},
-		} satisfies BehaviorFactoryResult;
+		}) satisfies BehaviorFactoryResult;
 		vacuum.configureHandler(behaviorHandler);
 		await vacuum.executeCommandHandler(
 			'identify',
-			{ identifyTime: 5 },
+			new Identify.IdentifyRequest({ identifyTime: 5 }),
 			'identify',
 			vacuum.stateOf(MatterbridgeIdentifyServer) as any,
 			vacuum,
@@ -367,22 +420,30 @@ describe('RoborockVacuumCleaner', () => {
 	describe('SELECT_AREAS command with non-empty input (regression tests)', () => {
 		it('should execute non-empty selectAreas without regressing to empty behavior', async () => {
 			const mockSupportedAreas: ServiceArea.Area[] = [
-				{ areaId: 1, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 2, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
+				new ServiceArea.Area({
+					areaId: 1,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 2,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
 			];
 			vi.mocked(roborockService.getSupportedAreas).mockReturnValue(mockSupportedAreas);
 			vi.spyOn(vacuum, 'getAttribute').mockReturnValue([]);
 
-			const behaviorHandler = {
+			const behaviorHandler = asPartial<BehaviorFactoryResult>({
 				executeCommand: vi.fn().mockResolvedValue(undefined),
 				setCommandHandler: vi.fn(),
 				log: logger,
 				commands: {},
-			} satisfies BehaviorFactoryResult;
+			}) satisfies BehaviorFactoryResult;
 			vacuum.configureHandler(behaviorHandler);
 			await vacuum.executeCommandHandler(
 				'selectAreas',
-				{ newAreas: [1, 2] },
+				new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }),
 				'serviceArea',
 				vacuum.stateOf(MatterbridgeServiceAreaServer) as any,
 				vacuum,
@@ -393,25 +454,41 @@ describe('RoborockVacuumCleaner', () => {
 
 		it('should not populate all rooms when non-empty areas explicitly provided (regression guard)', async () => {
 			const mockSupportedAreas: ServiceArea.Area[] = [
-				{ areaId: 1, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 2, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 3, mapId: 1, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 4, mapId: 1, areaInfo: { locationInfo: null, landmarkInfo: null } },
+				new ServiceArea.Area({
+					areaId: 1,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 2,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 3,
+					mapId: 1,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 4,
+					mapId: 1,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
 			];
 			vi.mocked(roborockService.getSupportedAreas).mockReturnValue(mockSupportedAreas);
 			vi.spyOn(vacuum, 'getAttribute').mockReturnValue([]);
 
-			const behaviorHandler = {
+			const behaviorHandler = asPartial<BehaviorFactoryResult>({
 				executeCommand: vi.fn().mockResolvedValue(undefined),
 				setCommandHandler: vi.fn(),
 				log: logger,
 				commands: {},
-			} satisfies BehaviorFactoryResult;
+			}) satisfies BehaviorFactoryResult;
 			vacuum.configureHandler(behaviorHandler);
 			// Explicitly select only areas [1, 2] (not all areas, not all of any specific map)
 			await vacuum.executeCommandHandler(
 				'selectAreas',
-				{ newAreas: [1, 2] },
+				new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }),
 				'serviceArea',
 				vacuum.stateOf(MatterbridgeServiceAreaServer) as any,
 				vacuum,
@@ -424,23 +501,31 @@ describe('RoborockVacuumCleaner', () => {
 
 		it('should NOT call updateAttribute for selectedAreas when explicit rooms are provided (regression guard)', async () => {
 			const mockSupportedAreas: ServiceArea.Area[] = [
-				{ areaId: 1, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
-				{ areaId: 2, mapId: 0, areaInfo: { locationInfo: null, landmarkInfo: null } },
+				new ServiceArea.Area({
+					areaId: 1,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
+				new ServiceArea.Area({
+					areaId: 2,
+					mapId: 0,
+					areaInfo: new ServiceArea.AreaInfo({ locationInfo: null, landmarkInfo: null }),
+				}),
 			];
 			vi.mocked(roborockService.getSupportedAreas).mockReturnValue(mockSupportedAreas);
 			vi.spyOn(vacuum, 'getAttribute').mockReturnValue([]);
 			const updateAttributeSpy = vi.spyOn(vacuum, 'updateAttribute').mockImplementation(() => Promise.resolve(true));
 
-			const behaviorHandler = {
+			const behaviorHandler = asPartial<BehaviorFactoryResult>({
 				executeCommand: vi.fn().mockResolvedValue(undefined),
 				setCommandHandler: vi.fn(),
 				log: logger,
 				commands: {},
-			} satisfies BehaviorFactoryResult;
+			}) satisfies BehaviorFactoryResult;
 			vacuum.configureHandler(behaviorHandler);
 			await vacuum.executeCommandHandler(
 				'selectAreas',
-				{ newAreas: [1, 2] },
+				new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }),
 				'serviceArea',
 				vacuum.stateOf(MatterbridgeServiceAreaServer) as any,
 				vacuum,
@@ -457,16 +542,16 @@ describe('RoborockVacuumCleaner', () => {
 	});
 
 	it('should call behaviorHandler for selectAreas command', async () => {
-		const behaviorHandler = {
+		const behaviorHandler = asPartial<BehaviorFactoryResult>({
 			executeCommand: vi.fn().mockResolvedValue(undefined),
 			setCommandHandler: vi.fn(),
 			log: logger,
 			commands: {},
-		} satisfies BehaviorFactoryResult;
+		}) satisfies BehaviorFactoryResult;
 		vacuum.configureHandler(behaviorHandler);
 		await vacuum.executeCommandHandler(
 			'selectAreas',
-			{ newAreas: [1, 2] },
+			new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }),
 			'serviceArea',
 			vacuum.stateOf(MatterbridgeServiceAreaServer) as any,
 			vacuum,
@@ -475,14 +560,14 @@ describe('RoborockVacuumCleaner', () => {
 	});
 
 	it('should call behaviorHandler for changeToMode command', async () => {
-		const behaviorHandler = {
+		const behaviorHandler = asPartial<BehaviorFactoryResult>({
 			executeCommand: vi.fn().mockResolvedValue(undefined),
 			setCommandHandler: vi.fn(),
 			log: logger,
 			commands: {},
-		} satisfies BehaviorFactoryResult;
+		}) satisfies BehaviorFactoryResult;
 		vacuum.configureHandler(behaviorHandler);
-		const request = { newMode: 42 } satisfies ModeBase.ChangeToModeRequest;
+		const request = new ModeSelect.ChangeToModeRequest({ newMode: 42 }) satisfies ModeSelect.ChangeToModeRequest;
 		await vacuum.executeCommandHandler(
 			'changeToMode',
 			request,
@@ -494,12 +579,12 @@ describe('RoborockVacuumCleaner', () => {
 	});
 
 	it('should call behaviorHandler for pause command', async () => {
-		const behaviorHandler = {
+		const behaviorHandler = asPartial<BehaviorFactoryResult>({
 			executeCommand: vi.fn().mockResolvedValue(undefined),
 			setCommandHandler: vi.fn(),
 			log: logger,
 			commands: {},
-		} satisfies BehaviorFactoryResult;
+		}) satisfies BehaviorFactoryResult;
 		vacuum.configureHandler(behaviorHandler);
 		await vacuum.executeCommandHandler(
 			'pause',
@@ -512,12 +597,12 @@ describe('RoborockVacuumCleaner', () => {
 	});
 
 	it('should call behaviorHandler for resume command', async () => {
-		const behaviorHandler = {
+		const behaviorHandler = asPartial<BehaviorFactoryResult>({
 			executeCommand: vi.fn().mockResolvedValue(undefined),
 			setCommandHandler: vi.fn(),
 			log: logger,
 			commands: {},
-		} satisfies BehaviorFactoryResult;
+		}) satisfies BehaviorFactoryResult;
 		vacuum.configureHandler(behaviorHandler);
 		await vacuum.executeCommandHandler(
 			'resume',
@@ -530,12 +615,12 @@ describe('RoborockVacuumCleaner', () => {
 	});
 
 	it('should call behaviorHandler for goHome command', async () => {
-		const behaviorHandler = {
+		const behaviorHandler = asPartial<BehaviorFactoryResult>({
 			executeCommand: vi.fn().mockResolvedValue(undefined),
 			setCommandHandler: vi.fn(),
 			log: logger,
 			commands: {},
-		} satisfies BehaviorFactoryResult;
+		}) satisfies BehaviorFactoryResult;
 		vacuum.configureHandler(behaviorHandler);
 		await vacuum.executeCommandHandler(
 			'goHome',
@@ -1160,7 +1245,13 @@ describe('RoborockVacuumCleaner', () => {
 			// Act
 			const outcome = await Promise.race([
 				vacuum
-					.executeCommandHandler('changeToMode', { newMode: 42 }, 'modeSelect', asType<never>({}), vacuum)
+					.executeCommandHandler(
+						'changeToMode',
+						new ModeSelect.ChangeToModeRequest({ newMode: 42 }),
+						'modeSelect',
+						asType<never>({}),
+						vacuum,
+					)
 					.then(() => 'handler-resolved'),
 				new Promise<string>((resolve) => setTimeout(() => resolve('timed-out'), 50)),
 			]);
@@ -1173,16 +1264,16 @@ describe('RoborockVacuumCleaner', () => {
 
 	describe('skipArea handler via configureHandler', () => {
 		it('should call behaviorHandler.executeCommand for skipArea command', async () => {
-			const behaviorHandler = {
+			const behaviorHandler = asPartial<BehaviorFactoryResult>({
 				executeCommand: vi.fn().mockResolvedValue(undefined),
 				setCommandHandler: vi.fn(),
 				log: logger,
 				commands: {},
-			} satisfies BehaviorFactoryResult;
+			}) satisfies BehaviorFactoryResult;
 			vacuum.configureHandler(behaviorHandler);
 			await vacuum.executeCommandHandler(
 				'skipArea',
-				{ skippedArea: 2 },
+				new ServiceArea.SkipAreaRequest({ skippedArea: 2 }),
 				'serviceArea',
 				vacuum.stateOf(MatterbridgeServiceAreaServer) as any,
 				vacuum,
@@ -1191,17 +1282,17 @@ describe('RoborockVacuumCleaner', () => {
 		});
 
 		it('should rethrow handler error when skipArea handler rejects', async () => {
-			const behaviorHandler = {
+			const behaviorHandler = asPartial<BehaviorFactoryResult>({
 				executeCommand: vi.fn().mockRejectedValue(new Error('boom')),
 				setCommandHandler: vi.fn(),
 				log: logger,
 				commands: {},
-			} satisfies BehaviorFactoryResult;
+			}) satisfies BehaviorFactoryResult;
 			vacuum.configureHandler(behaviorHandler);
 			await expect(
 				vacuum.executeCommandHandler(
 					'skipArea',
-					{ skippedArea: 2 },
+					new ServiceArea.SkipAreaRequest({ skippedArea: 2 }),
 					'serviceArea',
 					vacuum.stateOf(MatterbridgeServiceAreaServer) as any,
 					vacuum,
@@ -1240,18 +1331,18 @@ describe('RoborockVacuumCleaner', () => {
 		});
 
 		it('should keep existing identify and SELECT_AREAS tests passing (regression)', async () => {
-			const behaviorHandler = {
+			const behaviorHandler = asPartial<BehaviorFactoryResult>({
 				executeCommand: vi.fn().mockResolvedValue(undefined),
 				setCommandHandler: vi.fn(),
 				log: logger,
 				commands: {},
-			} satisfies BehaviorFactoryResult;
+			}) satisfies BehaviorFactoryResult;
 			vacuum.configureHandler(behaviorHandler);
 
 			// Test identify still works
 			await vacuum.executeCommandHandler(
 				'identify',
-				{ identifyTime: 5 },
+				new Identify.IdentifyRequest({ identifyTime: 5 }),
 				'identify',
 				vacuum.stateOf(MatterbridgeIdentifyServer) as any,
 				vacuum,
@@ -1264,7 +1355,7 @@ describe('RoborockVacuumCleaner', () => {
 			// Test SELECT_AREAS still works
 			await vacuum.executeCommandHandler(
 				'selectAreas',
-				{ newAreas: [1, 2] },
+				new ServiceArea.SelectAreasRequest({ newAreas: [1, 2] }),
 				'serviceArea',
 				vacuum.stateOf(MatterbridgeServiceAreaServer) as any,
 				vacuum,
@@ -1281,9 +1372,9 @@ describe('RoborockVacuumCleaner', () => {
 				return undefined;
 			});
 			vi.mocked(roborockService.getProgress).mockReturnValue([
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
-				{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+				new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 			]);
 			vi.mocked(roborockService.setProgress as any).mockImplementation(() => {});
 
@@ -1303,9 +1394,9 @@ describe('RoborockVacuumCleaner', () => {
 				return undefined;
 			});
 			vi.mocked(roborockService.getProgress).mockReturnValue([
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Operating },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
-				{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
+				new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 			]);
 			vi.mocked(roborockService.setProgress as any).mockImplementation(() => {});
 
@@ -1340,9 +1431,9 @@ describe('RoborockVacuumCleaner', () => {
 				return undefined;
 			});
 			vi.mocked(roborockService.getProgress).mockReturnValue([
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Completed },
-				{ areaId: 3, status: ServiceArea.OperationalStatus.Operating },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Completed }),
+				new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Operating }),
 			]);
 			vi.mocked(roborockService.setProgress as any).mockImplementation(() => {});
 
@@ -1360,8 +1451,8 @@ describe('RoborockVacuumCleaner', () => {
 				return undefined;
 			});
 			vi.mocked(roborockService.getProgress).mockReturnValue([
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Operating },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
 			]);
 
 			await vacuum.finalizeSkipArea(1);

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HeaderMessage, Protocol, ResponseMessage } from '../../../../../roborockCommunication/models/index.js';
 import { V1StatusListener } from '../../../../../roborockCommunication/routing/listeners/implementation/v1StatusListener.js';
+import { asPartial } from '../../../../helpers/testUtils.js';
 
 describe('V1StatusListener', () => {
 	let listener: V1StatusListener;
@@ -30,7 +31,7 @@ describe('V1StatusListener', () => {
 			isSimpleOkResponse: vi.fn().mockReturnValue(false),
 			duid: '123',
 			body: undefined,
-			header: {} as HeaderMessage,
+			header: asPartial<HeaderMessage>({}) as HeaderMessage,
 		};
 		listener.registerHandler(handler);
 	});

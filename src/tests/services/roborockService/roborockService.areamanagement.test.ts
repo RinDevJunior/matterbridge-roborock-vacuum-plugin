@@ -1,4 +1,5 @@
 import type { AnsiLogger } from 'matterbridge/logger';
+import { ServiceArea } from 'matterbridge/matter/clusters';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoomIndexMap } from '../../../core/application/models/index.js';
@@ -95,7 +96,7 @@ describe('RoborockService - Area Management', () => {
 		});
 
 		it('setSupportedMaps delegates to areaService.setSupportedMaps', () => {
-			const maps = [{ mapId: 1, name: 'Map 1' }];
+			const maps = [new ServiceArea.Map({ mapId: 1, name: 'Map 1' })];
 			roborockService.setSupportedMaps(duid, maps);
 			expect(roborockService.getSupportedMaps(duid)).toEqual(maps);
 		});

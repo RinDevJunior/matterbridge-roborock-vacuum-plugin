@@ -8,6 +8,7 @@ import type { PlatformConfigManager } from '../../platform/platformConfigManager
 import { DeviceModel } from '../../roborockCommunication/models/deviceModel.js';
 import type { Device, DeviceSpecs } from '../../roborockCommunication/models/index.js';
 import type { WssSendSnackbarMessage } from '../../types/WssSendSnackbarMessage.js';
+import { asType } from '../helpers/testUtils.js';
 import {
 	asPartial,
 	createMockConfigManager,
@@ -44,7 +45,7 @@ function makeDevice(duid: string, model: DeviceModel | string, name = 'TestVac',
 		duid,
 		name,
 		serialNumber,
-		specs: asPartial<DeviceSpecs>({ model: model as DeviceModel }),
+		specs: asPartial<DeviceSpecs>({ model: asType<DeviceModel>(model) }),
 	});
 }
 

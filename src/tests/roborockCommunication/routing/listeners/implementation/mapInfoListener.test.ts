@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProtocolVersion } from '../../../../../roborockCommunication/enums/protocolVersion.js';
 import { Q7RequestCode, Q7RequestMethod } from '../../../../../roborockCommunication/enums/Q7RequestCode.js';
 import { Q10RequestCode } from '../../../../../roborockCommunication/enums/Q10RequestCode.js';
-import { Protocol, ResponseMessage } from '../../../../../roborockCommunication/models/index.js';
+import { Protocol, ResponseBody, ResponseMessage } from '../../../../../roborockCommunication/models/index.js';
 import { MapInfoListener } from '../../../../../roborockCommunication/routing/listeners/implementation/mapInfoListener.js';
 import { AreaManagementService } from '../../../../../services/areaManagementService.js';
 import { asPartial, createMockLogger } from '../../../../helpers/testUtils.js';
@@ -20,7 +20,7 @@ function makeMessage(
 	const bodyGet = bodyGetImpl ?? (() => undefined);
 	return asPartial<ResponseMessage>({
 		duid,
-		body: asPartial({ data: {}, get: vi.fn().mockImplementation(bodyGet) }),
+		body: asPartial<ResponseBody>({ data: {}, get: vi.fn().mockImplementation(bodyGet) }),
 		get: vi.fn().mockImplementation(getImpl),
 	});
 }

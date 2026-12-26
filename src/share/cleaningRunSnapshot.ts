@@ -20,6 +20,10 @@ const OPERATIONAL_STATUS_VALUES: ReadonlySet<number> = new Set(
 	Object.values(ServiceArea.OperationalStatus).filter((value): value is number => typeof value === 'number'),
 );
 
+function isOperationalStatus(value: unknown): value is ServiceArea.OperationalStatus {
+	return typeof value === 'number' && OPERATIONAL_STATUS_VALUES.has(value);
+}
+
 export interface PersistedProgressRow {
 	areaId: number;
 	status: ServiceArea.OperationalStatus;
@@ -95,8 +99,8 @@ function parseProgressRows(value: unknown): PersistedProgressRow[] | undefined {
 		if (!isRecord(row)) return undefined;
 		const { areaId, status } = row;
 		if (typeof areaId !== 'number' || !Number.isInteger(areaId)) return undefined;
-		if (typeof status !== 'number' || !OPERATIONAL_STATUS_VALUES.has(status)) return undefined;
-		rows.push({ areaId, status: status });
+		if (!isOperationalStatus(status)) return undefined;
+		rows.push({ areaId, status });
 	}
 	return rows;
 }
@@ -162,7 +166,7 @@ export function validateSnapshotForRestore(
 			activeMapId: snapshot.activeMapId,
 			selectedAreas: [...snapshot.selectedAreas],
 			currentArea: snapshot.currentArea,
-			progress: snapshot.progress.map(({ areaId, status }) => ({ areaId, status })),
+			progress: snapshot.progress.map(({ areaId, status }) => new ServiceArea.Progress({ areaId, status })),
 		},
 	};
 }

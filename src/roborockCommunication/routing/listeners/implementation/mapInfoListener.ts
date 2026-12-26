@@ -1,4 +1,5 @@
 import { AnsiLogger } from 'matterbridge/logger';
+import { ServiceArea } from 'matterbridge/matter/clusters';
 
 import { MapInfo } from '../../../../core/application/models/MapInfo.js';
 import { RoomMap } from '../../../../core/application/models/RoomMap.js';
@@ -115,7 +116,9 @@ export class MapInfoListener implements AbstractMessageListener {
 		this.pendingB01MapInfo = new MapInfo(multimap);
 		this.logger.debug(`[${this.duid}] MapInfoListener: B01 multimap push — ${this.pendingB01MapInfo.maps.length} maps`);
 
-		const supportedMaps = this.pendingB01MapInfo.maps.map((m) => ({ mapId: m.id, name: m.name ?? `Map ${m.id}` }));
+		const supportedMaps = this.pendingB01MapInfo.maps.map(
+			(m) => new ServiceArea.Map({ mapId: m.id, name: m.name ?? `Map ${m.id}` }),
+		);
 		this.areaService.setSupportedMaps(this.duid, supportedMaps);
 	}
 
@@ -151,7 +154,9 @@ export class MapInfoListener implements AbstractMessageListener {
 			});
 
 			this.logger.debug(`[${this.duid}] MapInfoListener: B01-Q7 map list push — ${mapList.length} maps`);
-			const supportedMaps = this.pendingB01MapInfo.maps.map((m) => ({ mapId: m.id, name: m.name ?? `Map ${m.id}` }));
+			const supportedMaps = this.pendingB01MapInfo.maps.map(
+				(m) => new ServiceArea.Map({ mapId: m.id, name: m.name ?? `Map ${m.id}` }),
+			);
 			this.areaService.setSupportedMaps(this.duid, supportedMaps);
 
 			const activeMap = mapList.find((m) => m.cur === true);
