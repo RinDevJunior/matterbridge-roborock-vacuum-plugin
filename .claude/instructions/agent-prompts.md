@@ -50,11 +50,6 @@ Run after implementer, before reviewer. Skip when the architect reported `test-p
 
 ---
 
-**Compiler** (user-request only):
-`Agent({description:"Compiler: lint, build, test", subagent_type:"compiler", prompt:"Run lint, build, type-check, and tests. Return the compiler report."})`
-
----
-
 **Reviewer:**
 `Agent({description:"Review: <task>", subagent_type:"reviewer", prompt:"Task folder: workspace/<task>/"})`
 
@@ -63,7 +58,7 @@ Run after test-writer, so the diff holds code and tests (medium/high; lite-path 
 ---
 
 **Documenter:**
-`Agent({description:"Docs: update history and todo", subagent_type:"documenter", prompt:"Task summary: <one paragraph — what changed, files touched, outcome>\nFollow-ups (if any): <items for to_do.md>"})`
+`Agent({description:"Docs: update history and todo", subagent_type:"documenter", prompt:"Task summary: <one paragraph — what changed, files touched, outcome>\nFollow-ups (if any): <items for to_do.md>\nMemory notes (if any): <the reviewer's Memory Notes, word for word>"})`
 
 Run after reviewer approves. EM supplies the summary — documenter does not read `plan.md`/`business-brief.md`. Skip for investigation-only. Never triggers wiki refresh (batched separately).
 

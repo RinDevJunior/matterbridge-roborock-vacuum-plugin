@@ -50,7 +50,7 @@ On `path/to/file.ts(line,col): error ...`, jump straight to `Read(file, offset: 
 
 ## Shared Memory
 
-`.claude/memory.md`: durable patterns/pitfalls. Read at session start by `technical-architect`, `investigator`, `implementer`, `reviewer`, `test-writer` (+ `wiki-manager` gather mode). Max 2 lines/bullet, 10 bullets/section.
+`.claude/memory.md`: durable patterns/pitfalls. Read at session start by `technical-architect`, `investigator`, `implementer`, `reviewer`, `test-writer` (+ `wiki-manager` gather mode); `implementer`, `reviewer` and `test-writer` read only the sections they need. Max 2 lines/bullet, 10 bullets/section.
 
 ## Code Exploration Priority
 

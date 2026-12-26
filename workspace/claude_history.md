@@ -16,6 +16,9 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 - `.claude/hooks/guard-subagent-git.test.mjs` — hook tests moved out of `src/tests/` so GitHub CI only checks the plugin; run with `npm run test:hooks`
 - `wiki/` — 10 pages corrected against the code, mainly `Code-Structure.md`
+- `.claude/agents/compiler.md` — deleted; the main session runs the `*:ci` scripts itself
+- `.claude/agents/reviewer.md`, `documenter.md` — reviewer is read-only and lists memory notes in its report; documenter saves them
+- `.claude/agents/implementer.md`, `test-writer.md`, `reviewer.md` — read only the memory sections they need
 - `src/tests/platform/schemaWatcher.test.ts` — new, 17 tests; brings function coverage back above the 99% minimum
 
 **Outcome:** Pass (precommit, coverage, hook tests). The hook was confirmed to block a real subagent. One `doctor` wiki warning left (`bridgedNode`, a false alarm).

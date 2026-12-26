@@ -66,9 +66,11 @@ List test files written, coverage areas addressed, and confirm all tests passed.
 
 ## Shared Memory
 
-At the start of every session, read `.claude/memory.md` — it contains known test patterns and pitfalls for this project.
+At the start of every session, read only these sections of `.claude/memory.md`: **Test Patterns**, **Common Pitfalls**, **Tooling & Environment**. They hold the known test patterns and pitfalls for this project.
 
-After writing tests, append new testing patterns or gotchas to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `.claude/memory-archive.md` (never delete it). Do not commit.
+Run `grep -n '^## ' .claude/memory.md` for the line numbers, then Read each section with `offset` and `limit`. Read another section only if the task touches it.
+
+After writing tests, append new testing patterns or gotchas to **Test Patterns** or **Common Pitfalls**. Each section is capped at 10 entries — if it is full, first move the oldest entry to `.claude/memory-archive.md` (never delete it). Do not commit.
 
 **Never run `git commit`, `git add`, or any git write command — committing is the user's responsibility.**
 

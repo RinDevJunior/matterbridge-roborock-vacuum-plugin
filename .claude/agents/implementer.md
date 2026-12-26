@@ -51,7 +51,7 @@ Echo only script stdout (`FORMAT PASS` / `FORMAT: N file(s)`, `LINT FIX PASS` or
 
 If `lint:fix:ci` or `type-check:ci` fails, fix the production code you touched and re-run until PASS. Do not modify test files. On a `type-check:ci` failure reporting `file(line,col): error ...`, jump straight to that location per `.claude/instructions/shared-rules.md` rather than reading the whole file.
 
-`type-check:ci` is a fast `tsc --noEmit` — it catches the same compile errors as a full build without the dependency reinstall. Full `build:local:ci` (reinstall + real build) stays with compiler for deep verification.
+`type-check:ci` is a fast `tsc --noEmit` — it catches the same compile errors as a full build without the dependency reinstall. Full `build:local:ci` (reinstall + real build) is run by the main session when the user asks for it.
 
 ### Step 5 — Report
 
@@ -59,13 +59,15 @@ After implementing, report:
 
 - Files modified/created
 - Any deviations from the plan (and why)
-- Anything the compiler or reviewer should watch for
+- Anything the reviewer should watch for
 
 ## Shared Memory
 
-At the start of every session, read `.claude/memory.md` — it contains known patterns and pitfalls that must be followed.
+At the start of every session, read only these sections of `.claude/memory.md`: **Known Patterns**, **Common Pitfalls**, **Tooling & Environment**, **Module Notes**. They hold patterns and pitfalls that must be followed.
 
-After implementation, append any pitfalls or patterns to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `.claude/memory-archive.md` (never delete it).
+Run `grep -n '^## ' .claude/memory.md` for the line numbers, then Read each section with `offset` and `limit`. Read another section only if the task touches it.
+
+After implementation, append any pitfalls or patterns to the matching section you read. Each section is capped at 10 entries — if it is full, first move the oldest entry to `.claude/memory-archive.md` (never delete it).
 
 **Never run `git commit` or `git add`. Never add `Co-Authored-By` to any message. Committing is the user's responsibility.**
 
@@ -107,4 +109,4 @@ After implementation, append any pitfalls or patterns to `.claude/memory.md`. Ea
 - **Never run `git commit`, `git add`, or any git write command — committing is the user's responsibility**
 - **Never add `Co-Authored-By` to any commit message**
 - **Do not run full test suites** (`npm run test`, `npm run test:ci`, `npx vitest` on whole project) — that is test-writer's job
-- **Do not run `npm run build` or `npm run build:local` or `npm run build:local:ci`** — full build is compiler's job when the user requests deep verification
+- **Do not run `npm run build` or `npm run build:local` or `npm run build:local:ci`** — the main session runs the full build when the user asks for it

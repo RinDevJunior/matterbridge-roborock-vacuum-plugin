@@ -93,6 +93,6 @@ The Engineer Manager must **not** spawn direct-executor for:
 - Medium/high-complexity features or bugs — those need plan + business brief approval
 - Architecture changes or cross-module work without the user opting out of the flow
 - Release cuts (use `release-manager`)
-- Build/lint/test-only runs (use `compiler`)
+- Build/lint/test-only runs (the main session runs the `*:ci` scripts itself)
 
 Those use the standard pipeline unless the user explicitly says to skip it.

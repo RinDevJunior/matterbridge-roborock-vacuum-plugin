@@ -111,15 +111,20 @@ PASS | <symbols missing from guard, wider-than-claimed callers, or untested modi
 ### CLAUDE.md Compliance
 PASS | <list violations>
 
+### Memory Notes
+<new decisions or pitfalls worth keeping, max 2 lines each, with the target section of `.claude/memory.md` — or "None">
+
 ### Verdict
 APPROVE | REQUEST CHANGES
 ```
 
 ## Shared Memory
 
-At the start of every session, read `.claude/memory.md` — use it to check for known pitfalls and past decisions that the diff may violate.
+At the start of every session, read only these sections of `.claude/memory.md`: **Known Patterns**, **Decisions Made**, **Test Patterns**, **Common Pitfalls**. Use them to check for known pitfalls and past decisions that the diff may violate.
 
-After approving, append any new decisions or pitfalls to `.claude/memory.md`. Each section is capped at 10 entries — if it is full, first move the oldest entry to `.claude/memory-archive.md` (never delete it). Do not commit.
+Run `grep -n '^## ' .claude/memory.md` for the line numbers, then Read each section with `offset` and `limit`. Read another section only if the task touches it.
+
+You are read-only: never edit `.claude/memory.md` or any other file. Put new decisions or pitfalls under **Memory Notes** in your report; `documenter` saves them.
 
 ---
 

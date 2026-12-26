@@ -1,9 +1,9 @@
 # Project Shared Memory
 
-Durable knowledge store. Read at session start **only** by: `technical-architect`, `investigator`, `implementer`, `reviewer`, `test-writer` (and `wiki-manager` as a gather-mode source). Other agents skip it.
+Durable knowledge store. Read at session start **only** by: `technical-architect`, `investigator`, `implementer`, `reviewer`, `test-writer` (and `wiki-manager` as a gather-mode source). Other agents skip it. `implementer`, `reviewer` and `test-writer` read only the sections named in their own file, so keep the section headings as they are.
 It is version-controlled — commit and push changes so teammates can pull the latest knowledge.
 
-**Pruning rules:** max 10 bullets per section, **max 2 lines per bullet**. When adding would exceed the cap, move the oldest/least-durable entry to `.claude/memory-archive.md` (never delete outright). `reviewer` enforces the caps whenever it appends. Compress wording — keep file paths and hard facts, drop rationale prose.
+**Pruning rules:** max 10 bullets per section, **max 2 lines per bullet**. When adding would exceed the cap, move the oldest/least-durable entry to `.claude/memory-archive.md` (never delete outright). Whoever adds an entry enforces the caps; `reviewer` is read-only and hands its notes to `documenter`. Compress wording — keep file paths and hard facts, drop rationale prose.
 
 ---
 

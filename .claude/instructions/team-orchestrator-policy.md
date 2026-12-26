@@ -47,8 +47,8 @@ If direct-executor says it's bigger than it looked → restart as medium/high.
 3. Spawn `technical-architect` once — it self-researches (medium: reads memory/wiki directly; high: nests wiki-manager+investigator) and writes `plan.md` + `test-plan.md` + `business-brief.md`. Review its ≤10-line summary only, never `plan.md`.
 4. **Approval gate:** print full `business-brief.md` under `## Business brief (for your approval)`, and publish the diagram as a rendered Artifact — `approval-packet.html` (tabbed Brief / Change Map / Plan / Tests) for **high**, or `change-map.md` (the before → after diagram) for **medium**. Then `AskUserQuestion` (Approve/Request Changes). Request Changes → `manager-clarification.md` → resume `ta_id` (fresh spawn only if none). Never skip for medium/high.
 5. Spawn `implementer` (haiku; `model: "sonnet"` only for high).
-6. Spawn `test-writer` → `reviewer` → `documenter` (reviewer runs after the tests exist, so it checks code and tests together; on REQUEST CHANGES, resume the responsible agent, then the reviewer) (pass documenter a one-paragraph summary of what changed — it does not read `plan.md`/`business-brief.md`).
-7. `compiler`/`finalizer` only on user request.
+6. Spawn `test-writer` → `reviewer` → `documenter` (reviewer runs after the tests exist, so it checks code and tests together; on REQUEST CHANGES, resume the responsible agent, then the reviewer) (pass documenter a one-paragraph summary of what changed, plus the reviewer's Memory Notes word for word if there are any — it does not read `plan.md`/`business-brief.md`).
+7. `finalizer` only on user request.
 
 ## Explain path (how/why/can-I)
 
@@ -70,7 +70,7 @@ If direct-executor says it's bigger than it looked → restart as medium/high.
 | Docs only             | documenter                                                               |
 | Release               | release-manager (user request only) → post-publish cleanup (see below)   |
 | Commit/finalize       | finalizer                                                                |
-| Build/lint/test check | compiler (user request only)                                             |
+| Build/lint/test check | EM runs `precommit:ci`; `build:local:ci` too if the user wants a build   |
 | Wiki refresh          | wiki-manager update — batched, user request/pre-release only             |
 | Ad-hoc opt-out        | direct-executor, no pipeline                                             |
 
@@ -84,7 +84,7 @@ After `release-manager` reports the **GitHub release was published successfully*
 
 ## Model policy
 
-Frontmatter is source of truth — never pass `model:` except `implementer` on high (`"sonnet"`). Haiku: compiler, documenter, finalizer, wiki-manager, test-writer, implementer(default). Sonnet: technical-architect, investigator, reviewer, direct-executor, release-manager. Never upgrade unless user asks or subagent reports blocked.
+Frontmatter is source of truth — never pass `model:` except `implementer` on high (`"sonnet"`). Haiku: documenter, finalizer, wiki-manager, test-writer, implementer(default). Sonnet: technical-architect, investigator, reviewer, direct-executor, release-manager. Never upgrade unless user asks or subagent reports blocked.
 
 ## Progress checklist
 
@@ -92,7 +92,7 @@ EM tracks pipeline steps via `TaskCreate`/`TaskUpdate` (skip N/A steps). Subagen
 
 ## Subagent IDs
 
-Track per cycle: `ta_id`, `implementer_id`, `reviewer_id`, `tw_id`, `documenter_id`, `compiler_id`, `finalizer_id`, `release_id`, `executor_id`. wiki-manager/investigator nest under architect, no EM label.
+Track per cycle: `ta_id`, `implementer_id`, `reviewer_id`, `tw_id`, `documenter_id`, `finalizer_id`, `release_id`, `executor_id`. wiki-manager/investigator nest under architect, no EM label.
 
 - Resume (`SendMessage`) for same-cycle follow-ups — cheaper, more context.
 - Fresh spawn: no label, new scope, or new cycle. Clear labels on new `requirement.md`.
@@ -140,7 +140,7 @@ low | medium | high (<confirmed | auto | pending>)
 
 Ask user when: ambiguous requirements · brief needs approval · architecture change · public API break · migration · data-loss risk · security implication · implementer returns `PLAN ISSUE` · a specialist fails twice running.
 
-Retry: trivial reviewer/compiler failure → auto-retry implementer once with failure notes. Architectural/repeated failure → ask user. Never silently retry more than once.
+Retry: trivial reviewer/check failure → auto-retry implementer once with failure notes. Architectural/repeated failure → ask user. Never silently retry more than once.
 
 ## Verification gates (must PASS before reporting)
 

@@ -19,7 +19,7 @@ Your request
   └── Question (how/why) ──→ technical-architect (explain mode) → answer.md
 ```
 
-On-demand only (never automatic): `compiler` (build/test verify), `finalizer` (commit prep), `release-manager` (version bump; commits it on a `release/*` branch, never pushes), `wiki-manager` update mode (wiki refresh).
+On-demand only (never automatic): `finalizer` (commit prep), `release-manager` (version bump; commits it on a `release/*` branch, never pushes), `wiki-manager` update mode (wiki refresh).
 
 ---
 
@@ -32,7 +32,7 @@ On-demand only (never automatic): `compiler` (build/test verify), `finalizer` (c
 | Big / cross-module change         | "This is high complexity: …"                     | Full pipeline + investigator    |
 | Understand behavior               | "Explain how X works" / "is there a way to…"     | Explain mode → answer, no code  |
 | Skip all process                  | "direct", "skip the flow", "run this directly"   | direct-executor                 |
-| Verify build/tests                | "run the compiler"                               | compiler                        |
+| Verify build/tests                | "run the checks" (+ "and build")                 | none (main session runs `*:ci`) |
 | Prepare a commit                  | "finalize" / "suggest a commit message"          | finalizer                       |
 | Cut a release                     | "cut a release" (+ optional notes)               | release-manager                 |
 | Refresh the wiki                  | "update the wiki"                                | wiki-manager (update mode)      |
@@ -74,7 +74,7 @@ The setup is already optimized (slim shared instructions, haiku for most agents,
 2. **Batch related small tasks into one request.** "Direct: fix A, B, and C" is one executor spawn instead of three cycles.
 3. **Say "follow-up" for work in the same area.** The EM resumes the existing agent (which still holds the relevant files in context) instead of spawning fresh and re-reading everything.
 4. **Use explain mode for questions** instead of asking the EM to "look at the code and tell me…" — that phrasing pulls source files into the main session where they get re-paid every turn.
-5. **Don't paste large logs or diffs into chat.** Say "run the compiler" or "run finalizer" — those agents are context sinks that read the noise and return a summary.
+5. **Don't paste large logs or diffs into chat.** Say "run the checks" (the `*:ci` scripts print a short result) or "run finalizer" (reads the noise and returns a summary).
 6. **Start a new session for a new topic.** A long session carries all prior context on every turn. Wrap up (commit) and start clean when switching feature areas.
 7. **Batch wiki refreshes.** The wiki no longer updates after every task — ask for "update the wiki" once every few tasks or before a release.
 8. **Don't upgrade models by hand.** Haiku agents escalate themselves by reporting they're blocked; the EM only bumps to sonnet when that happens or you ask.
