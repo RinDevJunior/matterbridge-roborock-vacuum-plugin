@@ -5,7 +5,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 ## Pending
 
 - [ ] **`main` branch protection still requires Node 25.x checks** — blocks PR #165; CI runs 22, 24 and 26
-- [ ] **Release 1.2.0-rc10** — version bumped on dev (#201); not yet published (latest release is rc09)
+- [ ] **Release 1.2.0-rc10** — version bumped on dev (#201), changelog completed after #204; publish from dev once the config migration is checked on a real install (latest release is rc09)
 - [ ] **Config migration: real-install check with an old config** — confirm `configMigration.ts` runs once on a real config from an older version and sets `configVersion`
 - [ ] **Config migration: old-to-new key mapping** — none yet; append a `moveSettings([...])` step when a real key move is needed
 - [ ] **Settings: check account and SMTP password fields on the settings page** — noticed by TA, unverified; confirm whether they show as plain text and mask them if so
