@@ -34,6 +34,8 @@ AGENTS.md                 # Router for other tools → .github/copilot-instructi
 
 Run `npm run doctor:ci` after editing anything in `.claude/`. It also warns, without failing, when wiki pages name files, code or a version that no longer exist.
 
+Run `npm run test:hooks` after changing `.claude/hooks/`. These tests are not part of `precommit:ci` or GitHub CI, which only check the plugin.
+
 ---
 
 ## Project Structure (Key Files)

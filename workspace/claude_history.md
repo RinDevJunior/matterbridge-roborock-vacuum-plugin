@@ -14,7 +14,11 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 - `.claude/memory-archive.md` — moved here from `wiki/memory-archive.md`; agent files updated
 - `.claude/agents/technical-architect.md` — output formats moved to `.claude/templates/architect/`
 
-**Outcome:** Pass (format, doctor, lint). Open: fix the wiki warnings `doctor` lists.
+- `.claude/hooks/guard-subagent-git.test.mjs` — hook tests moved out of `src/tests/` so GitHub CI only checks the plugin; run with `npm run test:hooks`
+- `wiki/` — 10 pages corrected against the code, mainly `Code-Structure.md`
+- `src/tests/platform/schemaWatcher.test.ts` — new, 17 tests; brings function coverage back above the 99% minimum
+
+**Outcome:** Pass (precommit, coverage, hook tests). The hook was confirmed to block a real subagent. One `doctor` wiki warning left (`bridgedNode`, a false alarm).
 
 ---
 
