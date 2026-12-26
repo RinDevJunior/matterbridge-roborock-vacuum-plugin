@@ -23,13 +23,9 @@ If the spawn prompt doesn't say which mode, assume **gather mode**.
 
 1. **Task context** — `requirement.md` in the task folder provided by Technical Architect
 2. **Repo wiki** — `wiki/` (when present; skip gracefully if empty or missing)
-3. **claude-mem** — when MCP is available, use:
-   - `observation_search` / `search` for past decisions and patterns
-   - `observation_context` for relevant context bundles
-   - `get_observations` for specific observation details
-4. **Shared memory** — `.claude/memory.md`
-5. **Code structure** — `wiki/Code-Structure.md`
-6. **Reference workspaces** — only paths listed in `wiki/reference-workspaces.md` (when present); read-only, no guessing paths
+3. **Shared memory** — `.claude/memory.md`
+4. **Code structure** — `wiki/Code-Structure.md`
+5. **Reference workspaces** — only paths listed in `wiki/reference-workspaces.md` (when present); read-only, no guessing paths
 
 Do not grep across `src/` unless Technical Architect explicitly asks for a single named file to confirm a wiki claim.
 
@@ -71,8 +67,7 @@ Search sources above for:
 - Business logic and domain rules relevant to the task
 - Architecture patterns and layer boundaries
 - Prior decisions, pitfalls, and naming conventions
-- Likely files or modules involved (from wiki/mem — not deep code traces)
-- Related past work from claude-mem
+- Likely files or modules involved (from wiki/memory — not deep code traces)
 
 For **low** complexity: keep the brief short — only what is directly relevant.
 
@@ -98,7 +93,7 @@ Use this structure:
 low | medium | high
 
 ### Known Context
-<business logic, architecture, and patterns from wiki/mem/memory>
+<business logic, architecture, and patterns from wiki/memory>
 
 ### Likely Touch Points
 - `src/path/to/file.ts` — why it may matter (from curated sources only)
@@ -112,7 +107,6 @@ low | medium | high
 
 ### Sources Consulted
 - wiki/<file> — <what was used>
-- claude-mem: <query or observation IDs>
 - .claude/memory.md — <section>
 - wiki/Code-Structure.md
 
@@ -132,8 +126,7 @@ Report:
 
 - Curated knowledge only — no import-chain tracing across `src/`
 - Tag every claim with its source
-- If `wiki/` does not exist yet, note it and rely on claude-mem + `.claude/memory.md` + `wiki/Code-Structure.md`
-- If claude-mem MCP is unavailable, note it in Sources Consulted and continue with file-based sources
+- If `wiki/` does not exist yet, note it and rely on `.claude/memory.md` + `wiki/Code-Structure.md`
 - Never read paths outside this repo except those in `wiki/reference-workspaces.md`
 - Keep the brief factual — no implementation recommendations
 - Do not modify source code or `wiki/` files
@@ -144,4 +137,5 @@ Report:
 - Do not create a new `wiki/` structure unprompted — if it's missing, report that and stop
 - Edit only what's stale because of this task; don't rewrite unrelated content
 - No implementation recommendations — reflect what changed, factually
+- Run `npm run doctor:ci`: it warns about wiki pages that name missing files, names or an old version. Fix the ones in pages you edit and list the rest in the report
 - **Verification gate:** run `npm run format:ci` after edits; must PASS before reporting

@@ -7,14 +7,14 @@ import type { AnsiLogger } from 'matterbridge/logger';
 
 import { DEFAULT_REFRESH_INTERVAL_SECONDS } from '../constants/index.js';
 import {
-	AdvancedFeatureSetting,
 	CleanModeSettings,
-	createDefaultAdvancedFeature,
 	createDefaultCleanModeSettings,
+	createDefaultSettingsSections,
 	EmailNotificationSettings,
 	MatterOverrideSettings,
 	RoborockPluginPlatformConfig,
 } from '../model/RoborockPluginPlatformConfig.js';
+import { normalizeSettings } from './settingsNormalizer.js';
 
 /**
  * Manages platform configuration with validation and defaults.
@@ -24,8 +24,17 @@ export class PlatformConfigManager {
 		private readonly config: RoborockPluginPlatformConfig,
 		private readonly log: AnsiLogger,
 	) {
-		this.config.pluginConfiguration.whiteList ??= [];
-		this.config.advancedFeature ??= createDefaultAdvancedFeature();
+		const defaults = createDefaultSettingsSections();
+		this.config.devices ??= defaults.devices;
+		this.config.devices.whiteList ??= [];
+		this.config.homeApp ??= defaults.homeApp;
+		this.config.cleanModes ??= defaults.cleanModes;
+		this.config.deviceNaming ??= defaults.deviceNaming;
+		this.config.email ??= defaults.email;
+		this.config.advanced ??= defaults.advanced;
+		this.config.troubleshooting ??= defaults.troubleshooting;
+		this.config.troubleshooting.sanitizeSensitiveLogs ??= true;
+		normalizeSettings(this.config, this.log);
 	}
 
 	/**
@@ -71,10 +80,6 @@ export class PlatformConfigManager {
 
 	// ─── Authentication Configuration ─────────────────────────────────────────────
 
-	public get alwaysExecuteAuthentication(): boolean {
-		return this.config.authentication.forceAuthentication;
-	}
-
 	public get username(): string {
 		return this.config.authentication.username;
 	}
@@ -100,149 +105,167 @@ export class PlatformConfigManager {
 		return this.config;
 	}
 
-	// ─── Plugin Configurations ──────────────────────────────────────────────────
-
-	public get refreshInterval(): number {
-		return this.config.pluginConfiguration.refreshInterval ?? DEFAULT_REFRESH_INTERVAL_SECONDS;
-	}
+	// ─── Devices ───────────────────────────────────────────────────────────────────
 
 	public get hasWhiteListConfig(): boolean {
-		return (this.config.pluginConfiguration.whiteList ?? []).length > 0;
+		return (this.config.devices.whiteList ?? []).length > 0;
 	}
 
 	public get whiteList(): string[] {
-		return this.config.pluginConfiguration.whiteList ?? [];
-	}
-
-	public get unregisterOnShutdown(): boolean {
-		return this.config.pluginConfiguration.unregisterOnShutdown ?? false;
+		return this.config.devices.whiteList ?? [];
 	}
 
 	public get isServerModeEnabled(): boolean {
-		return this.config.pluginConfiguration.enableServerMode;
+		return this.config.devices.enableServerMode ?? false;
+	}
+
+	// ─── Home App ──────────────────────────────────────────────────────────────────
+
+	public get showRoutinesAsRoom(): boolean {
+		return this.config.homeApp.showRoutinesAsRoom ?? false;
 	}
 
 	public get isMultipleMapEnabled(): boolean {
-		return this.config.pluginConfiguration.enableMultipleMap;
-	}
-
-	// ─── Experimental Features ──────────────────────────────────────────────────
-
-	public get isAdvancedFeatureEnabled(): boolean {
-		return this.config.advancedFeature.enableAdvancedFeature;
-	}
-
-	public get isClearStorageOnStartupEnabled(): boolean {
-		return this.isAdvancedFeatureEnabled && this.advancedFeatureSettings.clearStorageOnStartup;
-	}
-
-	public get isCustomCleanModeMappingEnabled(): boolean {
-		return this.isAdvancedFeatureEnabled && this.advancedFeatureSettings.enableCleanModeMapping;
-	}
-
-	public get advancedFeatureSettings(): AdvancedFeatureSetting {
-		return this.config.advancedFeature.settings;
-	}
-
-	public get cleanModeSettings(): CleanModeSettings {
-		if (this.isAdvancedFeatureEnabled && this.advancedFeatureSettings.enableCleanModeMapping) {
-			return this.config.advancedFeature.settings.cleanModeSettings;
-		}
-		return createDefaultCleanModeSettings();
-	}
-
-	public get showRoutinesAsRoom(): boolean {
-		return this.isAdvancedFeatureEnabled && this.advancedFeatureSettings.showRoutinesAsRoom;
-	}
-
-	public get forceRunAtDefault(): boolean {
-		return this.isAdvancedFeatureEnabled && this.advancedFeatureSettings.forceRunAtDefault;
-	}
-
-	public get includeDockStationStatus(): boolean {
-		if (this.isAdvancedFeatureEnabled) {
-			return this.advancedFeatureSettings.includeDockStationStatus;
-		}
-		return false;
-	}
-
-	public get includeVacuumErrorStatus(): boolean {
-		if (this.isAdvancedFeatureEnabled) {
-			return this.advancedFeatureSettings.includeVacuumErrorStatus;
-		}
-		return false;
+		return this.config.homeApp.enableMultipleMap ?? false;
 	}
 
 	public get useVacationModeToSendVacuumToDock(): boolean {
-		if (this.isAdvancedFeatureEnabled) {
-			return this.advancedFeatureSettings.useVacationModeToSendVacuumToDock;
-		}
-		return false;
+		return this.config.homeApp.useVacationModeToSendVacuumToDock ?? false;
 	}
 
+	public get includeVacuumErrorStatus(): boolean {
+		return this.config.homeApp.includeVacuumErrorStatus ?? false;
+	}
+
+	public get includeDockStationStatus(): boolean {
+		return this.config.homeApp.includeDockStationStatus ?? false;
+	}
+
+	public get isFilterMonitoringEnabled(): boolean {
+		return this.config.homeApp.enableFilterMonitoring ?? false;
+	}
+
+	// ─── Clean Modes ───────────────────────────────────────────────────────────────
+
+	public get forceRunAtDefault(): boolean {
+		return this.config.cleanModes.forceRunAtDefault ?? false;
+	}
+
+	public get isCustomCleanModeMappingEnabled(): boolean {
+		return this.config.cleanModes.enableCleanModeMapping ?? false;
+	}
+
+	public get cleanModeSettings(): CleanModeSettings {
+		const defaults = createDefaultCleanModeSettings();
+		if (!this.isCustomCleanModeMappingEnabled) return defaults;
+		const { vacuuming, mopping, vacmop } = this.config.cleanModes;
+		return {
+			vacuuming: { ...defaults.vacuuming, ...vacuuming },
+			mopping: { ...defaults.mopping, ...mopping },
+			vacmop: { ...defaults.vacmop, ...vacmop },
+		};
+	}
+
+	// ─── Device Naming ─────────────────────────────────────────────────────────────
+
 	public get overrideMatterConfiguration(): boolean {
-		if (this.isAdvancedFeatureEnabled) {
-			return this.advancedFeatureSettings.overrideMatterConfiguration ?? false;
-		}
-		return false;
+		return this.config.deviceNaming.overrideMatterConfiguration ?? false;
 	}
 
 	public get matterOverrideSettings(): MatterOverrideSettings {
-		const defaultSettings = createDefaultAdvancedFeature().settings.matterOverrideSettings;
-		if (this.isAdvancedFeatureEnabled && this.overrideMatterConfiguration) {
-			return (
-				this.advancedFeatureSettings.matterOverrideSettings ??
-				createDefaultAdvancedFeature().settings.matterOverrideSettings
-			);
-		}
-
-		return defaultSettings;
+		const defaults = createDefaultSettingsSections().deviceNaming;
+		const source = this.overrideMatterConfiguration ? this.config.deviceNaming : defaults;
+		return {
+			matterVendorName: source.matterVendorName ?? defaults.matterVendorName,
+			matterVendorId: source.matterVendorId ?? defaults.matterVendorId,
+			matterProductName: source.matterProductName ?? defaults.matterProductName,
+			matterProductId: source.matterProductId ?? defaults.matterProductId,
+			deviceProductNames: source.deviceProductNames ?? [],
+		};
 	}
 
 	public getProductNameForDevice(serialNumber: string): string | undefined {
-		if (!this.isAdvancedFeatureEnabled || !this.overrideMatterConfiguration) {
+		if (!this.overrideMatterConfiguration) {
 			return undefined;
 		}
-		const deviceProductNames = this.advancedFeatureSettings.matterOverrideSettings?.deviceProductNames ?? [];
+		const deviceProductNames = this.config.deviceNaming.deviceProductNames ?? [];
 		return deviceProductNames.find((d) => d.serialNumber === serialNumber)?.productName;
 	}
 
 	public ensureDeviceProductNameEntry(serialNumber: string, defaultProductName: string): boolean {
-		if (!this.isAdvancedFeatureEnabled || !this.overrideMatterConfiguration) {
+		if (!this.overrideMatterConfiguration) {
 			return false;
 		}
-		const settings = this.advancedFeatureSettings?.matterOverrideSettings;
-		if (!settings) return false;
+		const naming = this.config.deviceNaming;
+		naming.deviceProductNames ??= [];
+		if (naming.deviceProductNames.some((d) => d.serialNumber === serialNumber)) return false;
 
-		settings.deviceProductNames ??= [];
-		if (settings.deviceProductNames.some((d) => d.serialNumber === serialNumber)) return false;
-
-		settings.deviceProductNames.push({ serialNumber, productName: defaultProductName });
+		naming.deviceProductNames.push({ serialNumber, productName: defaultProductName });
 		return true;
 	}
 
-	public get isEmailNotificationEnabled(): boolean {
-		return this.isAdvancedFeatureEnabled && (this.advancedFeatureSettings.enableEmailNotification ?? false);
+	// ─── Advanced ──────────────────────────────────────────────────────────────────
+
+	public get refreshInterval(): number {
+		return this.config.advanced.refreshInterval ?? DEFAULT_REFRESH_INTERVAL_SECONDS;
 	}
 
 	public get isLiveMapUpdatesEnabled(): boolean {
-		return this.isAdvancedFeatureEnabled && (this.advancedFeatureSettings.enableLiveMapUpdates ?? false);
+		return this.config.advanced.enableLiveMapUpdates ?? false;
 	}
 
 	public get isEstimatedEndTimeEnabled(): boolean {
-		return this.isAdvancedFeatureEnabled && (this.advancedFeatureSettings.enableEstimatedEndTime ?? false);
+		return this.config.advanced.enableEstimatedEndTime ?? false;
+	}
+
+	public get isPersistCleaningStateEnabled(): boolean {
+		return this.config.advanced.enablePersistCleaningState ?? false;
+	}
+
+	public get isReachabilityEnabled(): boolean {
+		return this.config.advanced.enableReachability ?? false;
+	}
+
+	public get reachabilityDelayMs(): number {
+		return Math.max(120, this.config.advanced.reachabilityDelaySeconds ?? 600) * 1000;
+	}
+
+	// ─── Troubleshooting ───────────────────────────────────────────────────────────
+
+	public get unregisterOnShutdown(): boolean {
+		return this.config.troubleshooting.unregisterOnShutdown ?? false;
+	}
+
+	// ─── Email Notifications ───────────────────────────────────────────────────────
+
+	public get isEmailNotificationEnabled(): boolean {
+		return this.config.email.enableEmailNotification ?? false;
 	}
 
 	public get emailNotificationSettings(): EmailNotificationSettings | undefined {
 		if (!this.isEmailNotificationEnabled) return undefined;
-		return this.advancedFeatureSettings.emailNotificationSettings;
+		return this.config.email;
+	}
+
+	public get smtpPairingWarning(): string | undefined {
+		const settings = this.emailNotificationSettings;
+		if (!settings) return undefined;
+		const port = settings.smtpPort ?? 587;
+		const secure = settings.smtpSecure ?? false;
+		if (port === 587 && secure) {
+			return 'Email notification: SMTP port 587 normally needs "Use TLS" turned OFF (it upgrades to TLS by itself). With TLS on, sending will probably fail.';
+		}
+		if (port === 465 && !secure) {
+			return 'Email notification: SMTP port 465 needs "Use TLS" turned ON. With TLS off, sending will probably fail.';
+		}
+		return undefined;
 	}
 
 	// ─── Device Filtering ───────────────────────────────────────────────────────
 
 	public isDeviceAllowed(device: { duid?: string }): boolean {
 		if (this.hasWhiteListConfig) {
-			return this.config.pluginConfiguration.whiteList.some((entry) => entry === device.duid);
+			return this.config.devices.whiteList.some((entry) => entry === device.duid);
 		}
 		return true;
 	}

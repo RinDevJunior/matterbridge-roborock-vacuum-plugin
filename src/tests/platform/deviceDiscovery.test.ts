@@ -1,6 +1,6 @@
 import type { MatterbridgeDynamicPlatform } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockedFunction, vi } from 'vitest';
 
 import { DeviceDiscovery } from '../../platform/deviceDiscovery.js';
 import type { DeviceRegistry } from '../../platform/deviceRegistry.js';
@@ -8,6 +8,7 @@ import type { PlatformConfigManager } from '../../platform/platformConfigManager
 import { DeviceModel } from '../../roborockCommunication/models/deviceModel.js';
 import type { Device, DeviceSpecs } from '../../roborockCommunication/models/index.js';
 import type { WssSendSnackbarMessage } from '../../types/WssSendSnackbarMessage.js';
+import { asType } from '../helpers/testUtils.js';
 import {
 	asPartial,
 	createMockConfigManager,
@@ -44,7 +45,7 @@ function makeDevice(duid: string, model: DeviceModel | string, name = 'TestVac',
 		duid,
 		name,
 		serialNumber,
-		specs: asPartial<DeviceSpecs>({ model: model as DeviceModel }),
+		specs: asPartial<DeviceSpecs>({ model: asType<DeviceModel>(model) }),
 	});
 }
 
@@ -60,6 +61,7 @@ describe('DeviceDiscovery', () => {
 		log = createMockLogger();
 		platform = asPartial<MatterbridgeDynamicPlatform>({
 			onConfigChanged: vi.fn().mockResolvedValue(undefined),
+			setSelectDevice: vi.fn(),
 		});
 		configManager = createMockConfigManager();
 
@@ -144,5 +146,99 @@ describe('DeviceDiscovery', () => {
 
 		expect(result).toBe(false);
 		expect(log.error).toHaveBeenCalledWith('Initializing: No device found');
+	});
+
+	describe('select devices', () => {
+		let setSelectDevice: MockedFunction<MatterbridgeDynamicPlatform['setSelectDevice']>;
+
+		beforeEach(() => {
+			setSelectDevice = vi.mocked(platform.setSelectDevice);
+		});
+
+		it('should register every supported device by duid when no white list filter applies', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([
+				makeDevice('duid-1', 'roborock.vacuum.s7', 'Vac One', 'sn-1'),
+				makeDevice('duid-2', 'roborock.vacuum.q7', 'Vac Two', 'sn-2'),
+			]);
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice).toHaveBeenCalledWith('duid-1', 'Vac One', undefined, 'wifi');
+			expect(setSelectDevice).toHaveBeenCalledWith('duid-2', 'Vac Two', undefined, 'wifi');
+			expect(setSelectDevice).not.toHaveBeenCalledWith('sn-1', expect.anything(), undefined, expect.anything());
+		});
+
+		it('should still register devices hidden by the white list while only allowed devices are registered', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([
+				makeDevice('duid-1', 'roborock.vacuum.s7', 'Vac One'),
+				makeDevice('duid-2', 'roborock.vacuum.q7', 'Vac Two'),
+			]);
+			Object.defineProperty(configManager, 'isDeviceAllowed', {
+				value: (device: { duid?: string }) => device.duid === 'duid-1',
+				configurable: true,
+			});
+			// Act
+			const result = await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice).toHaveBeenCalledTimes(2);
+			expect(setSelectDevice).toHaveBeenCalledWith('duid-2', 'Vac Two', undefined, 'wifi');
+			expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('duid-2'));
+			expect(registry.registerDevice).toHaveBeenCalledTimes(1);
+			expect(result).toBe(true);
+		});
+
+		it('should not register an unsupported model for selection', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([makeDevice('duid-3', 'other.device.model', 'Other')]);
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice).not.toHaveBeenCalled();
+		});
+
+		it('should register only the supported device when the list mixes supported and unsupported models', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([
+				makeDevice('duid-1', 'roborock.vacuum.s7', 'Vac One'),
+				makeDevice('duid-3', 'other.device.model', 'Other'),
+			]);
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice).toHaveBeenCalledTimes(1);
+			expect(setSelectDevice).toHaveBeenCalledWith('duid-1', 'Vac One', undefined, 'wifi');
+		});
+
+		it('should not register any device and return false when the device list is empty', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([]);
+			// Act
+			const result = await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice).not.toHaveBeenCalled();
+			expect(result).toBe(false);
+		});
+
+		it('should call setSelectDevice before the white list filter runs', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([makeDevice('duid-1', 'roborock.vacuum.s7', 'Vac One')]);
+			const isDeviceAllowed = vi.fn().mockReturnValue(true);
+			Object.defineProperty(configManager, 'isDeviceAllowed', { value: isDeviceAllowed, configurable: true });
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice.mock.invocationCallOrder[0]).toBeLessThan(isDeviceAllowed.mock.invocationCallOrder[0]);
+		});
+
+		it('should not register any device when authentication is incomplete', async () => {
+			// Arrange
+			mockAuthenticate.mockResolvedValue({ userData: undefined, shouldContinue: false, isSuccess: false });
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice).not.toHaveBeenCalled();
+		});
 	});
 });

@@ -90,7 +90,7 @@ describe('AbstractClient', () => {
 			onMessage: vi.fn().mockResolvedValue(undefined),
 		});
 		client.registerMessageListener(listener);
-		expect((asType<TestClient>(client)['responseBroadcaster'] as V1ResponseBroadcaster)['listeners']).toContain(
+		expect(asType<V1ResponseBroadcaster>(asType<TestClient>(client)['responseBroadcaster'])['listeners']).toContain(
 			listener,
 		);
 	});

@@ -22,6 +22,7 @@ export {
 	InvalidCredentialsError,
 	TokenExpiredError,
 	VerificationCodeExpiredError,
+	VerificationCodeInvalidError,
 } from './AuthenticationError.js';
 
 // Device errors

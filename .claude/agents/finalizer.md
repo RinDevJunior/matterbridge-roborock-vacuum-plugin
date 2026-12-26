@@ -82,7 +82,9 @@ git status
 Stage session changes **excluding** ephemeral task folders:
 
 - If the user named paths → `git add <those paths>` (reject `workspace/<task>/` unless user explicitly overrides)
-- Otherwise → `git add -u` for tracked modifications plus intentional new files (e.g. `.claude/`, `scripts/`, `src/`)
+- Otherwise → pick this session's files from `git status` and `git add <path> [...]` each one by explicit path. Never `git add -u`, `git add -A`, `git add .` or a whole directory
+- Include `.claude/memory.md` and `.claude/memory-archive.md` when they changed; never `.claude/settings.local.json`
+- If you cannot tell whether a changed file belongs to this session, leave it unstaged and list it in **Notes**
 
 **Never** `git add workspace/<short-task-description>/`.
 
@@ -98,10 +100,10 @@ npm run format:ci
 
 Echo **only** the script stdout (`FORMAT PASS` or `FORMAT: N file(s)` + paths). Prettier writes files; do not hand-edit.
 
-Re-stage formatted files:
+Re-stage the same paths you staged in Step 2 (format may have rewritten them):
 
 ```bash
-git add -u
+git add <paths from Step 2>
 ```
 
 If format fails, skip Steps 4–5 and report the failure.
@@ -139,10 +141,10 @@ npm run diff:ci
 
 If default `staged` has no changes, say so and note unstaged changes.
 
-Draft message(s) using repository conventional style:
+Draft message(s) following `.claude/templates/commit-message.md` (no scope, no session trailer, no attribution line):
 
 ```
-<type>(<optional scope>): <short summary>
+<type>: <short summary>
 
 <optional body — why, not a file list>
 ```
@@ -228,6 +230,6 @@ Fix failures are handled by **Implementer** or **direct-executor**, not Finalize
 ## Rules
 
 - Task folders under `workspace/<task>/` are ephemeral — deleted in Step 1, never committed
-- Re-stage after `npm run format:ci`
+- Re-stage the same explicit paths after `npm run format:ci`
 - **No commit message** until Format and Precommit both pass
 - The user runs `git commit` with the suggested message

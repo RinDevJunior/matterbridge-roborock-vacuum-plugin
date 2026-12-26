@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProtocolVersion } from '../../../../../roborockCommunication/enums/protocolVersion.js';
 import { Q7RequestCode, Q7RequestMethod } from '../../../../../roborockCommunication/enums/Q7RequestCode.js';
 import { Q10RequestCode } from '../../../../../roborockCommunication/enums/Q10RequestCode.js';
-import { Protocol, ResponseMessage } from '../../../../../roborockCommunication/models/index.js';
+import { Protocol, ResponseBody, ResponseMessage } from '../../../../../roborockCommunication/models/index.js';
 import { MapInfoListener } from '../../../../../roborockCommunication/routing/listeners/implementation/mapInfoListener.js';
 import { AreaManagementService } from '../../../../../services/areaManagementService.js';
 import { asPartial, createMockLogger } from '../../../../helpers/testUtils.js';
@@ -20,7 +20,7 @@ function makeMessage(
 	const bodyGet = bodyGetImpl ?? (() => undefined);
 	return asPartial<ResponseMessage>({
 		duid,
-		body: asPartial({ data: {}, get: vi.fn().mockImplementation(bodyGet) }),
+		body: asPartial<ResponseBody>({ data: {}, get: vi.fn().mockImplementation(bodyGet) }),
 		get: vi.fn().mockImplementation(getImpl),
 	});
 }
@@ -390,6 +390,30 @@ describe('MapInfoListener', () => {
 
 			expect(areaService.setSupportedAreas).not.toHaveBeenCalled();
 			expect(logger.debug).toHaveBeenCalledWith(expect.stringContaining('B01 map binary has no rooms'));
+		});
+
+		it('should skip the "no rooms" debug log when the B01 binary is a trace packet', async () => {
+			const logger = createMockLogger();
+			const listenerWithDevice = new MapInfoListener(DUID, [], areaService, logger, 'roborock.vacuum.a27', 'ABC123');
+			const b01MapParser = (
+				listenerWithDevice as unknown as {
+					b01MapParser: {
+						parseRoomsFromEncryptedBinary: ReturnType<typeof vi.fn>;
+						isTracePacket: ReturnType<typeof vi.fn>;
+					};
+				}
+			).b01MapParser;
+			vi.spyOn(b01MapParser, 'parseRoomsFromEncryptedBinary').mockReturnValue({ rooms: [], mapId: undefined });
+			vi.spyOn(b01MapParser, 'isTracePacket').mockReturnValue(true);
+
+			const msg = makeB01Message(DUID, (key) => {
+				if (key === Protocol.map_response) return Buffer.from('mock');
+				return undefined;
+			});
+			await listenerWithDevice.onMessage(msg);
+
+			expect(areaService.setSupportedAreas).not.toHaveBeenCalled();
+			expect(logger.debug).not.toHaveBeenCalledWith(expect.stringContaining('B01 map binary has no rooms'));
 		});
 
 		it('should warn and skip when B01 map binary parse throws', async () => {

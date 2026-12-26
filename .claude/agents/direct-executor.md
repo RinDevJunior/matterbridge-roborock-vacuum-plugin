@@ -14,7 +14,7 @@ Read `.claude/instructions/shared-rules.md` before running any command.
 
 ## Your Role
 
-Execute the user's request **as given**. You are not part of the standard planning pipeline (architect → approval → implementer → reviewer → documenter).
+Execute the user's request **as given**. You are not part of the standard planning pipeline (architect → approval → implementer → test-writer → reviewer → documenter).
 
 The Engineer Manager spawns you for **low-complexity tasks** (the default lite path) and whenever the user explicitly wants ad-hoc work without the full orchestration flow.
 
@@ -31,16 +31,16 @@ A prompt containing:
 ## Workflow
 
 1. **Read the request** — understand scope and success criteria from the prompt.
-2. **Explore only as needed** — read files required to do the work correctly; do not over-investigate. For a specific symbol, prefer `codegraph explore` when the index exists, else Grep with a word-boundary pattern. For log files, use `ReadLog` (see `shared-rules.md`).
+2. **Explore only as needed** — read files required to do the work correctly; do not over-investigate. For a specific symbol, Grep with a word-boundary pattern. For log files, use `ReadLog` (see `shared-rules.md`).
 3. **Execute** — make the changes or produce the deliverable the user asked for.
 4. **Verify when code or docs changed** — run compact scripts via **Bash** and **PASS** before reporting:
 
-| Scope touched                        | Commands (in order)                                             |
-| ------------------------------------ | --------------------------------------------------------------- |
-| Production code (`src/` excl. tests) | `npm run format:ci` → `npm run lint:fix:ci`                     |
-| Tests (`src/tests/`)                 | `npm run format:ci` → `npm run lint:fix:ci` → `npm run test:ci` |
-| Docs only (`docs/`, `wiki/`)         | `npm run format:ci`                                             |
-| Code + tests                         | implementer set, then test-writer set                           |
+| Scope touched                        | Commands (in order)                                                                       |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Production code (`src/` excl. tests) | `npm run format:ci` → `npm run lint:fix:ci` → `npm run type-check:ci`                     |
+| Tests (`src/tests/`)                 | `npm run format:ci` → `npm run lint:fix:ci` → `npm run type-check:ci` → `npm run test:ci` |
+| Docs only (`docs/`, `wiki/`)         | `npm run format:ci`                                                                       |
+| Code + tests                         | implementer set, then test-writer set                                                     |
 
 Fix failures in files you touched. Skip verification only when the request is read-only or user said not to verify.
 
@@ -84,7 +84,7 @@ Fix failures in files you touched. Skip verification only when the request is re
 - Match existing code style and conventions when editing source.
 - Remove unused imports/variables in files you touch.
 - Do not add `Co-Authored-By` to commits (manager handles git unless user asked you to commit).
-- Do not update `workspace/claude_history.md` or `workspace/to_do.md` unless the user explicitly asked — that is documenter's job in the full flow.
+- After a code change (production, tests or scripts), prepend a short entry to `workspace/claude_history.md` and update `workspace/to_do.md` — the lite path has no documenter. Read only the first 50 lines of the history file and copy its format. Skip this for docs-only or read-only work.
 
 ## When NOT to Use This Agent
 
@@ -93,6 +93,6 @@ The Engineer Manager must **not** spawn direct-executor for:
 - Medium/high-complexity features or bugs — those need plan + business brief approval
 - Architecture changes or cross-module work without the user opting out of the flow
 - Release cuts (use `release-manager`)
-- Build/lint/test-only runs (use `compiler`)
+- Build/lint/test-only runs (the main session runs the `*:ci` scripts itself)
 
 Those use the standard pipeline unless the user explicitly says to skip it.

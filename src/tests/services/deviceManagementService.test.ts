@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { RoomEntity } from '../../core/domain/entities/Room.js';
 import { DeviceError, DeviceNotFoundError } from '../../errors/index.js';
 import { ProtocolVersion } from '../../roborockCommunication/enums/index.js';
 import { DeviceCategory } from '../../roborockCommunication/models/deviceCategory.js';
 import { Device, DeviceModel, Home, Protocol, UserData } from '../../roborockCommunication/models/index.js';
 import { DeviceManagementService } from '../../services/deviceManagementService.js';
-import { createMockAuthApi, createMockIotApi } from '../helpers/testUtils.js';
+import { asType, createMockAuthApi, createMockIotApi } from '../helpers/testUtils.js';
 import { makeLogger } from '../testUtils.js';
 
 describe('DeviceManagementService', () => {
@@ -73,12 +74,7 @@ describe('DeviceManagementService', () => {
 				products: [],
 				devices: [],
 				receivedDevices: [],
-				rooms: [
-					{
-						id: 1,
-						name: 'Living Room',
-					},
-				],
+				rooms: [new RoomEntity(1, 'Living Room')],
 			},
 		},
 	};
@@ -90,19 +86,14 @@ describe('DeviceManagementService', () => {
 			{
 				id: 'prod-456',
 				name: 'Test Product',
-				model: 's5_max' as DeviceModel,
-				category: 'vacuum',
+				model: asType<DeviceModel>('s5_max'),
+				category: asType<DeviceCategory>('vacuum'),
 				schema: [],
 			},
 		],
 		devices: [mockDevice],
 		receivedDevices: [],
-		rooms: [
-			{
-				id: 1,
-				name: 'Living Room',
-			},
-		],
+		rooms: [new RoomEntity(1, 'Living Room')],
 	};
 
 	beforeEach(() => {
@@ -179,7 +170,7 @@ describe('DeviceManagementService', () => {
 					id: 'device-123',
 					firmwareVersion: '1.0.0',
 					serialNumber: 'SN12345',
-					category: 'vacuum',
+					category: asType<DeviceCategory>('vacuum'),
 					batteryLevel: 85,
 				},
 				store: {

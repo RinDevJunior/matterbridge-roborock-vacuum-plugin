@@ -119,7 +119,7 @@ initial_prompt: |
   Primary repo: matterbridge-roborock-vacuum-plugin (TypeScript).
   TS reference codebases are in additional_workspace_folders under /Volumes/ExternalSSD/code/references/.
   For Python reference repos (e.g. python-roborock), use query-projects tools after those projects are registered in Serena.
-  Prefer CodeGraph for call-path / blast-radius questions in this repo; use Serena for symbol find, references, and symbolic edits.
+  Use Serena for symbol find, references, and symbolic edits.
 
 # time budget (seconds) per tool call for the retrieval of additional symbol information
 # such as docstrings or parameter information.

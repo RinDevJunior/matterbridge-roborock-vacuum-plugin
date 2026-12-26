@@ -1,10 +1,5 @@
 {
 	"mcpServers": {
-		"codegraph": {
-			"type": "stdio",
-			"command": "codegraph",
-			"args": ["serve", "--mcp"]
-		},
 		"glob-grep": {
 			"type": "stdio",
 			"command": "node",

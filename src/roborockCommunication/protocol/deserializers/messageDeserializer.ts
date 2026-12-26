@@ -24,7 +24,7 @@ export class MessageDeserializer {
 		ProtocolVersion.B01,
 		ProtocolVersion.L01,
 	];
-	private readonly protocolsWithoutPayload: Protocol[] = [
+	private readonly protocolsWithoutPayload: (Protocol | number)[] = [
 		Protocol.hello_request,
 		Protocol.hello_response,
 		Protocol.ping_request,

@@ -14,6 +14,7 @@ export enum DeviceModel {
 	S7_MAXV_ULTRA = 'roborock.vacuum.a65',
 	S7_PRO_ULTRA = 'roborock.vacuum.a62',
 	Q8_MAX = 'roborock.vacuum.a73',
+	Q8_MAX_PRO_PLUS_GEN_2 = 'roborock.vacuum.ss09',
 	Q_REVO = 'roborock.vacuum.a75',
 	S8 = 'roborock.vacuum.a51',
 	S8_PRO_ULTRA = 'roborock.vacuum.a70',
@@ -26,5 +27,6 @@ export enum DeviceModel {
 	QREVO_EDGE_5V1 = 'roborock.vacuum.a187',
 	QREVO_EDGE_5AE = 'roborock.vacuum.xxxx',
 	QREVO_PLUS = 'roborock.vacuum.a123',
+	P30_PRO = 'roborock.vacuum.a306',
 	Q10_S5_PLUS = 'roborock.vacuum.ss07',
 }

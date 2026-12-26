@@ -1,8 +1,9 @@
-import type { ServiceArea } from 'matterbridge/matter/clusters';
+import { ServiceArea } from 'matterbridge/matter/clusters';
 
 import { RoomEntity } from '../../core/domain/entities/Room.js';
+import type { DeviceCategory } from '../../roborockCommunication/models/deviceCategory.js';
 import { CloudMessageResult, DeviceModel, Home, Scene, UserData } from '../../roborockCommunication/models/index.js';
-import { asPartial } from '../testUtils.js';
+import { asPartial, asType } from '../testUtils.js';
 import { DeviceBuilder } from './device-builder.js';
 
 /**
@@ -67,7 +68,7 @@ export function generateMockHome(deviceCount = 1, roomCount = 4): Home {
 				id: 'mock-product-1',
 				name: 'Mock Vacuum Product',
 				model: DeviceModel.Q5,
-				category: 'robot.vacuum.cleaner',
+				category: asType<DeviceCategory>('robot.vacuum.cleaner'),
 				schema: [],
 			},
 		],
@@ -153,18 +154,22 @@ export function generateMockDeviceStatus(overrides?: Partial<CloudMessageResult>
 export function generateMockAreas(count = 4, mapId = 0): ServiceArea.Area[] {
 	const roomNames = ['Kitchen', 'Living Room', 'Bedroom', 'Study', 'Bathroom', 'Hallway', 'Dining Room', 'Office'];
 
-	return Array.from({ length: count }, (_, i) => ({
-		areaId: 100 + i + mapId * 100,
-		mapId,
-		areaInfo: {
-			locationInfo: {
-				locationName: roomNames[i % roomNames.length],
-				floorNumber: mapId,
-				areaType: null,
-			},
-			landmarkInfo: null,
-		},
-	}));
+	return Array.from(
+		{ length: count },
+		(_, i) =>
+			new ServiceArea.Area({
+				areaId: 100 + i + mapId * 100,
+				mapId,
+				areaInfo: new ServiceArea.AreaInfo({
+					locationInfo: {
+						locationName: roomNames[i % roomNames.length],
+						floorNumber: mapId,
+						areaType: null,
+					},
+					landmarkInfo: null,
+				}),
+			}),
+	);
 }
 
 /**

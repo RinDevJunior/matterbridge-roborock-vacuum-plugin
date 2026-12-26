@@ -11,7 +11,7 @@ export interface AbstractMessageHandler {
 	onBatteryUpdate(message: BatteryMessage): Promise<void>;
 
 	onStatusChanged(message: {
-		status: OperationStatusCode;
+		status: OperationStatusCode | number;
 		duid: string;
 		inCleaning: boolean | undefined;
 		inReturning: boolean | undefined;

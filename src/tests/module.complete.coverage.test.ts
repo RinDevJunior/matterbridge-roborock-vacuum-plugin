@@ -3,11 +3,7 @@ import { AnsiLogger, LogLevel } from 'matterbridge/logger';
 import type { LocalStorage } from 'node-persist';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-	AdvancedFeatureConfiguration,
-	AdvancedFeatureSetting,
-	RoborockPluginPlatformConfig,
-} from '../model/RoborockPluginPlatformConfig.js';
+import { createDefaultSettingsSections, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
 import { RoborockMatterbridgePlatform } from '../module.js';
 import type { PlatformRunner } from '../platformRunner.js';
 import { DeviceCategory } from '../roborockCommunication/models/deviceCategory.js';
@@ -88,42 +84,27 @@ function createMockConfig(overrides: Partial<RoborockPluginPlatformConfig> = {})
 			password: 'test',
 			authenticationMethod: 'Password',
 		},
-		pluginConfiguration: {
-			whiteList: [],
-			sanitizeSensitiveLogs: false,
-			enableMultipleMap: false,
-			unregisterOnShutdown: false,
-			refreshInterval: 60,
-			debug: false,
-			enableServerMode: false,
+		...createDefaultSettingsSections(),
+		devices: { whiteList: [], enableServerMode: false },
+		homeApp: { ...createDefaultSettingsSections().homeApp, enableMultipleMap: false },
+		advanced: { ...createDefaultSettingsSections().advanced, refreshInterval: 60 },
+		troubleshooting: { debug: false, sanitizeSensitiveLogs: false, unregisterOnShutdown: false, clearStorage: false },
+		cleanModes: {
+			...createDefaultSettingsSections().cleanModes,
+			enableCleanModeMapping: true,
+			vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
+			mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
+			vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
 		},
-		advancedFeature: {
-			enableAdvancedFeature: true,
-			settings: {
-				clearStorageOnStartup: false,
-				enableLiveMapUpdates: false,
-				showRoutinesAsRoom: false,
-				includeDockStationStatus: false,
-				includeVacuumErrorStatus: false,
-				forceRunAtDefault: false,
-				useVacationModeToSendVacuumToDock: false,
-				enableCleanModeMapping: true,
-				cleanModeSettings: {
-					vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
-					mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
-					vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
-				},
-				overrideMatterConfiguration: false,
-				matterOverrideSettings: {
-					matterVendorName: 'xxx',
-					matterVendorId: 123,
-					matterProductName: 'yy',
-					matterProductId: 456,
-				},
-				enableEmailNotification: false,
-				emailNotificationSettings: {},
-			} satisfies AdvancedFeatureSetting,
-		} satisfies AdvancedFeatureConfiguration,
+		deviceNaming: {
+			...createDefaultSettingsSections().deviceNaming,
+			overrideMatterConfiguration: false,
+			matterVendorName: 'xxx',
+			matterVendorId: 123,
+			matterProductName: 'yy',
+			matterProductId: 456,
+		},
+		email: { enableEmailNotification: false },
 		persistDirectory: '/tmp',
 		...overrides,
 	} satisfies Partial<RoborockPluginPlatformConfig> as RoborockPluginPlatformConfig;
@@ -206,6 +187,7 @@ describe('module.ts - complete coverage', () => {
 				updateRobotWithPayload: vi.fn().mockResolvedValue(undefined),
 				requestHomeData: vi.fn().mockResolvedValue(undefined),
 				activateHandlerFunctions: vi.fn(),
+				reachability: asPartial<PlatformRunner['reachability']>({ markAlive: vi.fn() }),
 			});
 			platform.platformRunner = mockPlatformRunner;
 
@@ -516,9 +498,8 @@ describe('module.ts - complete coverage', () => {
 			});
 			platform.registry.registerRobot(mockRobot);
 
-			const result = await platform.configurator['configureDevice'](mockDevice, platform.roborockService);
+			await platform.configurator['configureDevice'](mockDevice, platform.roborockService);
 
-			expect(result).toBe(true);
 			expect(mockRoborockService.registerAreasListener).toHaveBeenCalledWith('device1', expect.any(Function));
 		});
 
@@ -575,9 +556,9 @@ describe('module.ts - complete coverage', () => {
 			});
 			platform.registry.registerRobot(mockRobot);
 
-			const result = await platform.configurator['configureDevice'](mockDevice, platform.roborockService);
+			await platform.configurator['configureDevice'](mockDevice, platform.roborockService);
 
-			expect(result).toBe(true);
+			expect(mockRoborockService.setDeviceRooms).toHaveBeenCalledWith('device1', []);
 		});
 	});
 });
