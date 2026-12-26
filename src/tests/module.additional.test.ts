@@ -2,11 +2,7 @@ import type { DeviceTypeDefinition, MatterbridgeEndpoint, PlatformMatterbridge }
 import { AnsiLogger } from 'matterbridge/logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-	AdvancedFeatureConfiguration,
-	PluginConfiguration,
-	RoborockPluginPlatformConfig,
-} from '../model/RoborockPluginPlatformConfig.js';
+import { createDefaultSettingsSections, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
 import { RoborockMatterbridgePlatform } from '../module.js';
 import { asPartial, createMockLogger, createMockMatterbridge } from './helpers/testUtils.js';
 
@@ -62,31 +58,17 @@ describe('module additional tests', () => {
 				password: 'test',
 				authenticationMethod: 'Password',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				enableServerMode: false,
-				enableMultipleMap: false,
-				refreshInterval: 60,
-				debug: false,
-				unregisterOnShutdown: false,
-				sanitizeSensitiveLogs: true,
-			} satisfies PluginConfiguration,
-			advancedFeature: {
-				enableAdvancedFeature: true,
-				settings: {
-					showRoutinesAsRoom: false,
-					includeDockStationStatus: false,
-					includeVacuumErrorStatus: false,
-					forceRunAtDefault: false,
-					useVacationModeToSendVacuumToDock: false,
-					enableCleanModeMapping: false,
-					cleanModeSettings: {
-						vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
-						mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
-						vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
-					},
-				},
-			} as AdvancedFeatureConfiguration,
+			...createDefaultSettingsSections(),
+			devices: { whiteList: [], enableServerMode: false },
+			homeApp: { ...createDefaultSettingsSections().homeApp, enableMultipleMap: false },
+			advanced: { ...createDefaultSettingsSections().advanced, refreshInterval: 60 },
+			troubleshooting: { debug: false, sanitizeSensitiveLogs: true, unregisterOnShutdown: false },
+			cleanModes: {
+				...createDefaultSettingsSections().cleanModes,
+				vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
+				mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
+				vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
+			},
 		});
 
 		const platform = new RoborockMatterbridgePlatform(
@@ -145,31 +127,17 @@ describe('module additional tests', () => {
 				password: 'test',
 				authenticationMethod: 'Password',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				enableServerMode: false,
-				enableMultipleMap: false,
-				refreshInterval: 60,
-				debug: false,
-				unregisterOnShutdown: false,
-				sanitizeSensitiveLogs: true,
-			} satisfies PluginConfiguration,
-			advancedFeature: {
-				enableAdvancedFeature: true,
-				settings: {
-					showRoutinesAsRoom: false,
-					includeDockStationStatus: false,
-					includeVacuumErrorStatus: false,
-					forceRunAtDefault: false,
-					useVacationModeToSendVacuumToDock: false,
-					enableCleanModeMapping: false,
-					cleanModeSettings: {
-						vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
-						mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
-						vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
-					},
-				},
-			} as AdvancedFeatureConfiguration,
+			...createDefaultSettingsSections(),
+			devices: { whiteList: [], enableServerMode: false },
+			homeApp: { ...createDefaultSettingsSections().homeApp, enableMultipleMap: false },
+			advanced: { ...createDefaultSettingsSections().advanced, refreshInterval: 60 },
+			troubleshooting: { debug: false, sanitizeSensitiveLogs: true, unregisterOnShutdown: false },
+			cleanModes: {
+				...createDefaultSettingsSections().cleanModes,
+				vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
+				mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
+				vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
+			},
 		});
 		const platform = new RoborockMatterbridgePlatform(mockMatterbridge, mockLogger, config);
 

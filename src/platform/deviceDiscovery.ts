@@ -44,7 +44,7 @@ export class DeviceDiscovery {
 		const persist = this.getPersistanceStorage();
 
 		const sessionId = await getOrCreateSessionId(persist, this.log);
-		const axiosInstance = axios.default ?? axios;
+		const axiosInstance: Pick<axios.AxiosStatic, 'create'> = axios.default ?? axios;
 		const region = this.configManager.region;
 		const baseUrl = getBaseUrl(region);
 		this.log.debug(`Using region: ${region} (${baseUrl})`);

@@ -4,6 +4,100 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-26 — Fix ESLint errors after typescript-eslint 8.77 (branch feat/restructure-settings)
+
+**Task:** Fix all ESLint errors after the typescript-eslint 8.77.0 upgrade, production code first, then tests, without disabling rules.
+**Changes:**
+
+- `src/types/roborockVacuumCleaner.ts`, `src/types/MessagePayloads.ts` — wire codes typed as enum | number
+- `src/share/cleaningRunSnapshot.ts`, `src/share/stateResolver.ts`, `src/model/VacuumStatus.ts`, `src/model/DockStationStatus.ts` — Matter structs built with constructors
+- `src/behaviors/roborockServiceAreaServer.ts` — skipArea writes a structuredClone to matter state
+- `src/behaviors/roborock.vacuum/core/**`, `src/initialData/**`, `src/platform/**`, `src/roborockCommunication/**`, `src/runtimes/handlers/**`, `src/services/**`, `src/cli/deviceBuilder.ts` — lint-only typing and construction changes
+- `src/tests/**` — lint-only fixes across the test tree; regression tests added for the fixes above (exact files not itemised here)
+- `planning/*` — moved out of the repo to `workspace/` (shown as deleted)
+
+**Outcome:** Pass. All gates and `eslint .` pass; no rules disabled. Not committed. Possible separate bug noted in to_do (restored cleaning run shares progress objects between endpoint and mirror); mechanism confirmed in code only.
+
+---
+
+## 2026-12-26 — nodemailer 11 and eslint tooling upgrade (branch feat/restructure-settings)
+
+**Task:** Upgrade nodemailer to 11, upgrade the eslint tooling and fix the lint errors.
+**Changes:**
+
+- `package.json`, `package-lock.json` — nodemailer ^11.3.0, `@types/nodemailer` removed (own types), eslint tooling at latest non-major versions
+- `src/services/emailNotificationService.ts` and its test — import the `Transporter` type by name
+
+**Outcome:** Format, type-check and tests pass; production audit is clean. Lint still fails with 531 errors (97 production, 434 tests); the earlier "25" was the line cap of `lint:fix:ci`. Lint fixes not started. Nothing committed.
+
+---
+
+## 2026-12-26 — Platform-neutral settings wording (branch feat/restructure-settings)
+
+**Task:** Remove Apple-only wording from settings text; the plugin also works with Google Home and Amazon Alexa.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — five model-name titles/descriptions now say "your Home app" or drop "(Apple Home)"; no property, type or default changes
+
+**Outcome:** Pass (format, lint, type-check, tests). No tests asserted on the old text. Nothing committed.
+
+---
+
+## 2026-12-26 — Settings old-value copy and schema-version tests (branch feat/restructure-settings)
+
+**Task:** Keep the old settings in sync with the new ones so a downgrade restores every value, and cover upgrade and downgrade paths with tests built on test schema JSON.
+**Changes:**
+
+- `src/platform/configMigration.ts` — `mirrorOldSettings` copies current values back to old places at first start and on saves (`saveConfig`, `onConfigChanged`), tracked by a hidden `oldSettingsCopied` marker; old SMTP password and lists are no longer deleted
+- `src/module.ts`, `src/model/RoborockPluginPlatformConfig.ts` — wire the mirror into save paths; add the `oldSettingsCopied` field
+- `src/tests/helpers/testSchemas.ts` — new test schema fixtures for versions 1, 2 and 3
+- `src/tests/platform/configSchemaVersions.test.ts` — new; upgrade 1→2, 1→3, 2→3 with no change, downgrade 2→1 and 3→1
+- `src/tests/module.oldSettingsCopy.test.ts` — new; copy-back on first start and saves, no copy on normal starts
+- `src/tests/platform/configMigration.test.ts`, `settingsRestructureMigration.test.ts`, `src/tests/module.orchestration.test.ts` — updated for the new behaviour
+
+**Outcome:** Pass (all gates), reviewer approved. Nothing committed. Not yet checked: a manual downgrade from rc10 on a real install. Two CHANGELOG wording warnings from review still open.
+
+---
+
+## 2026-12-26 — Settings restructure review fixes (branch feat/restructure-settings)
+
+**Task:** Fix three review findings on the settings restructure.
+**Changes:**
+
+- `src/platform/configMigration.ts` — new `'list'` move kind; the old vacuum list and per-device model names are deleted once carried over, so a lost `configVersion` cannot restore an emptied list
+- `CHANGELOG.md` — downgrade note lists what to re-enter and the `pluginConfiguration` section needed after a fresh install; Buy Me a Coffee link added
+- `src/tests/platform/settingsRestructureMigration.test.ts`, `configMigration.test.ts` — cover the deletion and the re-run
+
+**Outcome:** Pass (all gates). Nothing committed.
+
+---
+
+## 2026-12-26 — Restructure plugin settings into 8 sections (branch feat/restructure-settings)
+
+**Task:** Regroup the plugin settings into 8 sections, remove the `enableAdvancedFeature` master switch, carry saved values over in a migration step, mask both passwords, and lock the schema shape with a test.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — 8 sections (authentication, devices, homeApp, cleanModes, deviceNaming, email, advanced, troubleshooting); master switch removed; both passwords use format `password`; no schema `default` on moved keys
+- `src/platform/configMigration.ts` — migration step 2 moves saved values; gated switch = master AND old value
+- `src/tests/schema/schemaShapeLock.test.ts` — new; fails when a schema property is renamed, removed or changes type
+- `README.md`, `CHANGELOG.md` — settings layout and migration notes
+
+**Outcome:** Pass (all gates), reviewer approved. Nothing committed. Not verified on a real Matterbridge: settings page rendering and password masking, upgrade from a real config file. Settings changed while downgraded are not migrated again (noted as a to-do, not yet in CHANGELOG).
+
+---
+
+## 2026-12-26 — Local Matterbridge guide (branch feat/restructure-settings)
+
+**Task:** Document how to check the plugin settings popup and read logs on a local Matterbridge.
+**Changes:**
+
+- `.claude/instructions/local-matterbridge.md` — new guide: build, start, settings popup in Safari, config and logs; linked from `.claude/CLAUDE.md`
+- `.claude/tools/safari/` — `daemon.py` and `call.py` helpers for `safaridriver --mcp`
+
+**Outcome:** Pass (format, doctor). Popup opening and helper stop were tested; the start steps were not. 1.2.0-rc10 was published.
+
+---
+
 ## 2026-12-26 — Changelog for 1.2.0-rc10 (branch release/1.2.0-rc10-changelog)
 
 **Task:** Complete the rc10 changelog entry after #204 was merged. rc10 was never published, so the version stays the same.

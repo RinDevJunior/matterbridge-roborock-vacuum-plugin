@@ -5,54 +5,78 @@ import { RoomEntity } from '../../core/domain/entities/Room.js';
 import { ProtocolVersion } from '../../roborockCommunication/enums/index.js';
 import { DeviceCategory } from '../../roborockCommunication/models/deviceCategory.js';
 import { CloudMessageResult, DeviceModel, Home } from '../../roborockCommunication/models/index.js';
-import { asPartial } from '../testUtils.js';
+import { asPartial, asType } from '../testUtils.js';
 
 export const supportedAreas: ServiceArea.Area[] = [
-	{
+	new ServiceArea.Area({
 		areaId: 100,
 		mapId: 0,
-		areaInfo: { locationInfo: { locationName: 'Kitchen', floorNumber: 0, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Kitchen', floorNumber: 0, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 101,
 		mapId: 0,
-		areaInfo: { locationInfo: { locationName: 'Study', floorNumber: 0, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Study', floorNumber: 0, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 102,
 		mapId: 0,
-		areaInfo: { locationInfo: { locationName: 'Living room', floorNumber: 0, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Living room', floorNumber: 0, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 103,
 		mapId: 0,
-		areaInfo: { locationInfo: { locationName: 'Bedroom', floorNumber: 0, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Bedroom', floorNumber: 0, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 104,
 		mapId: 1,
-		areaInfo: { locationInfo: { locationName: 'Living room', floorNumber: 1, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Living room', floorNumber: 1, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 105,
 		mapId: 1,
-		areaInfo: { locationInfo: { locationName: 'Guest bedroom', floorNumber: 1, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Guest bedroom', floorNumber: 1, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 106,
 		mapId: 1,
-		areaInfo: { locationInfo: { locationName: 'Master bedroom', floorNumber: 1, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Master bedroom', floorNumber: 1, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 107,
 		mapId: 1,
-		areaInfo: { locationInfo: { locationName: 'Balcony', floorNumber: 1, areaType: null }, landmarkInfo: null },
-	},
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Balcony', floorNumber: 1, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
 ];
 
 export const supportedMaps: ServiceArea.Map[] = [
-	{ mapId: 0, name: 'First Map' },
-	{ mapId: 1, name: 'Second Map' },
+	new ServiceArea.Map({ mapId: 0, name: 'First Map' }),
+	new ServiceArea.Map({ mapId: 1, name: 'Second Map' }),
 ];
 
 export const roomIndexMap = {
@@ -293,8 +317,8 @@ export const homeData: Home = asPartial<Home>({
 		{
 			id: '2CjvhDFL7Q9NdJQmhE86zn',
 			name: 'Roborock Qrevo Edge Series',
-			model: 'test-model',
-			category: 'robot.vacuum.cleaner',
+			model: asType<DeviceModel>('test-model'),
+			category: asType<DeviceCategory>('robot.vacuum.cleaner'),
 			schema: [
 				{ id: 101, name: 'rpc_request', code: 'rpc_request', mode: 'rw', type: 'RAW', property: null },
 				{ id: 102, name: 'rpc_response', code: 'rpc_response', mode: 'rw', type: 'RAW', property: null },
@@ -467,10 +491,10 @@ export const homeData: Home = asPartial<Home>({
 	],
 	receivedDevices: [],
 	rooms: [
-		{ id: 11100849, name: 'Study' },
-		{ id: 11100847, name: 'Bedroom' },
-		{ id: 11100845, name: 'Kitchen' },
-		{ id: 11100842, name: 'Living room' },
+		new RoomEntity(11100849, 'Study'),
+		new RoomEntity(11100847, 'Bedroom'),
+		new RoomEntity(11100845, 'Kitchen'),
+		new RoomEntity(11100842, 'Living room'),
 	],
 });
 
@@ -553,24 +577,36 @@ export const roomMapFromLog = {
 };
 
 export const currentMappedAreasFromLog: ServiceArea.Area[] = [
-	{
+	new ServiceArea.Area({
 		areaId: 1,
 		mapId: null,
-		areaInfo: { locationInfo: { locationName: 'Kitchen', floorNumber: 0, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Kitchen', floorNumber: 0, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 2,
 		mapId: null,
-		areaInfo: { locationInfo: { locationName: 'Study', floorNumber: 0, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Study', floorNumber: 0, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 3,
 		mapId: null,
-		areaInfo: { locationInfo: { locationName: 'Living room', floorNumber: 0, areaType: null }, landmarkInfo: null },
-	},
-	{
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Living room', floorNumber: 0, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
+	new ServiceArea.Area({
 		areaId: 4,
 		mapId: null,
-		areaInfo: { locationInfo: { locationName: 'Bedroom', floorNumber: 0, areaType: null }, landmarkInfo: null },
-	},
+		areaInfo: new ServiceArea.AreaInfo({
+			locationInfo: { locationName: 'Bedroom', floorNumber: 0, areaType: null },
+			landmarkInfo: null,
+		}),
+	}),
 ];

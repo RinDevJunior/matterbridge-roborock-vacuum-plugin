@@ -1,9 +1,13 @@
 import type { AnsiLogger } from 'matterbridge/logger';
+import { ServiceArea } from 'matterbridge/matter/clusters';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoomIndexMap } from '../../../core/application/models/index.js';
 import { SegmentInfo } from '../../../initialData/getSupportedAreas.js';
-import type { RoborockPluginPlatformConfig } from '../../../model/RoborockPluginPlatformConfig.js';
+import {
+	createDefaultSettingsSections,
+	type RoborockPluginPlatformConfig,
+} from '../../../model/RoborockPluginPlatformConfig.js';
 import { PlatformConfigManager as PlatformConfigManagerStatic } from '../../../platform/platformConfigManager.js';
 import { RoborockService } from '../../../services/roborockService.js';
 import { createMockAuthApi, createMockIotApi, createMockLocalStorage, createMockLogger } from '../../testUtils.js';
@@ -24,41 +28,15 @@ describe('RoborockService - Area Management', () => {
 				authenticationMethod: 'Password',
 				password: '',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				enableServerMode: false,
-				enableMultipleMap: false,
-				sanitizeSensitiveLogs: false,
-				refreshInterval: 10,
+			...createDefaultSettingsSections(),
+			devices: { ...createDefaultSettingsSections().devices, whiteList: [], enableServerMode: false },
+			homeApp: { ...createDefaultSettingsSections().homeApp, enableMultipleMap: false },
+			advanced: { ...createDefaultSettingsSections().advanced, refreshInterval: 10 },
+			troubleshooting: {
+				...createDefaultSettingsSections().troubleshooting,
 				debug: false,
+				sanitizeSensitiveLogs: false,
 				unregisterOnShutdown: false,
-			},
-			advancedFeature: {
-				enableAdvancedFeature: false,
-				settings: {
-					clearStorageOnStartup: false,
-					enableLiveMapUpdates: false,
-					showRoutinesAsRoom: false,
-					includeDockStationStatus: false,
-					includeVacuumErrorStatus: false,
-					forceRunAtDefault: false,
-					useVacationModeToSendVacuumToDock: false,
-					enableCleanModeMapping: false,
-					cleanModeSettings: {
-						vacuuming: { fanMode: 'Balanced', mopRouteMode: 'Standard' },
-						mopping: { waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-						vacmop: { fanMode: 'Balanced', waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-					},
-					overrideMatterConfiguration: false,
-					matterOverrideSettings: {
-						matterVendorName: 'xxx',
-						matterVendorId: 123,
-						matterProductName: 'yy',
-						matterProductId: 456,
-					},
-					enableEmailNotification: false,
-					emailNotificationSettings: {},
-				},
 			},
 		} as Partial<RoborockPluginPlatformConfig> as RoborockPluginPlatformConfig;
 
@@ -118,7 +96,7 @@ describe('RoborockService - Area Management', () => {
 		});
 
 		it('setSupportedMaps delegates to areaService.setSupportedMaps', () => {
-			const maps = [{ mapId: 1, name: 'Map 1' }];
+			const maps = [new ServiceArea.Map({ mapId: 1, name: 'Map 1' })];
 			roborockService.setSupportedMaps(duid, maps);
 			expect(roborockService.getSupportedMaps(duid)).toEqual(maps);
 		});

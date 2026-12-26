@@ -10,6 +10,25 @@ import {
 	smartCleanModeConfigs,
 } from '../../../../behaviors/roborock.vacuum/core/cleanModeConfig/index.js';
 import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
+import { baseRunModeConfigs, getRunModeOptions } from '../../../../behaviors/roborock.vacuum/core/runModeConfig.js';
+
+describe('getRunModeOptions', () => {
+	it('should map base run mode configs to the expected mode options', () => {
+		const options = getRunModeOptions(baseRunModeConfigs);
+		expect(options.map((option) => option.mode)).toStrictEqual(baseRunModeConfigs.map((config) => config.mode));
+		expect(options.map((option) => option.label)).toStrictEqual(baseRunModeConfigs.map((config) => config.label));
+		expect(options.map((option) => option.modeTags.map((tag) => tag.value))).toStrictEqual(
+			baseRunModeConfigs.map((config) => config.modeTags.map((tag) => tag.value)),
+		);
+	});
+
+	it('should return modeTags that is not the same reference as the config modeTags', () => {
+		const options = getRunModeOptions(baseRunModeConfigs);
+		const firstOption = options[0];
+		expect(firstOption).toBeDefined();
+		expect(firstOption?.modeTags).not.toBe(baseRunModeConfigs[0]?.modeTags);
+	});
+});
 
 describe('cleanModeConfig', () => {
 	describe('getModeDisplayMap', () => {

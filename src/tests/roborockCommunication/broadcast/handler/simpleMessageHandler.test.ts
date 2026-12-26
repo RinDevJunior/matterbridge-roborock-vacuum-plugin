@@ -3,10 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { CleanSequenceType } from '../../../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
 import { DockErrorCode, OperationStatusCode, VacuumErrorCode } from '../../../../roborockCommunication/enums/index.js';
-import { BatteryMessage, DeviceStatus, VacuumError } from '../../../../roborockCommunication/models/index.js';
+import {
+	BatteryMessage,
+	DeviceStatus,
+	StatusChangeMessage,
+	VacuumError,
+} from '../../../../roborockCommunication/models/index.js';
 import { SimpleMessageHandler } from '../../../../roborockCommunication/routing/handlers/implementation/simpleMessageHandler.js';
 import { NotifyMessageTypes } from '../../../../types/notifyMessageTypes.js';
-import { createMockLogger } from '../../../testUtils.js';
+import { asPartial, createMockLogger } from '../../../testUtils.js';
 
 describe('SimpleMessageHandler', () => {
 	const duid = 'test-duid';
@@ -83,16 +88,18 @@ describe('SimpleMessageHandler', () => {
 			dock_error_status: DockErrorCode.None,
 			charge_status: 0,
 		};
-		await handler.onStatusChanged({
-			duid,
-			status: message.state,
-			inCleaning: Boolean(message.in_cleaning),
-			inReturning: Boolean(message.in_returning),
-			inFreshState: Boolean(message.in_fresh_state),
-			isLocating: Boolean(message.is_locating),
-			isExploring: Boolean(undefined),
-			inWarmup: Boolean(undefined),
-		});
+		await handler.onStatusChanged(
+			asPartial<StatusChangeMessage>({
+				duid,
+				status: message.state,
+				inCleaning: Boolean(message.in_cleaning),
+				inReturning: Boolean(message.in_returning),
+				inFreshState: Boolean(message.in_fresh_state),
+				isLocating: Boolean(message.is_locating),
+				isExploring: Boolean(undefined),
+				inWarmup: Boolean(undefined),
+			}),
+		);
 		expect(deviceNotify).toHaveBeenCalledWith(
 			expect.objectContaining({
 				type: NotifyMessageTypes.DeviceStatus,
@@ -134,16 +141,18 @@ describe('SimpleMessageHandler', () => {
 
 	it('logs debug message when deviceNotify is undefined for onStatusChanged', async () => {
 		const handler = new SimpleMessageHandler(duid, logger, undefined);
-		await handler.onStatusChanged({
-			duid,
-			status: 0,
-			inCleaning: false,
-			inReturning: false,
-			inFreshState: false,
-			isLocating: false,
-			isExploring: false,
-			inWarmup: false,
-		});
+		await handler.onStatusChanged(
+			asPartial<StatusChangeMessage>({
+				duid,
+				status: 0,
+				inCleaning: false,
+				inReturning: false,
+				inFreshState: false,
+				isLocating: false,
+				isExploring: false,
+				inWarmup: false,
+			}),
+		);
 		expect(logger.debug).toHaveBeenCalledWith('[SimpleMessageHandler]: No deviceNotify callback provided');
 	});
 

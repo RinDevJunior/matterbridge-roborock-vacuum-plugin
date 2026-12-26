@@ -2,36 +2,31 @@ import { PlatformMatterbridge } from 'matterbridge';
 import type { LocalStorage } from 'node-persist';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createDefaultAdvancedFeature, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
+import { createDefaultSettingsSections, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
 import initializePlugin, { RoborockMatterbridgePlatform } from '../module.js';
 import { CleaningRunStateStore } from '../services/cleaningRunStateStore.js';
-import { asPartial, createMockLocalStorage, createMockLogger } from './helpers/testUtils.js';
+import { asPartial, asType, createMockLocalStorage, createMockLogger } from './helpers/testUtils.js';
 
-function createConfig(clearStorageOnStartup: boolean, persistFlag: boolean): RoborockPluginPlatformConfig {
-	return asPartial<RoborockPluginPlatformConfig>({
+const AUTHENTICATION = { username: 'test', region: 'US', authenticationMethod: 'Password', password: 'test' } as const;
+
+/** Current layout. `persistFlag` drives `advanced.enablePersistCleaningState`. */
+function createConfig(persistFlag: boolean): RoborockPluginPlatformConfig {
+	return asType<RoborockPluginPlatformConfig>({
 		name: 'TestPlatform',
-		username: 'test@example.com',
-		whiteList: [],
-		blackList: [],
-		persistDirectory: '/tmp',
-		authentication: asPartial<RoborockPluginPlatformConfig['authentication']>({
-			username: 'test',
-			region: 'US',
-			forceAuthentication: false,
-			password: 'test',
-			authenticationMethod: 'Password',
-		}),
-		pluginConfiguration: asPartial<RoborockPluginPlatformConfig['pluginConfiguration']>({
-			enableServerMode: false,
-			enableMultipleMap: false,
-		}),
+		authentication: { ...AUTHENTICATION },
+		...createDefaultSettingsSections(),
+		advanced: { ...createDefaultSettingsSections().advanced, enablePersistCleaningState: persistFlag },
+	});
+}
+
+/** Old (v1) layout with the retired "Clear Storage On Startup" switch on. Migration turns it into a one-time clear. */
+function createLegacyClearStorageConfig(): RoborockPluginPlatformConfig {
+	return asType<RoborockPluginPlatformConfig>({
+		name: 'TestPlatform',
+		authentication: { ...AUTHENTICATION },
 		advancedFeature: {
 			enableAdvancedFeature: true,
-			settings: {
-				...createDefaultAdvancedFeature().settings,
-				clearStorageOnStartup,
-				enablePersistCleaningState: persistFlag,
-			},
+			settings: { clearStorageOnStartup: true, enablePersistCleaningState: true },
 		},
 	});
 }
@@ -79,7 +74,7 @@ describe('module onStart cleaning-run store wiring', () => {
 	});
 
 	it('should create a CleaningRunStateStore after onStart when the flag is ON', async () => {
-		const platform = createPlatform(createConfig(false, true));
+		const platform = createPlatform(createConfig(true));
 
 		await platform.onStart();
 
@@ -89,7 +84,7 @@ describe('module onStart cleaning-run store wiring', () => {
 
 	it('should leave cleaningRunStateStore undefined and remove only cleaningRun keys when the flag is OFF', async () => {
 		keys.mockResolvedValue(['cleaningRun:duid-a', 'cleaningRun:duid-b', 'otherKey']);
-		const platform = createPlatform(createConfig(false, false));
+		const platform = createPlatform(createConfig(false));
 
 		await platform.onStart();
 
@@ -102,7 +97,7 @@ describe('module onStart cleaning-run store wiring', () => {
 
 	it('should swallow a keys() failure during flag-OFF cleanup and still finish onStart', async () => {
 		keys.mockRejectedValue(new Error('keys failed'));
-		const platform = createPlatform(createConfig(false, false));
+		const platform = createPlatform(createConfig(false));
 
 		await expect(platform.onStart()).resolves.toBeUndefined();
 		expect(platform.cleaningRunStateStore).toBeUndefined();
@@ -110,14 +105,14 @@ describe('module onStart cleaning-run store wiring', () => {
 
 	it('should swallow a non-Error keys() rejection during flag-OFF cleanup and still finish onStart', async () => {
 		keys.mockRejectedValue('raw keys failure');
-		const platform = createPlatform(createConfig(false, false));
+		const platform = createPlatform(createConfig(false));
 
 		await expect(platform.onStart()).resolves.toBeUndefined();
 		expect(platform.cleaningRunStateStore).toBeUndefined();
 	});
 
 	it('should leave cleaningRunStateStore undefined when clearStorageOnStartup returns early', async () => {
-		const platform = createPlatformFromFactory(createConfig(true, true));
+		const platform = createPlatformFromFactory(createLegacyClearStorageConfig());
 
 		await platform.onStart();
 

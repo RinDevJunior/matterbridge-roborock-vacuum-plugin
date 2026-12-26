@@ -2,63 +2,68 @@
 	"name": "matterbridge-roborock-vacuum-plugin",
 	"type": "DynamicPlatform",
 	"version": "1.2.0-rc10",
-	"configVersion": 1,
+	"configVersion": 2,
 	"authentication": {
 		"username": "",
 		"region": "US",
 		"authenticationMethod": "VerificationCode",
 		"password": ""
 	},
-	"pluginConfiguration": {
+	"devices": {
 		"whiteList": [],
-		"enableServerMode": false,
-		"enableMultipleMap": false,
-		"sanitizeSensitiveLogs": true,
-		"refreshInterval": 60,
-		"debug": true,
-		"unregisterOnShutdown": false
+		"enableServerMode": false
 	},
-	"advancedFeature": {
-		"enableAdvancedFeature": false,
-		"settings": {
-			"showRoutinesAsRoom": false,
-			"includeDockStationStatus": false,
-			"includeVacuumErrorStatus": false,
-			"forceRunAtDefault": false,
-			"useVacationModeToSendVacuumToDock": false,
-			"enableCleanModeMapping": false,
-			"overrideMatterConfiguration": false,
-			"cleanModeSettings": {
-				"vacuuming": {
-					"fanMode": "Balanced",
-					"mopRouteMode": "Standard"
-				},
-				"mopping": {
-					"waterFlowMode": "Medium",
-					"mopRouteMode": "Standard",
-					"distanceOff": 25
-				},
-				"vacmop": {
-					"fanMode": "Balanced",
-					"waterFlowMode": "Medium",
-					"mopRouteMode": "Standard",
-					"distanceOff": 25
-				}
-			},
-			"matterOverrideSettings": {
-				"matterVendorName": "Matterbridge",
-				"matterVendorId": 65521,
-				"matterProductName": "Robotic Vacuum Cleaner",
-				"matterProductId": 32768,
-				"deviceProductNames": []
-			},
-			"enableEmailNotification": false,
-			"emailNotificationSettings": {},
-			"enableLiveMapUpdates": false,
-			"enableEstimatedEndTime": false,
-			"enableFilterMonitoring": false,
-			"enableReachability": false,
-			"reachabilityDelaySeconds": 600
+	"homeApp": {
+		"showRoutinesAsRoom": false,
+		"enableMultipleMap": false,
+		"useVacationModeToSendVacuumToDock": false,
+		"includeVacuumErrorStatus": false,
+		"includeDockStationStatus": false,
+		"enableFilterMonitoring": false
+	},
+	"cleanModes": {
+		"forceRunAtDefault": false,
+		"enableCleanModeMapping": false,
+		"vacuuming": {
+			"fanMode": "Balanced",
+			"mopRouteMode": "Standard"
+		},
+		"mopping": {
+			"waterFlowMode": "Medium",
+			"mopRouteMode": "Standard",
+			"distanceOff": 25
+		},
+		"vacmop": {
+			"fanMode": "Balanced",
+			"waterFlowMode": "Medium",
+			"mopRouteMode": "Standard",
+			"distanceOff": 25
 		}
+	},
+	"deviceNaming": {
+		"overrideMatterConfiguration": false,
+		"matterVendorName": "Matterbridge",
+		"matterVendorId": 65521,
+		"matterProductName": "Robotic Vacuum Cleaner",
+		"matterProductId": 32768,
+		"deviceProductNames": []
+	},
+	"email": {
+		"enableEmailNotification": false,
+		"smtpPort": 587,
+		"smtpSecure": false
+	},
+	"advanced": {
+		"refreshInterval": 60,
+		"enableLiveMapUpdates": false,
+		"enableReachability": false,
+		"reachabilityDelaySeconds": 600,
+		"enableEstimatedEndTime": false,
+		"enablePersistCleaningState": false
+	},
+	"troubleshooting": {
+		"debug": true,
+		"sanitizeSensitiveLogs": true,
+		"unregisterOnShutdown": false
 	}
 }

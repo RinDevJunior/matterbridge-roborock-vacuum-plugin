@@ -6,7 +6,7 @@ import { VacuumError } from './vacuumError.js';
 export class StatusChangeMessage {
 	constructor(
 		public readonly duid: string,
-		public readonly status: OperationStatusCode,
+		public readonly status: OperationStatusCode | number,
 		public readonly inCleaning: boolean | undefined,
 		public readonly inReturning: boolean | undefined,
 		public readonly inFreshState: boolean | undefined,
@@ -45,7 +45,7 @@ export class DeviceStatus {
 		return this.message.charge_status;
 	}
 
-	getVacuumErrorCode(): VacuumErrorCode {
+	getVacuumErrorCode(): VacuumErrorCode | number {
 		return this.message.error_code;
 	}
 
@@ -53,7 +53,7 @@ export class DeviceStatus {
 		return new DockInfo(this.message.dock_type);
 	}
 
-	getDockErrorCode(): DockErrorCode {
+	getDockErrorCode(): DockErrorCode | number {
 		return this.message.dock_error_status;
 	}
 

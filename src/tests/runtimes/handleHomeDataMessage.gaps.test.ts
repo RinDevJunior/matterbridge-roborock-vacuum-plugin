@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WATCHDOG_THRESHOLD_MS } from '../../constants/index.js';
 import type { RoborockMatterbridgePlatform } from '../../module.js';
 import type { DeviceRegistry } from '../../platform/deviceRegistry.js';
-import type { Device, DeviceSpecs, Home, Product } from '../../roborockCommunication/models/index.js';
+import type { Device, DeviceModel, DeviceSpecs, Home, Product } from '../../roborockCommunication/models/index.js';
 import { updateFromHomeData } from '../../runtimes/handleHomeDataMessage.js';
 import { NotifyMessageTypes } from '../../types/notifyMessageTypes.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
@@ -21,7 +21,7 @@ function createRobot(
 		lastUpdateAt,
 		device: asPartial<Device>({
 			duid: DUID,
-			specs: asPartial<DeviceSpecs>({ model: model as DeviceSpecs['model'], hasRealTimeConnection }),
+			specs: asPartial<DeviceSpecs>({ model: asType<DeviceSpecs['model']>(model), hasRealTimeConnection }),
 		}),
 	});
 }
@@ -32,7 +32,7 @@ function createDevice(productId: string, model: string, deviceStatus: Device['de
 		productId,
 		schema: [],
 		deviceStatus,
-		specs: asPartial<DeviceSpecs>({ model: model as DeviceSpecs['model'] }),
+		specs: asPartial<DeviceSpecs>({ model: asType<DeviceSpecs['model']>(model) }),
 	});
 }
 
@@ -60,7 +60,11 @@ describe('updateFromHomeData (gaps)', () => {
 
 	describe('product schema matching', () => {
 		const productSchema = asType<Device['schema']>([{ marker: 'matched' }]);
-		const product = asPartial<Product>({ id: 'prod-match', model: 'model-match', schema: productSchema });
+		const product = asPartial<Product>({
+			id: 'prod-match',
+			model: asType<DeviceModel>('model-match'),
+			schema: productSchema,
+		});
 
 		it.each([
 			{

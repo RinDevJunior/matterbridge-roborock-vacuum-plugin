@@ -346,7 +346,9 @@ export class AreaManagementService {
 		const indexedAreas = existingAreas.map((area, oldAreaId) => ({ area, oldAreaId }));
 		const sortedIndexedAreas = [...indexedAreas].sort((a, b) => (a.area.mapId ?? 0) - (b.area.mapId ?? 0));
 
-		const sortedAreas = sortedIndexedAreas.map(({ area }, newAreaId) => ({ ...area, areaId: newAreaId }));
+		const sortedAreas = sortedIndexedAreas.map(
+			({ area }, newAreaId) => new ServiceArea.Area({ ...area, areaId: newAreaId }),
+		);
 
 		const areaInfos = new Map<number, AreaInfo>();
 		const roomInfos = new Map<string, SegmentInfo>();

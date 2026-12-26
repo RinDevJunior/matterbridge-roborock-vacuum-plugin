@@ -16,25 +16,25 @@ import type { MatterOverrideSettings, RoborockPluginPlatformConfig } from '../mo
 export function normalizeSettings(config: RoborockPluginPlatformConfig, log: AnsiLogger): void {
 	normalizeRefreshInterval(config, log);
 
-	const matterSettings = config.advancedFeature?.settings?.matterOverrideSettings;
-	if (!matterSettings) {
+	const naming = config.deviceNaming;
+	if (!naming) {
 		return;
 	}
-	normalizeMatterId(matterSettings, 'matterVendorId', 'Vendor Id', DEFAULT_MATTER_VENDOR_ID, log);
-	normalizeMatterId(matterSettings, 'matterProductId', 'Product Id', DEFAULT_MATTER_PRODUCT_ID, log);
+	normalizeMatterId(naming, 'matterVendorId', 'Vendor Id', DEFAULT_MATTER_VENDOR_ID, log);
+	normalizeMatterId(naming, 'matterProductId', 'Product Id', DEFAULT_MATTER_PRODUCT_ID, log);
 }
 
 function normalizeRefreshInterval(config: RoborockPluginPlatformConfig, log: AnsiLogger): void {
-	const interval: unknown = config.pluginConfiguration.refreshInterval;
+	const interval: unknown = config.advanced?.refreshInterval;
 	if (interval === undefined || interval === null) {
 		return;
 	}
 	if (typeof interval === 'number' && Number.isFinite(interval) && interval >= MIN_REFRESH_INTERVAL_SECONDS) {
 		return;
 	}
-	config.pluginConfiguration.refreshInterval = MIN_REFRESH_INTERVAL_SECONDS;
+	config.advanced.refreshInterval = MIN_REFRESH_INTERVAL_SECONDS;
 	log.warn(
-		`"Refresh Interval" must be a number of at least ${MIN_REFRESH_INTERVAL_SECONDS} seconds. Using ${MIN_REFRESH_INTERVAL_SECONDS} seconds.`,
+		`"Check for updates every (seconds)" must be a number of at least ${MIN_REFRESH_INTERVAL_SECONDS} seconds. Using ${MIN_REFRESH_INTERVAL_SECONDS} seconds.`,
 	);
 }
 

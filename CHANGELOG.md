@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Security
+
+- **Dependency security updates** — Updated dependencies with known vulnerabilities, including `nodemailer` 11. Email notifications now require the SMTP username to be an email address, as it is used as the sender.
+
+### Changed
+
+- **New settings sections** — Settings are now grouped into Roborock account, Your vacuums, Features in your Home app, Cleaning modes, Model name in your Home app, Email notifications, Advanced and experimental, and Troubleshooting.
+- **"Enable advanced features" switch removed** — Saved values are carried over at the first start; a feature that was off stays off.
+- **Passwords masked** — The Roborock password and the SMTP password are hidden on the settings page.
+- **Downgrading** — An older version now reads your settings. The plugin keeps a copy in the old layout and updates it when settings are saved. If you edit the config file by hand, restart Matterbridge, then save from the settings page before you downgrade. The SMTP password is therefore stored twice in the config file, in plain text. Changes made while running the older version are ignored after you upgrade again, and replaced the next time you save settings.
+
+<a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+
+---
+
 ## [1.2.0-rc10] - 2026-12-26
 
 ### Added

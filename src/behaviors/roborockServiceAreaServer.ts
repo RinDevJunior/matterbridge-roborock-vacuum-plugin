@@ -32,7 +32,7 @@ export class RoborockServiceAreaServer extends MatterbridgeServiceAreaServer {
 			device.log.info(
 				`Ignoring SelectAreas: areas unchanged while the robot is running (${effectiveAreas.join(', ')})`,
 			);
-			return { status: ServiceArea.SelectAreasStatus.Success, statusText: '' };
+			return new ServiceArea.SelectAreasResponse({ status: ServiceArea.SelectAreasStatus.Success, statusText: '' });
 		}
 
 		const duid = device.device.duid;
@@ -50,7 +50,7 @@ export class RoborockServiceAreaServer extends MatterbridgeServiceAreaServer {
 			// No trySwitchMap here: these rooms were resolved FROM the active map, so there is
 			// never a map to switch to (see roborockVacuumCleaner.ts trySwitchMap doc / memory.md
 			// V10/V1 activeMapId=-1 pitfall).
-			return super.selectAreas({ newAreas: effectiveAreas });
+			return super.selectAreas(new ServiceArea.SelectAreasRequest({ newAreas: effectiveAreas }));
 		}
 
 		await device.trySwitchMap(requestedAreas);
@@ -63,14 +63,14 @@ export class RoborockServiceAreaServer extends MatterbridgeServiceAreaServer {
 		const selectedAreas = this.state.selectedAreas;
 
 		if (selectedAreas.length === 0) {
-			return { status: ServiceArea.SkipAreaStatus.InvalidAreaList, statusText: '' };
+			return new ServiceArea.SkipAreaResponse({ status: ServiceArea.SkipAreaStatus.InvalidAreaList, statusText: '' });
 		}
 
 		if (!selectedAreas.includes(skippedArea)) {
-			return {
+			return new ServiceArea.SkipAreaResponse({
 				status: ServiceArea.SkipAreaStatus.InvalidSkippedArea,
 				statusText: `AreaID ${skippedArea} is not in the selected areas list`,
-			};
+			});
 		}
 
 		const operationalState = device.getAttribute(
@@ -80,20 +80,20 @@ export class RoborockServiceAreaServer extends MatterbridgeServiceAreaServer {
 		) as RvcOperationalState.OperationalState;
 
 		if (!SKIP_ALLOWED_OPERATIONAL_STATES.has(operationalState)) {
-			return { status: ServiceArea.SkipAreaStatus.InvalidInMode, statusText: '' };
+			return new ServiceArea.SkipAreaResponse({ status: ServiceArea.SkipAreaStatus.InvalidInMode, statusText: '' });
 		}
 
 		const currentArea = this.state.currentArea ?? null;
 		const progress = (device.getAttribute(ServiceArea.id, 'progress', device.log) ?? []) as ServiceArea.Progress[];
 		if (currentArea === null && progress.length === 0) {
-			return { status: ServiceArea.SkipAreaStatus.InvalidInMode, statusText: '' };
+			return new ServiceArea.SkipAreaResponse({ status: ServiceArea.SkipAreaStatus.InvalidInMode, statusText: '' });
 		}
 
 		if (currentArea !== null && skippedArea !== currentArea) {
-			return {
+			return new ServiceArea.SkipAreaResponse({
 				status: ServiceArea.SkipAreaStatus.InvalidInMode,
 				statusText: `AreaID ${skippedArea} is not the area currently being cleaned`,
-			};
+			});
 		}
 
 		// All validation must precede super.skipArea: the native implementation forwards to the
@@ -102,13 +102,14 @@ export class RoborockServiceAreaServer extends MatterbridgeServiceAreaServer {
 		try {
 			response = await super.skipArea(request);
 		} catch {
-			return { status: ServiceArea.SkipAreaStatus.InvalidInMode, statusText: '' };
+			return new ServiceArea.SkipAreaResponse({ status: ServiceArea.SkipAreaStatus.InvalidInMode, statusText: '' });
 		}
 
 		if (response.status !== ServiceArea.SkipAreaStatus.Success) return response;
 
 		const { updatedProgress, nextAreaId } = await device.finalizeSkipArea(skippedArea);
-		this.state.progress = updatedProgress;
+		// matter.js stores class instances by reference on direct state writes
+		this.state.progress = structuredClone(updatedProgress);
 		this.state.currentArea = nextAreaId;
 		return response;
 	}

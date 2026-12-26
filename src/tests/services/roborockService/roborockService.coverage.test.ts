@@ -332,7 +332,7 @@ describe('RoborockService - Complete Coverage', () => {
 		});
 
 		it('should delegate getScenes to areaService', async () => {
-			const scenes = [{ id: 1, name: 'Scene 1' }] as Scene[];
+			const scenes = [asPartial<Scene>({ id: 1, name: 'Scene 1' })] as Scene[];
 			vi.mocked(mockAreaService.getScenes).mockResolvedValue(scenes);
 
 			const result = await service.getScenes(123);

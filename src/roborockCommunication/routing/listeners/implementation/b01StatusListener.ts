@@ -56,7 +56,7 @@ export class B01StatusListener implements AbstractMessageListener {
 
 	private lastBattery = 0;
 	private lastChargeStatus = 0;
-	private lastState: OperationStatusCode = OperationStatusCode.Unknown;
+	private lastState: OperationStatusCode | number = OperationStatusCode.Unknown;
 	private lastSuctionPower = 0;
 	private lastWaterFlow = 0;
 	private lastRoomId: number | undefined = undefined;

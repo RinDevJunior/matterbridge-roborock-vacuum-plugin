@@ -61,8 +61,8 @@ describe('VacuumStatus', () => {
 			[VacuumErrorCode.DirtyWaterBoxHoare, RvcOperationalState.ErrorState.DirtyWaterTankMissing],
 			[VacuumErrorCode.DrainWaterException, RvcOperationalState.ErrorState.DirtyWaterTankFull],
 			[VacuumErrorCode.CleanCarouselWaterFull, RvcOperationalState.ErrorState.DirtyWaterTankFull],
-			[999 as VacuumErrorCode, RvcOperationalState.ErrorState.UnableToCompleteOperation],
-			[47 as VacuumErrorCode, RvcOperationalState.ErrorState.UnableToCompleteOperation],
+			[999, RvcOperationalState.ErrorState.UnableToCompleteOperation],
+			[47, RvcOperationalState.ErrorState.UnableToCompleteOperation],
 		] as const)('should map vacuum error code %i to %s', (code, expected) => {
 			expect(new VacuumStatus(code).getErrorState()).toBe(expected);
 		});

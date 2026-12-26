@@ -7,10 +7,7 @@ import { MapInfo } from '../../core/application/models/MapInfo.js';
 import { RoomMap } from '../../core/application/models/RoomMap.js';
 import { HomeEntity } from '../../core/domain/entities/Home.js';
 import {
-	AdvancedFeatureConfiguration,
-	AdvancedFeatureSetting,
-	createDefaultAdvancedFeature,
-	PluginConfiguration,
+	createDefaultSettingsSections,
 	RoborockPluginPlatformConfig,
 } from '../../model/RoborockPluginPlatformConfig.js';
 import { PlatformConfigManager } from '../../platform/platformConfigManager.js';
@@ -39,16 +36,11 @@ function createMockDevice(): Device {
 }
 
 function createConfigManager(enableFilterMonitoring: boolean): PlatformConfigManager {
+	const defaults = createDefaultSettingsSections();
 	return PlatformConfigManager.create(
 		asPartial<RoborockPluginPlatformConfig>({
-			pluginConfiguration: asPartial<PluginConfiguration>({ enableMultipleMap: false, enableServerMode: false }),
-			advancedFeature: asPartial<AdvancedFeatureConfiguration>({
-				enableAdvancedFeature: true,
-				settings: asPartial<AdvancedFeatureSetting>({
-					...createDefaultAdvancedFeature().settings,
-					enableFilterMonitoring,
-				}),
-			}),
+			...defaults,
+			homeApp: { ...defaults.homeApp, enableFilterMonitoring },
 		}),
 		createMockLogger(),
 	);

@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MapInfo } from '../../core/application/models/MapInfo.js';
 import { RoomMap } from '../../core/application/models/RoomMap.js';
 import { HomeEntity } from '../../core/domain/entities/Home.js';
-import type { PluginConfiguration, RoborockPluginPlatformConfig } from '../../model/RoborockPluginPlatformConfig.js';
+import {
+	createDefaultSettingsSections,
+	type RoborockPluginPlatformConfig,
+} from '../../model/RoborockPluginPlatformConfig.js';
 import { PlatformConfigManager } from '../../platform/platformConfigManager.js';
 import { type Device, DeviceModel } from '../../roborockCommunication/models/index.js';
 import type { RoborockService } from '../../services/roborockService.js';
@@ -18,8 +21,8 @@ const seed: RestoredRunSeed = {
 	selectedAreas: [1, 2],
 	currentArea: 2,
 	progress: [
-		{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-		{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
+		new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+		new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
 	],
 };
 
@@ -57,7 +60,7 @@ describe('RoborockVacuumCleaner restored-run seeding (8th ctor arg)', () => {
 		logger = createMockLogger();
 		configManager = PlatformConfigManager.create(
 			asPartial<RoborockPluginPlatformConfig>({
-				pluginConfiguration: asPartial<PluginConfiguration>({ enableMultipleMap: false, enableServerMode: false }),
+				...createDefaultSettingsSections(),
 			}),
 			createMockLogger(),
 		);

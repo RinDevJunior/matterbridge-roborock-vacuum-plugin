@@ -18,22 +18,16 @@ interface SchemaField {
 	readOnly?: boolean;
 	'ui:widget'?: string;
 	properties?: Record<string, SchemaField>;
+	dependencies?: Record<string, SchemaDependency>;
 }
 
-interface AllOfEntry {
-	then?: { properties?: { settings?: { properties?: Record<string, SchemaField> } } };
+interface SchemaDependency {
+	then?: { properties?: Record<string, SchemaField> };
 }
 
 interface SchemaShape {
-	properties: {
-		configVersion?: SchemaField;
-		authentication: {
-			properties: Record<string, SchemaField>;
-			dependencies: Record<string, unknown>;
-		};
-		pluginConfiguration: { properties: Record<string, SchemaField> };
-		advancedFeature: { allOf: AllOfEntry[] };
-	};
+	properties: Record<string, SchemaField>;
+	$defs: Record<string, SchemaField>;
 }
 
 const ADVANCED_OPTION_KEYS = [
@@ -66,11 +60,18 @@ describe('settings actions schema', () => {
 		schema = JSON.parse(rawSchema) as SchemaShape;
 	});
 
-	function findAdvancedSetting(key: string): SchemaField | undefined {
-		for (const entry of schema.properties.advancedFeature.allOf) {
-			const field = entry.then?.properties?.settings?.properties?.[key];
-			if (field) {
-				return field;
+	/** Finds a setting in a section's `properties` or in any of its `dependencies.*.then.properties`. */
+	function findSetting(key: string): SchemaField | undefined {
+		for (const section of Object.values(schema.properties)) {
+			const direct = section.properties?.[key];
+			if (direct) {
+				return direct;
+			}
+			for (const dependency of Object.values(section.dependencies ?? {})) {
+				const nested = dependency.then?.properties?.[key];
+				if (nested) {
+					return nested;
+				}
 			}
 		}
 		return undefined;
@@ -79,7 +80,7 @@ describe('settings actions schema', () => {
 	describe('RE-LOGIN button (authentication)', () => {
 		it('should not define forceAuthentication in authentication properties', () => {
 			// Arrange
-			const authProps = schema.properties.authentication.properties;
+			const authProps = schema.properties.authentication?.properties ?? {};
 			// Act
 			const field = authProps['forceAuthentication'];
 			// Assert
@@ -88,7 +89,7 @@ describe('settings actions schema', () => {
 
 		it('should define reLogin as a RE-LOGIN button with the expected shape', () => {
 			// Arrange
-			const authProps = schema.properties.authentication.properties;
+			const authProps = schema.properties.authentication?.properties ?? {};
 			// Act
 			const reLogin = authProps['reLogin'];
 			// Assert
@@ -105,7 +106,7 @@ describe('settings actions schema', () => {
 
 		it('should not place reLogin inside authentication dependencies', () => {
 			// Arrange
-			const dependencies = schema.properties.authentication.dependencies;
+			const dependencies = schema.properties.authentication?.dependencies ?? {};
 			// Act
 			const serialized = JSON.stringify(dependencies);
 			// Assert
@@ -113,12 +114,12 @@ describe('settings actions schema', () => {
 		});
 	});
 
-	describe('CLEAR STORAGE button (pluginConfiguration)', () => {
-		it('should define clearStorage as a CLEAR STORAGE button with the expected shape', () => {
+	describe('CLEAR STORAGE button (troubleshooting)', () => {
+		it('should define clearStorage under troubleshooting as a CLEAR STORAGE button with the expected shape', () => {
 			// Arrange
-			const pluginProps = schema.properties.pluginConfiguration.properties;
+			const troubleshootingProps = schema.properties.troubleshooting?.properties ?? {};
 			// Act
-			const clearStorage = pluginProps['clearStorage'];
+			const clearStorage = troubleshootingProps['clearStorage'];
 			// Assert
 			expect(clearStorage).toEqual({
 				type: 'boolean',
@@ -131,10 +132,10 @@ describe('settings actions schema', () => {
 			expect(clearStorage?.description?.length).toBeGreaterThan(0);
 		});
 
-		it('should not define clearStorageOnStartup in advanced settings', () => {
+		it('should not define clearStorageOnStartup anywhere in the settings', () => {
 			// Arrange
 			// Act
-			const field = findAdvancedSetting('clearStorageOnStartup');
+			const field = findSetting('clearStorageOnStartup');
 			// Assert
 			expect(field).toBeUndefined();
 		});
@@ -143,7 +144,7 @@ describe('settings actions schema', () => {
 	describe('advanced option descriptions', () => {
 		it.each(ADVANCED_OPTION_KEYS)('should give %s a non-empty description', (key) => {
 			// Arrange
-			const field = findAdvancedSetting(key);
+			const field = findSetting(key);
 			// Act
 			const description = field?.description;
 			// Assert
@@ -153,7 +154,7 @@ describe('settings actions schema', () => {
 
 		it.each(ADVANCED_OPTION_KEYS)('should keep %s description to at most 2 sentences', (key) => {
 			// Arrange
-			const description = findAdvancedSetting(key)?.description ?? '';
+			const description = findSetting(key)?.description ?? '';
 			// Act
 			const sentenceCount = countSentences(description);
 			// Assert
@@ -163,30 +164,21 @@ describe('settings actions schema', () => {
 	});
 
 	describe('matter product name and SMTP hints', () => {
-		it('should default matterProductName to Robotic Vacuum Cleaner', () => {
+		it('should not define a default for matterProductName and name the fallback in its help text', () => {
 			// Arrange
-			const overrideEntry = schema.properties.advancedFeature.allOf.find(
-				(entry) => entry.then?.properties?.settings?.properties?.['matterOverrideSettings'] !== undefined,
-			);
+			const deviceNaming = schema.properties.deviceNaming?.dependencies?.['overrideMatterConfiguration']?.then;
 			// Act
-			const productName =
-				overrideEntry?.then?.properties?.settings?.properties?.['matterOverrideSettings']?.properties?.[
-					'matterProductName'
-				];
+			const productName = deviceNaming?.properties?.['matterProductName'];
 			// Assert
-			expect(productName?.default).toBe('Robotic Vacuum Cleaner');
+			expect(productName).toBeDefined();
+			expect(Object.hasOwn(productName ?? {}, 'default')).toBe(false);
+			expect(productName?.description).toContain('Robotic Vacuum Cleaner');
 		});
 
 		it('should describe both 465 and 587 in smtpSecure description', () => {
 			// Arrange
-			const smtpSecure = schema.properties.advancedFeature.allOf
-				.map(
-					(entry) =>
-						entry.then?.properties?.settings?.properties?.['emailNotificationSettings']?.properties?.['smtpSecure'],
-				)
-				.find((field) => field !== undefined);
 			// Act
-			const description = smtpSecure?.description ?? '';
+			const description = findSetting('smtpSecure')?.description ?? '';
 			// Assert
 			expect(description).toContain('465');
 			expect(description).toContain('587');
@@ -223,6 +215,15 @@ describe('settings actions schema', () => {
 			const hasTypo = sampleRaw.includes('Vaccum');
 			// Assert
 			expect(hasTypo).toBe(false);
+		});
+
+		it('should not contain the retired pluginConfiguration or advancedFeature sections', () => {
+			// Arrange
+			const sample = readSampleConfig();
+			// Act
+			const hasOldLayout = Object.hasOwn(sample, 'pluginConfiguration') || Object.hasOwn(sample, 'advancedFeature');
+			// Assert
+			expect(hasOldLayout).toBe(false);
 		});
 	});
 

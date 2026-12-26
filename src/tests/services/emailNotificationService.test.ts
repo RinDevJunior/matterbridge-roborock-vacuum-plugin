@@ -11,7 +11,7 @@ vi.mock('nodemailer', () => ({
 	},
 }));
 
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 
 function createMockLogger(): AnsiLogger {
 	return asType<AnsiLogger>({
@@ -45,7 +45,7 @@ describe('EmailNotificationService', () => {
 		mockLogger = createMockLogger();
 		mockSendMail = vi.fn().mockResolvedValue({ messageId: 'test-id' });
 		mockTransporter = { sendMail: mockSendMail };
-		vi.mocked(nodemailer.createTransport).mockReturnValue(mockTransporter as unknown as nodemailer.Transporter);
+		vi.mocked(nodemailer.createTransport).mockReturnValue(asType<Transporter>(mockTransporter));
 	});
 
 	afterEach(() => {

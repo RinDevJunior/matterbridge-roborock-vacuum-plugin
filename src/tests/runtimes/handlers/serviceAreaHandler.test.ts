@@ -113,13 +113,13 @@ describe('handleActiveMapChanged', () => {
 
 	it('sets selectedAreas to all area IDs on the active map', async () => {
 		const areas: ServiceArea.Area[] = [
-			{ areaId: 1, mapId: 100 } as ServiceArea.Area,
-			{ areaId: 2, mapId: 100 } as ServiceArea.Area,
-			{ areaId: 3, mapId: 999 } as ServiceArea.Area, // different map
+			new ServiceArea.Area({ areaId: 1, mapId: 100 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 2, mapId: 100 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 3, mapId: 999 }) as ServiceArea.Area, // different map
 		];
 		robot = createMockRobot('test-duid', 100, [
-			{ areaId: 1, mapId: 100 } as ServiceArea.Area,
-			{ areaId: 2, mapId: 100 } as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 1, mapId: 100 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 2, mapId: 100 }) as ServiceArea.Area,
 		]);
 		const platform = createMockPlatform(areas);
 		await handleActiveMapChanged(robot, 100, platform);
@@ -131,8 +131,8 @@ describe('handleActiveMapChanged', () => {
 	});
 
 	it('sets currentArea to null', async () => {
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
-		robot = createMockRobot('test-duid', 100, [{ areaId: 5, mapId: 100 } as ServiceArea.Area]);
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
+		robot = createMockRobot('test-duid', 100, [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area]);
 		const platform = createMockPlatform(areas);
 		await handleActiveMapChanged(robot, 100, platform);
 
@@ -140,8 +140,8 @@ describe('handleActiveMapChanged', () => {
 	});
 
 	it('should clear estimatedEndTime to null on map change', async () => {
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
-		robot = createMockRobot('test-duid', 100, [{ areaId: 5, mapId: 100 } as ServiceArea.Area]);
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
+		robot = createMockRobot('test-duid', 100, [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area]);
 		const platform = createMockPlatform(areas);
 		await handleActiveMapChanged(robot, 100, platform);
 
@@ -150,12 +150,12 @@ describe('handleActiveMapChanged', () => {
 
 	it('resets progress to empty array on map change', async () => {
 		const areas: ServiceArea.Area[] = [
-			{ areaId: 1, mapId: 100 } as ServiceArea.Area,
-			{ areaId: 2, mapId: 100 } as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 1, mapId: 100 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 2, mapId: 100 }) as ServiceArea.Area,
 		];
 		robot = createMockRobot('test-duid', 100, [
-			{ areaId: 1, mapId: 100 } as ServiceArea.Area,
-			{ areaId: 2, mapId: 100 } as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 1, mapId: 100 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 2, mapId: 100 }) as ServiceArea.Area,
 		]);
 		const platform = createMockPlatform(areas);
 		await handleActiveMapChanged(robot, 100, platform);
@@ -166,12 +166,12 @@ describe('handleActiveMapChanged', () => {
 
 	it('should skip selectedAreas when Matter supportedAreas is routines-only', async () => {
 		const areas: ServiceArea.Area[] = [
-			{ areaId: 0, mapId: 0 } as ServiceArea.Area,
-			{ areaId: 1, mapId: 0 } as ServiceArea.Area,
-			{ areaId: 2, mapId: 0 } as ServiceArea.Area,
-			{ areaId: 3, mapId: 0 } as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 0, mapId: 0 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 1, mapId: 0 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 2, mapId: 0 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 3, mapId: 0 }) as ServiceArea.Area,
 		];
-		robot = createMockRobot('test-duid', 0, [{ areaId: 100, mapId: 999 } as ServiceArea.Area]);
+		robot = createMockRobot('test-duid', 0, [new ServiceArea.Area({ areaId: 100, mapId: 999 }) as ServiceArea.Area]);
 		const platform = createMockPlatform(areas);
 		await handleActiveMapChanged(robot, 0, platform);
 
@@ -185,10 +185,10 @@ describe('handleActiveMapChanged', () => {
 
 	it('should set selectedAreas when Matter supportedAreas contains matching IDs', async () => {
 		const areas: ServiceArea.Area[] = [
-			{ areaId: 0, mapId: 0 } as ServiceArea.Area,
-			{ areaId: 1, mapId: 0 } as ServiceArea.Area,
-			{ areaId: 2, mapId: 0 } as ServiceArea.Area,
-			{ areaId: 3, mapId: 0 } as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 0, mapId: 0 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 1, mapId: 0 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 2, mapId: 0 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 3, mapId: 0 }) as ServiceArea.Area,
 		];
 		robot = createMockRobot('test-duid', 0, areas);
 		const platform = createMockPlatform(areas);
@@ -224,8 +224,8 @@ describe('handleServiceAreaUpdate with progress', () => {
 	it('should clear progress when state is Idle with Operating area', async () => {
 		const selectedAreas = [1, 2];
 		const initialProgress: ServiceArea.Progress[] = [
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
 		];
 
 		const mockRoborockService = createDefaultMockRoborockService({
@@ -345,8 +345,8 @@ describe('handleServiceAreaUpdate with progress', () => {
 	it('should clear progress when state is Idle without Operating areas', async () => {
 		const selectedAreas = [1, 2];
 		const initialProgress: ServiceArea.Progress[] = [
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
 		];
 
 		const mockRoborockService = createDefaultMockRoborockService({
@@ -654,9 +654,9 @@ describe('markAreaSkipped and getNextPendingArea', () => {
 	it('should mark skipped area Skipped and advance next pending area to Operating', () => {
 		const selectedAreas = [1, 2, 3];
 		const progress: ServiceArea.Progress[] = [
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Completed },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
-			{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Completed }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+			new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 		];
 
 		const nextAreaId = getNextPendingArea(selectedAreas, progress, 2);
@@ -683,8 +683,8 @@ describe('resolveAreaFromCleaningInfo — progress updates with area resolution'
 	it('should transition area from Pending to Operating when cleaningInfo resolves a new area', async () => {
 		const selectedAreas = [1, 2];
 		const initialProgress: ServiceArea.Progress[] = [
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
 		];
 
 		const roomMapData = new Map<number, AreaInfo>([
@@ -751,8 +751,8 @@ describe('resolveAreaFromCleaningInfo — progress updates with area resolution'
 	it('should mark previous Operating area as Completed when new area becomes Operating', async () => {
 		const selectedAreas = [1, 2];
 		const initialProgress: ServiceArea.Progress[] = [
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Operating },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
 		];
 
 		const roomMapData = new Map<number, AreaInfo>([
@@ -817,9 +817,9 @@ describe('resolveAreaFromCleaningInfo — progress updates with area resolution'
 	it('should publish areaId 0 as currentArea when segment resolves to 0 (falsy-zero fix)', async () => {
 		const selectedAreas = [0, 1, 2];
 		const initialProgress: ServiceArea.Progress[] = [
-			{ areaId: 0, status: ServiceArea.OperationalStatus.Pending },
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
+			new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Pending }),
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
 		];
 
 		const roomMapData = new Map<number, AreaInfo>([
@@ -1307,10 +1307,10 @@ describe('handleActiveMapChanged — operational state guard (Bug 3)', () => {
 		robot = createMockRobot(
 			'test-duid-guard',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			RvcOperationalState.OperationalState.Running,
 		);
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
 		const platform = createMockPlatform(areas, undefined, false);
 
 		await handleActiveMapChanged(robot, 100, platform);
@@ -1323,10 +1323,10 @@ describe('handleActiveMapChanged — operational state guard (Bug 3)', () => {
 		robot = createMockRobot(
 			'test-duid-guard-paused',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			RvcOperationalState.OperationalState.Paused,
 		);
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
 		const platform = createMockPlatform(areas, undefined, false);
 
 		await handleActiveMapChanged(robot, 100, platform);
@@ -1339,10 +1339,10 @@ describe('handleActiveMapChanged — operational state guard (Bug 3)', () => {
 		robot = createMockRobot(
 			'test-duid-guard-seeking',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			RvcOperationalState.OperationalState.SeekingCharger,
 		);
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
 		const platform = createMockPlatform(areas, undefined, false);
 
 		await handleActiveMapChanged(robot, 100, platform);
@@ -1355,10 +1355,10 @@ describe('handleActiveMapChanged — operational state guard (Bug 3)', () => {
 		robot = createMockRobot(
 			'test-duid-guard-docked',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			RvcOperationalState.OperationalState.Docked,
 		);
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
 		const platform = createMockPlatform(areas, undefined, false);
 
 		await handleActiveMapChanged(robot, 100, platform);
@@ -1371,10 +1371,10 @@ describe('handleActiveMapChanged — operational state guard (Bug 3)', () => {
 		robot = createMockRobot(
 			'test-duid-guard-stopped',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			RvcOperationalState.OperationalState.Stopped,
 		);
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
 		const platform = createMockPlatform(areas, undefined, false);
 
 		await handleActiveMapChanged(robot, 100, platform);
@@ -1387,10 +1387,10 @@ describe('handleActiveMapChanged — operational state guard (Bug 3)', () => {
 		robot = createMockRobot(
 			'test-duid-guard-error',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			RvcOperationalState.OperationalState.Error,
 		);
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
 		const platform = createMockPlatform(areas, undefined, false);
 
 		await handleActiveMapChanged(robot, 100, platform);
@@ -1403,10 +1403,10 @@ describe('handleActiveMapChanged — operational state guard (Bug 3)', () => {
 		robot = createMockRobot(
 			'test-duid-guard-undefined',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			undefined,
 		);
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
 		const platform = createMockPlatform(areas, undefined, false);
 
 		await handleActiveMapChanged(robot, 100, platform);
@@ -1419,12 +1419,12 @@ describe('handleActiveMapChanged — operational state guard (Bug 3)', () => {
 		robot = createMockRobot(
 			'test-duid-guard-matter-filter',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			RvcOperationalState.OperationalState.Docked,
 		);
 		const roborockServiceAreas: ServiceArea.Area[] = [
-			{ areaId: 5, mapId: 100 } as ServiceArea.Area,
-			{ areaId: 6, mapId: 100 } as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area,
+			new ServiceArea.Area({ areaId: 6, mapId: 100 }) as ServiceArea.Area,
 		];
 		const platform = createMockPlatform(roborockServiceAreas, undefined, false);
 
@@ -1451,7 +1451,7 @@ describe('resolveAreaFromCleaningInfo — fallback to getAreaIdV2 (Bug 1)', () =
 
 		robot = createMockRobot('test-duid-composite', 100); // activeMapId = 100 matches
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 1, mapId: 100 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 1, mapId: 100 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([1]),
 			getProgress: vi.fn().mockReturnValue([]),
@@ -1495,7 +1495,7 @@ describe('resolveAreaFromCleaningInfo — fallback to getAreaIdV2 (Bug 1)', () =
 
 		robot = createMockRobot('test-duid-fallback', -1); // activeMapId = -1 (V10/V1 case)
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 1, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 1, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([1]),
 			getProgress: vi.fn().mockReturnValue([]),
@@ -1539,7 +1539,7 @@ describe('resolveAreaFromCleaningInfo — fallback to getAreaIdV2 (Bug 1)', () =
 
 		robot = createMockRobot('test-duid-both-miss', -1);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 1, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 1, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([1]),
 			getProgress: vi.fn().mockReturnValue([]),
@@ -1577,8 +1577,8 @@ describe('resolveAreaFromCleaningInfo — fallback to getAreaIdV2 (Bug 1)', () =
 	it('should preserve existing Pending/Completed progress when using fallback', async () => {
 		const selectedAreas = [1, 2];
 		const initialProgress: ServiceArea.Progress[] = [
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
 		];
 
 		const roomMapData = new Map<number, AreaInfo>([
@@ -1595,7 +1595,10 @@ describe('resolveAreaFromCleaningInfo — fallback to getAreaIdV2 (Bug 1)', () =
 		const mockRoborockService = createDefaultMockRoborockService({
 			getSupportedAreas: vi
 				.fn()
-				.mockReturnValue([{ areaId: 1, mapId: 0 } as ServiceArea.Area, { areaId: 2, mapId: 0 } as ServiceArea.Area]),
+				.mockReturnValue([
+					new ServiceArea.Area({ areaId: 1, mapId: 0 }) as ServiceArea.Area,
+					new ServiceArea.Area({ areaId: 2, mapId: 0 }) as ServiceArea.Area,
+				]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue(selectedAreas),
 			getProgress: vi.fn().mockReturnValue(initialProgress),
@@ -1731,11 +1734,11 @@ describe('buildProgressUpdate', () => {
 		it('should NOT overwrite estimatedTime on existing Progress entry when called again', () => {
 			// First call creates entry with estimatedTime: 180
 			const existing: ServiceArea.Progress[] = [
-				{
+				new ServiceArea.Progress({
 					areaId: 1,
 					status: ServiceArea.OperationalStatus.Pending,
 					estimatedTime: 180,
-				},
+				}),
 			];
 			const selectedAreas = [1];
 			const activeAreaId = 1;
@@ -1754,11 +1757,11 @@ describe('buildProgressUpdate', () => {
 
 		it('should preserve estimatedTime when existing entry transitions from Pending to Operating', () => {
 			const existing: ServiceArea.Progress[] = [
-				{
+				new ServiceArea.Progress({
 					areaId: 1,
 					status: ServiceArea.OperationalStatus.Pending,
 					estimatedTime: 120,
-				},
+				}),
 			];
 			const selectedAreas = [1];
 			const activeAreaId = 1; // Transitioning to Operating
@@ -1794,8 +1797,8 @@ describe('buildProgressUpdate', () => {
 
 		it('should transition previously Operating area to Completed when activeAreaId changes', () => {
 			const existing: ServiceArea.Progress[] = [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Operating },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
 			];
 			const selectedAreas = [1, 2];
 			const newActiveAreaId = 2; // Switching active area
@@ -1812,8 +1815,8 @@ describe('buildProgressUpdate', () => {
 
 		it('should handle activeAreaId=null by leaving all entries unchanged in status', () => {
 			const existing: ServiceArea.Progress[] = [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
 			];
 			const selectedAreas = [1, 2];
 
@@ -1832,8 +1835,8 @@ describe('buildProgressUpdate', () => {
 	describe('selectedAreas filtering', () => {
 		it('should remove entries not in selectedAreas', () => {
 			const existing: ServiceArea.Progress[] = [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Operating },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
 			];
 			const selectedAreas = [1]; // Only area 1 is selected
 
@@ -1844,7 +1847,9 @@ describe('buildProgressUpdate', () => {
 		});
 
 		it('should add new entries for selectedAreas not in existing', () => {
-			const existing: ServiceArea.Progress[] = [{ areaId: 1, status: ServiceArea.OperationalStatus.Operating }];
+			const existing: ServiceArea.Progress[] = [
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+			];
 			const selectedAreas = [1, 2, 3]; // Adding 2 and 3
 
 			const result = buildProgressUpdate(existing, selectedAreas, 1, null);
@@ -1904,7 +1909,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// Arrange
 		const indexMap = createRoomIndexMapForSegment(42, 5, 0);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 5, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 5, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([5, 6, 7]), // Multi-room realistic scenario (includes resolved area 5)
 			getProgress: vi.fn().mockReturnValue([]),
@@ -1963,7 +1968,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// Arrange
 		const indexMap = createRoomIndexMapForSegment(42, 5, 0);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 5, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 5, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([5, 6, 7]), // Multi-room realistic scenario
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2012,7 +2017,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// Arrange
 		const indexMap = createRoomIndexMapForSegment(42, 5, 0);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 5, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 5, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([5]),
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2057,7 +2062,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// Arrange
 		const indexMap = createRoomIndexMapForSegment(42, 5, 0);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 5, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 5, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([5, 6, 7]), // Multi-room realistic scenario
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2111,7 +2116,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// Arrange
 		const indexMap = createRoomIndexMapForSegment(42, 5, 0);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 5, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 5, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([5, 6, 7]), // Multi-room realistic scenario
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2160,7 +2165,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// should resolve currentArea from the cached segment, not pin to selectedAreas[0]
 		const indexMap = createRoomIndexMapForSegment(42, 2, 0); // Segment 42 maps to areaId 2
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 2, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 2, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([0, 1, 2]), // Multi-room: Living Room (0) first, but robot is in room 2
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2211,7 +2216,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// Arrange — V1 device with multi-room, but segment cache is empty (cache miss)
 		const indexMap = createRoomIndexMapForSegment(42, 2, 0);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 2, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 2, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([0, 1, 2]),
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2258,7 +2263,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// (e.g. the segment maps to a room from a different map)
 		const indexMap = createRoomIndexMapForSegment(42, 9, 0); // Segment 42 maps to areaId 9
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 9, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 9, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([0, 1, 2]), // areaId 9 is NOT in this list
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2305,7 +2310,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// Should maintain existing behavior: pin currentArea to selectedAreas[0]
 		const indexMap = createRoomIndexMapForSegment(42, 5, 0);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 5, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 5, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([5, 6, 7]),
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2352,7 +2357,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// Arrange — Single selected area (unambiguous, no need for V1 segment resolution)
 		const indexMap = createRoomIndexMapForSegment(42, 5, 0);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 5, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 5, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([5]), // Single area
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2399,7 +2404,7 @@ describe('resolveAreaFromCleaningInfo — V1 fallback when cleaningInfo is absen
 		// Arrange — Zero selected areas (e.g., edge case or state inconsistency)
 		const indexMap = createRoomIndexMapForSegment(42, 5, 0);
 		const mockRoborockService = createDefaultMockRoborockService({
-			getSupportedAreas: vi.fn().mockReturnValue([{ areaId: 5, mapId: 0 } as ServiceArea.Area]),
+			getSupportedAreas: vi.fn().mockReturnValue([new ServiceArea.Area({ areaId: 5, mapId: 0 }) as ServiceArea.Area]),
 			getSupportedAreasIndexMap: vi.fn().mockReturnValue(indexMap),
 			getSelectedAreas: vi.fn().mockReturnValue([]), // Zero areas
 			getProgress: vi.fn().mockReturnValue([]),
@@ -2505,7 +2510,9 @@ describe('handleServiceAreaUpdate — start-of-clean progress reset', () => {
 
 	it('should not reset progress when still cleaning (no transition)', async () => {
 		// Arrange: was already cleaning (operationalState = Running), still running (no transition)
-		const initialProgress: ServiceArea.Progress[] = [{ areaId: 1, status: ServiceArea.OperationalStatus.Operating }];
+		const initialProgress: ServiceArea.Progress[] = [
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+		];
 		const mockRoborockService = createDefaultMockRoborockService({
 			getSupportedAreas: vi.fn().mockReturnValue([]),
 			getSelectedAreas: vi.fn().mockReturnValue([1]),
@@ -3342,21 +3349,21 @@ function createRunEndMessage(state: OperationStatusCode): ServiceAreaUpdateMessa
 }
 
 const PENDING_PROGRESS: ServiceArea.Progress[] = [
-	{ areaId: 0, status: ServiceArea.OperationalStatus.Operating },
-	{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
-	{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
-	{ areaId: 3, status: ServiceArea.OperationalStatus.Pending },
+	new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Operating }),
+	new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+	new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
+	new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Pending }),
 ];
 
 const FINALIZED_PROGRESS: ServiceArea.Progress[] = [
-	{ areaId: 0, status: ServiceArea.OperationalStatus.Completed },
-	{ areaId: 1, status: ServiceArea.OperationalStatus.Skipped },
+	new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Completed }),
+	new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Skipped }),
 ];
 
 describe('finalizeProgressOnRunEnd', () => {
 	it('should map Operating to Completed and Pending to Skipped when run ends', () => {
 		// Arrange
-		const input: ServiceArea.Progress[] = PENDING_PROGRESS.map((entry) => ({ ...entry }));
+		const input: ServiceArea.Progress[] = PENDING_PROGRESS.map((entry) => new ServiceArea.Progress({ ...entry }));
 
 		// Act
 		const result = finalizeProgressOnRunEnd(input);
@@ -3373,10 +3380,10 @@ describe('finalizeProgressOnRunEnd', () => {
 	it('should keep Completed and Skipped entries unchanged when mixed with active entries', () => {
 		// Arrange
 		const input: ServiceArea.Progress[] = [
-			{ areaId: 0, status: ServiceArea.OperationalStatus.Completed },
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Operating },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Pending },
-			{ areaId: 3, status: ServiceArea.OperationalStatus.Skipped },
+			new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Completed }),
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Pending }),
+			new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Skipped }),
 		];
 
 		// Act
@@ -3405,8 +3412,8 @@ describe('finalizeProgressOnRunEnd', () => {
 	it('should not mutate input entries when finalizing', () => {
 		// Arrange
 		const input: ServiceArea.Progress[] = [
-			{ areaId: 0, status: ServiceArea.OperationalStatus.Operating },
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
+			new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Operating }),
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
 		];
 
 		// Act
@@ -3423,8 +3430,8 @@ describe('finalizeProgressOnRunEnd', () => {
 	it('should keep estimatedTime and other fields on finalized entries', () => {
 		// Arrange
 		const input: ServiceArea.Progress[] = [
-			{ areaId: 0, status: ServiceArea.OperationalStatus.Operating, estimatedTime: 120 },
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Pending, estimatedTime: null },
+			new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Operating, estimatedTime: 120 }),
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending, estimatedTime: null }),
 		];
 
 		// Act
@@ -3462,7 +3469,7 @@ describe('isProgressFinalized', () => {
 		},
 	])('should return $expected when progress contains $label', ({ progress, expected }) => {
 		// Arrange
-		const input: ServiceArea.Progress[] = progress;
+		const input: ServiceArea.Progress[] = progress.map((entry) => new ServiceArea.Progress(entry));
 
 		// Act
 		const result = isProgressFinalized(input);
@@ -3479,11 +3486,11 @@ describe('handleActiveMapChanged — whitelist (Charging is not actively cleanin
 
 	it('should allow updateAttribute when robot is charging', async () => {
 		// Arrange
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
 		const robot = createMockRobot(
 			'test-duid-guard-charging',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			RvcOperationalState.OperationalState.Charging,
 		);
 		const platform = createMockPlatform(areas, undefined, false);
@@ -3504,11 +3511,11 @@ describe('handleActiveMapChanged — whitelist (Charging is not actively cleanin
 		{ label: 'UpdatingMaps', state: RvcOperationalState.OperationalState.UpdatingMaps },
 	])('should skip updateAttribute when robot operationalState is $label', async ({ state }) => {
 		// Arrange
-		const areas: ServiceArea.Area[] = [{ areaId: 5, mapId: 100 } as ServiceArea.Area];
+		const areas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area];
 		const robot = createMockRobot(
 			'test-duid-guard-active',
 			100,
-			[{ areaId: 5, mapId: 100 } as ServiceArea.Area],
+			[new ServiceArea.Area({ areaId: 5, mapId: 100 }) as ServiceArea.Area],
 			state,
 		);
 		const platform = createMockPlatform(areas, undefined, false);
@@ -3608,10 +3615,10 @@ describe('handleServiceAreaUpdate — run-end finalization', () => {
 		const robot = createMockRobot(RUN_END_DUID, 0, undefined, RvcOperationalState.OperationalState.Docked);
 		const { platform, service } = createStatefulProgressPlatform(PENDING_PROGRESS, true);
 		const expected: ServiceArea.Progress[] = [
-			{ areaId: 0, status: ServiceArea.OperationalStatus.Completed },
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Skipped },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Skipped },
-			{ areaId: 3, status: ServiceArea.OperationalStatus.Skipped },
+			new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Completed }),
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Skipped }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Skipped }),
+			new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Skipped }),
 		];
 
 		// Act
@@ -3628,10 +3635,10 @@ describe('handleServiceAreaUpdate — run-end finalization', () => {
 		const robot = createMockRobot(RUN_END_DUID, 0, undefined, RvcOperationalState.OperationalState.Charging);
 		const { platform, service } = createStatefulProgressPlatform(PENDING_PROGRESS, true);
 		const expected: ServiceArea.Progress[] = [
-			{ areaId: 0, status: ServiceArea.OperationalStatus.Completed },
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Skipped },
-			{ areaId: 2, status: ServiceArea.OperationalStatus.Skipped },
-			{ areaId: 3, status: ServiceArea.OperationalStatus.Skipped },
+			new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Completed }),
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Skipped }),
+			new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Skipped }),
+			new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Skipped }),
 		];
 
 		// Act
@@ -3766,8 +3773,8 @@ describe('handleServiceAreaUpdate — Idle branch keeps finalized progress', () 
 		// Arrange
 		const robot = createMockRobot(RUN_END_DUID, 0, undefined, RvcOperationalState.OperationalState.Docked);
 		const stale: ServiceArea.Progress[] = [
-			{ areaId: 0, status: ServiceArea.OperationalStatus.Pending },
-			{ areaId: 1, status: ServiceArea.OperationalStatus.Operating },
+			new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Pending }),
+			new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
 		];
 		const { platform, service } = createStatefulProgressPlatform(stale, false);
 

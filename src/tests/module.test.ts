@@ -2,60 +2,25 @@ import type { PlatformMatterbridge } from 'matterbridge';
 import { LogLevel } from 'matterbridge/logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
+import { createDefaultSettingsSections, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
 import { RoborockMatterbridgePlatform } from '../module.js';
-import { asPartial, createMockLogger, createMockMatterbridge } from './helpers/testUtils.js';
+import { asType, createMockLogger, createMockMatterbridge } from './helpers/testUtils.js';
 
 vi.mock('../services/roborockService.js');
 vi.mock('../types/roborockVacuumCleaner.js');
 vi.mock('node-persist');
 
 function createMockConfig(overrides: Partial<RoborockPluginPlatformConfig> = {}): RoborockPluginPlatformConfig {
-	return asPartial<RoborockPluginPlatformConfig>({
+	return asType<RoborockPluginPlatformConfig>({
 		name: 'Test Platform',
 		type: 'DynamicPlatform',
 		authentication: {
 			username: 'test@example.com',
 			region: 'US',
-			forceAuthentication: false,
 			authenticationMethod: 'VerificationCode',
 		},
-		pluginConfiguration: {
-			whiteList: [],
-			enableServerMode: false,
-			enableMultipleMap: false,
-			sanitizeSensitiveLogs: false,
-			refreshInterval: 30,
-			debug: false,
-			unregisterOnShutdown: false,
-		},
-		advancedFeature: {
-			enableAdvancedFeature: false,
-			settings: {
-				clearStorageOnStartup: false,
-				enableLiveMapUpdates: false,
-				showRoutinesAsRoom: false,
-				includeDockStationStatus: false,
-				includeVacuumErrorStatus: false,
-				forceRunAtDefault: false,
-				useVacationModeToSendVacuumToDock: false,
-				enableCleanModeMapping: false,
-				cleanModeSettings: {
-					vacuuming: { fanMode: 'Balanced', mopRouteMode: 'Standard' },
-					mopping: { waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-					vacmop: { fanMode: 'Balanced', waterFlowMode: 'Medium', mopRouteMode: 'Standard', distanceOff: 25 },
-				},
-				overrideMatterConfiguration: false,
-				matterOverrideSettings: {
-					matterVendorName: 'xxx',
-					matterVendorId: 123,
-					matterProductName: 'yy',
-					matterProductId: 456,
-				},
-				enableEmailNotification: false,
-				emailNotificationSettings: {},
-			},
-		},
+		...createDefaultSettingsSections(),
+		troubleshooting: { debug: false, sanitizeSensitiveLogs: false, unregisterOnShutdown: false },
 		...overrides,
 	});
 }
@@ -74,10 +39,7 @@ describe('RoborockMatterbridgePlatform', () => {
 	describe('constructor', () => {
 		it('should set debug log level when debug is enabled', () => {
 			const debugConfig = createMockConfig({
-				pluginConfiguration: {
-					...mockConfig.pluginConfiguration,
-					debug: true,
-				},
+				troubleshooting: { ...mockConfig.troubleshooting, debug: true },
 			});
 			const validMatterbridge = createMockMatterbridge({});
 
@@ -85,6 +47,32 @@ describe('RoborockMatterbridgePlatform', () => {
 			platform.verifyMatterbridgeVersion = vi.fn().mockReturnValue(true);
 
 			expect(platform.log.logLevel).toBe(LogLevel.DEBUG);
+		});
+
+		it('should set info log level when debug is disabled', () => {
+			const platform = new RoborockMatterbridgePlatform(mockMatterbridge, mockLogger, mockConfig);
+			platform.verifyMatterbridgeVersion = vi.fn().mockReturnValue(true);
+
+			expect(platform.log.logLevel).toBe(LogLevel.INFO);
+		});
+
+		it('should not throw and set info log level when the troubleshooting section is missing', () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>({
+				name: 'Test Platform',
+				authentication: {
+					username: 'test@example.com',
+					region: 'US',
+					authenticationMethod: 'Password',
+					password: 'pw',
+				},
+			});
+			// Act
+			const act = (): RoborockMatterbridgePlatform =>
+				new RoborockMatterbridgePlatform(mockMatterbridge, mockLogger, config);
+			// Assert
+			expect(act).not.toThrow();
+			expect(mockLogger.logLevel).toBe(LogLevel.INFO);
 		});
 	});
 

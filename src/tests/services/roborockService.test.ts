@@ -1,5 +1,5 @@
 import { AnsiLogger } from 'matterbridge/logger';
-import type { ServiceArea } from 'matterbridge/matter/clusters';
+import { ServiceArea } from 'matterbridge/matter/clusters';
 import type { LocalStorage } from 'node-persist';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +16,7 @@ import { MessageRoutingService } from '../../services/messageRoutingService.js';
 import { PollingService } from '../../services/pollingService.js';
 import { RoborockService } from '../../services/roborockService.js';
 import { ServiceContainer } from '../../services/serviceContainer.js';
-import { asPartial } from '../testUtils.js';
+import { asPartial, asType } from '../testUtils.js';
 
 describe('RoborockService - Comprehensive Coverage', () => {
 	let service: RoborockService;
@@ -249,12 +249,12 @@ describe('RoborockService - Comprehensive Coverage', () => {
 					refreshInterval: 10,
 					baseUrl: 'https://api.roborock.com',
 					persist: mockPersist as LocalStorage,
-					configManager: mockConfigWith2FA as PlatformConfigManager,
+					configManager: asType<PlatformConfigManager>(mockConfigWith2FA),
 					container: mockContainer as ServiceContainer,
 					toastMessage: vi.fn(),
 				},
 				mockLogger as AnsiLogger,
-				mockConfigWith2FA as PlatformConfigManager,
+				asType<PlatformConfigManager>(mockConfigWith2FA),
 			);
 
 			vi.mocked(mockAuthCoordinator.authenticate)?.mockResolvedValue(
@@ -349,7 +349,10 @@ describe('RoborockService - Comprehensive Coverage', () => {
 			return asPartial<ServiceArea.Area>({
 				areaId,
 				mapId,
-				areaInfo: { locationInfo: { locationName: name, floorNumber: 0, areaType: 1 }, landmarkInfo: null },
+				areaInfo: new ServiceArea.AreaInfo({
+					locationInfo: { locationName: name, floorNumber: 0, areaType: 1 },
+					landmarkInfo: null,
+				}),
 			});
 		}
 
@@ -527,12 +530,12 @@ describe('RoborockService - Comprehensive Coverage', () => {
 					refreshInterval: 10,
 					baseUrl: 'https://api.roborock.com',
 					persist: mockPersist as LocalStorage,
-					configManager: disabledConfigManager as PlatformConfigManager,
+					configManager: asType<PlatformConfigManager>(disabledConfigManager),
 					container: mockContainer as ServiceContainer,
 					toastMessage: vi.fn(),
 				},
 				mockLogger as AnsiLogger,
-				disabledConfigManager as PlatformConfigManager,
+				asType<PlatformConfigManager>(disabledConfigManager),
 			);
 
 			const callCountBefore = vi.mocked(mockPollingService.activateConsumablePollingOverLocal)?.mock.calls.length ?? 0;

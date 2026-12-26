@@ -2,7 +2,7 @@ import type { MatterbridgeDynamicPlatform } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createDefaultAdvancedFeature } from '../../model/RoborockPluginPlatformConfig.js';
+import { createDefaultCleanModeSettings } from '../../model/RoborockPluginPlatformConfig.js';
 import { DeviceConfigurator } from '../../platform/deviceConfigurator.js';
 import type { DeviceRegistry } from '../../platform/deviceRegistry.js';
 import type { PlatformConfigManager } from '../../platform/platformConfigManager.js';
@@ -731,7 +731,7 @@ describe('DeviceConfigurator', () => {
 				rawConfig: {} as PlatformConfigManager['rawConfig'],
 				isCustomCleanModeMappingEnabled: false,
 				forceRunAtDefault: false,
-				cleanModeSettings: createDefaultAdvancedFeature().settings.cleanModeSettings,
+				cleanModeSettings: createDefaultCleanModeSettings(),
 			});
 			const device = makeMockDevice('duid-default-ids');
 			registry = createMockDeviceRegistry({

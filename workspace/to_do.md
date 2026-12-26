@@ -4,11 +4,19 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [ ] **Manual test email after nodemailer 11 upgrade** — use SEND TEST EMAIL with a real SMTP server
+- [x] **Lint: 531 errors from typescript-eslint 8.77** — fixed without disabling rules; `eslint .` passes (2026-12-26, uncommitted)
+- [ ] **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
+- [ ] **Lint: `unified-signatures` disable pair in `roborockVacuumCleaner.ts` reported unused** — `lint:fix:ci` deletes it; decide whether to keep it
 - [ ] **`main` branch protection still requires Node 25.x checks** — blocks PR #165; CI runs 22, 24 and 26
-- [ ] **Release 1.2.0-rc10** — version bumped on dev (#201), changelog completed after #204; publish from dev once the config migration is checked on a real install (latest release is rc09)
+- [x] **Release 1.2.0-rc10** — published to npm `dev` tag (2026-12-26)
 - [ ] **Config migration: real-install check with an old config** — confirm `configMigration.ts` runs once on a real config from an older version and sets `configVersion`
 - [ ] **Config migration: old-to-new key mapping** — none yet; append a `moveSettings([...])` step when a real key move is needed
 - [ ] **Settings: check account and SMTP password fields on the settings page** — noticed by TA, unverified; confirm whether they show as plain text and mask them if so
+- [ ] **Settings restructure: real-Matterbridge check of the 8-section settings page and password masking** — both passwords use format `password`; not verified in a live UI
+- [ ] **Settings restructure: upgrade with a real config file** — confirm migration step 2 moves old keys to the new sections once, keeps a switch that was off off, and does not re-run on restart
+- [ ] **Settings restructure: manual downgrade from rc10 test** — on a real install, downgrade and confirm every value is restored (old places copied at first start and on saves)
+- [ ] **Settings restructure: changes made while downgraded** — not migrated again; decide whether to handle or document
 - [ ] **Settings: region dropdown and recipient email format on a real Matterbridge settings page** — verified statically only
 - [ ] **Settings: real SMTP check of SEND TEST EMAIL** — confirm success and failure toasts against a real server
 - [ ] **Settings actions: real-install check of RE-LOGIN and CLEAR STORAGE buttons** — confirm toast, restart request, and clean storage on a live Matterbridge

@@ -13,7 +13,7 @@ export class RoborockIoTApi {
 	private readonly api: AxiosInstance;
 	private readonly vacuumNeedAPIV3 = ['roborock.vacuum.ss07']; // Q10 S5 Plus
 
-	constructor(userdata: UserData, logger: AnsiLogger, axiosFactory: AxiosStatic = axios) {
+	constructor(userdata: UserData, logger: AnsiLogger, axiosFactory: Pick<AxiosStatic, 'create'> = axios) {
 		this.logger = logger;
 
 		this.api = axiosFactory.create({

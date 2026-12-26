@@ -150,7 +150,7 @@ describe('DockStationStatus', () => {
 			[DockErrorCode.MaintenanceBrushJammed, RvcOperationalState.ErrorState.BrushJammed],
 			[DockErrorCode.DirtyTankLatchOpen, RvcOperationalState.ErrorState.DirtyWaterTankMissing],
 			[DockErrorCode.NoDustbin, RvcOperationalState.ErrorState.DustBinMissing],
-			[999 as DockErrorCode, RvcOperationalState.ErrorState.UnableToCompleteOperation],
+			[999, RvcOperationalState.ErrorState.UnableToCompleteOperation],
 		] as const)('should map dock error code %i to %s', (code, expected) => {
 			expect(DockStationStatus.parseDockErrorCode(code)).toBe(expected);
 		});

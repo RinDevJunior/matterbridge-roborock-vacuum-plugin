@@ -29,7 +29,7 @@ const FULL_SAVED_SETTINGS = {
 function createMockConfigManager(savedSettings?: Record<string, unknown>): PlatformConfigManager {
 	const rawConfig = asType<RoborockPluginPlatformConfig>({
 		name: 'matterbridge-roborock-vacuum-plugin',
-		advancedFeature: { settings: { emailNotificationSettings: savedSettings } },
+		email: savedSettings,
 	});
 	return asPartial<PlatformConfigManager>({ rawConfig });
 }
@@ -37,7 +37,7 @@ function createMockConfigManager(savedSettings?: Record<string, unknown>): Platf
 function createFormData(settings?: Record<string, unknown>): PlatformConfig {
 	return asType<PlatformConfig>({
 		name: 'matterbridge-roborock-vacuum-plugin',
-		advancedFeature: { settings: { emailNotificationSettings: settings } },
+		email: settings,
 	});
 }
 
@@ -301,6 +301,24 @@ describe('EmailActionHandler', () => {
 			const toasted = mockToast.mock.calls;
 			expect(JSON.stringify(logged)).not.toContain('s3cret-pw');
 			expect(JSON.stringify(toasted)).not.toContain('s3cret-pw');
+		});
+
+		it('should ignore a page value under the old advancedFeature path and use saved values', async () => {
+			// Arrange
+			savedSettings = { ...FULL_SAVED_SETTINGS };
+			instance = buildInstance();
+			const formData = asType<PlatformConfig>({
+				name: 'matterbridge-roborock-vacuum-plugin',
+				advancedFeature: { settings: { emailNotificationSettings: { smtpHost: 'old-path.example.com' } } },
+			});
+			// Act
+			await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
+			// Assert
+			expect(EmailNotificationService).toHaveBeenCalledWith(
+				expect.objectContaining({ smtpHost: 'saved.example.com' }),
+				mockLogger,
+				{ timeoutMs: 20000 },
+			);
 		});
 
 		it('should show unexpected error toast and resolve when resolving settings throws', async () => {

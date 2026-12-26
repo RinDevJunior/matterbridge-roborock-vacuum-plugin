@@ -3,13 +3,13 @@ import { PowerSource, RvcOperationalState } from 'matterbridge/matter/clusters';
 
 import { getBatteryState, getBatteryStatus } from '../../initialData/index.js';
 import type { RoborockMatterbridgePlatform } from '../../module.js';
-import type { BatteryMessage } from '../../roborockCommunication/models/index.js';
 import { decodeFeatureSet } from '../../share/featureSetDecoder.js';
+import type { BatteryUpdatePayload } from '../../types/MessagePayloads.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
 
 export async function handleBatteryUpdate(
 	robot: RoborockVacuumCleaner,
-	message: BatteryMessage,
+	message: BatteryUpdatePayload['data'],
 	platform: RoborockMatterbridgePlatform,
 ): Promise<void> {
 	platform.log.debug(`Handling battery update: ${debugStringify(message)}`);

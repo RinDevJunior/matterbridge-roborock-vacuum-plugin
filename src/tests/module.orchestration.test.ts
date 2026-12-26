@@ -2,9 +2,13 @@ import type { PlatformMatterbridge } from 'matterbridge';
 import type { LocalStorage } from 'node-persist';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
+import {
+	createDefaultSettingsSections,
+	type RoborockPluginPlatformConfig,
+} from '../model/RoborockPluginPlatformConfig.js';
 import initializePlugin, { RoborockMatterbridgePlatform } from '../module.js';
 import type { BurstPollingManager } from '../platform/burstPollingManager.js';
+import { mirrorOldSettings } from '../platform/configMigration.js';
 import type { PlatformRunner } from '../platformRunner.js';
 import type { RoborockService } from '../services/roborockService.js';
 import {
@@ -16,8 +20,17 @@ import {
 	setReadOnlyProperty,
 } from './helpers/testUtils.js';
 
-function createMockConfig(overrides: Partial<RoborockPluginPlatformConfig> = {}): RoborockPluginPlatformConfig {
-	return {
+/** Current layout plus the legacy keys (`advancedFeature`, `forceAuthentication`) that migration reads. */
+type LegacyConfig = RoborockPluginPlatformConfig & {
+	authentication: RoborockPluginPlatformConfig['authentication'] & { forceAuthentication?: boolean };
+	advancedFeature: {
+		enableAdvancedFeature: boolean;
+		settings: Record<string, unknown> & { clearStorageOnStartup?: boolean };
+	};
+};
+
+function createMockConfig(overrides: Partial<RoborockPluginPlatformConfig> = {}): LegacyConfig {
+	return asType<LegacyConfig>({
 		name: 'TestPlatform',
 		authentication: {
 			username: 'test',
@@ -26,44 +39,11 @@ function createMockConfig(overrides: Partial<RoborockPluginPlatformConfig> = {})
 			password: 'test',
 			authenticationMethod: 'Password',
 		},
-		pluginConfiguration: {
-			whiteList: [],
-			sanitizeSensitiveLogs: false,
-			enableMultipleMap: false,
-			unregisterOnShutdown: false,
-			refreshInterval: 60,
-			debug: false,
-			enableServerMode: false,
-		},
-		advancedFeature: {
-			enableAdvancedFeature: false,
-			settings: {
-				clearStorageOnStartup: false,
-				enableLiveMapUpdates: false,
-				showRoutinesAsRoom: false,
-				includeDockStationStatus: false,
-				includeVacuumErrorStatus: false,
-				forceRunAtDefault: false,
-				useVacationModeToSendVacuumToDock: false,
-				enableCleanModeMapping: false,
-				cleanModeSettings: {
-					vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
-					mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
-					vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
-				},
-				overrideMatterConfiguration: false,
-				matterOverrideSettings: {
-					matterVendorName: 'xxx',
-					matterVendorId: 123,
-					matterProductName: 'yy',
-					matterProductId: 456,
-				},
-				enableEmailNotification: false,
-				emailNotificationSettings: {},
-			},
-		},
+		...createDefaultSettingsSections(),
+		troubleshooting: { debug: false, sanitizeSensitiveLogs: false, unregisterOnShutdown: false },
+		advancedFeature: { enableAdvancedFeature: false, settings: { clearStorageOnStartup: false } },
 		...overrides,
-	} satisfies Partial<RoborockPluginPlatformConfig> as RoborockPluginPlatformConfig;
+	});
 }
 
 describe('RoborockMatterbridgePlatform - orchestration', () => {
@@ -246,7 +226,7 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 			expect(saveSpy).toHaveBeenCalledTimes(1);
 			const savedConfig = asType<RoborockPluginPlatformConfig>(saveSpy.mock.calls[0]?.[0]);
 			expect(Object.hasOwn(savedConfig.authentication, 'forceAuthentication')).toBe(false);
-			expect(Object.hasOwn(savedConfig.advancedFeature.settings, 'clearStorageOnStartup')).toBe(false);
+			expect(Object.hasOwn(savedConfig.advancedFeature?.settings ?? {}, 'clearStorageOnStartup')).toBe(false);
 		});
 
 		it('should not save the config when no legacy keys are present', async () => {
@@ -254,6 +234,7 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 			const config = createMockConfig();
 			delete config.authentication.forceAuthentication;
 			delete config.advancedFeature.settings.clearStorageOnStartup;
+			mirrorOldSettings(config);
 			const factoryPlatform = createPlatformFromFactory(config);
 			const saveSpy = vi.spyOn(factoryPlatform, 'saveConfig').mockImplementation(() => {});
 			vi.spyOn(factoryPlatform.discovery, 'discoverDevices').mockImplementation(async () => {
@@ -265,7 +246,24 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 			await factoryPlatform.onStart('test');
 			// Assert
 			expect(saveSpy).not.toHaveBeenCalled();
-			expect(factoryPlatform.config.configVersion).toBe(1);
+			expect(factoryPlatform.config.configVersion).toBe(2);
+		});
+
+		it('should save the old sections before returning early for legacy clearStorageOnStartup when no marker is present', async () => {
+			// Arrange
+			const config = createMockConfig();
+			config.advancedFeature.enableAdvancedFeature = true;
+			config.advancedFeature.settings.clearStorageOnStartup = true;
+			const factoryPlatform = createPlatformFromFactory(config);
+			const saveSpy = vi.spyOn(factoryPlatform, 'saveConfig').mockImplementation(() => {});
+			// Act
+			await factoryPlatform.onStart('test');
+			// Assert
+			expect(saveSpy).toHaveBeenCalledTimes(1);
+			const savedConfig = asType<RoborockPluginPlatformConfig>(saveSpy.mock.calls[0]?.[0]);
+			expect(savedConfig.pluginConfiguration).toBeDefined();
+			expect(savedConfig.oldSettingsCopied).toBe(true);
+			expect(factoryPlatform['pendingLegacyClearStorage']).toBe(true);
 		});
 
 		it('should warn and continue startup when saving the migrated config throws', async () => {
@@ -502,15 +500,7 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 				mockMatterbridge,
 				mockLogger,
 				createMockConfig({
-					pluginConfiguration: {
-						whiteList: [],
-						sanitizeSensitiveLogs: false,
-						enableMultipleMap: false,
-						unregisterOnShutdown: true,
-						refreshInterval: 60,
-						debug: false,
-						enableServerMode: false,
-					},
+					troubleshooting: { debug: false, sanitizeSensitiveLogs: false, unregisterOnShutdown: true },
 				}),
 			);
 			(p as { ready?: Promise<void> }).ready = Promise.resolve();

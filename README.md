@@ -60,8 +60,8 @@ Requires matterbridge@3.11.8
 - **By default, one Matterbridge instance supports one Roborock vacuum.**
   If you have more than one vacuum, you can either:
   - Run separate Matterbridge instances (one per vacuum), or
-  - **Enable server mode** in the plugin configuration — this allows a single Matterbridge instance to host multiple vacuums at once.
-- To control which device(s) are exposed, add their **DUID(s)** to the **White List** in the plugin configuration. If the list is empty, all supported devices are exposed (limited to one unless Server Mode is enabled).
+  - Turn on **Add each vacuum as its own Matter device** in **Your vacuums** — this allows a single Matterbridge instance to host multiple vacuums at once.
+- To control which device(s) are exposed, add their **DUID(s)** to **Only use these vacuums** in **Your vacuums**. If the list is empty, all supported devices are exposed (limited to one unless **Add each vacuum as its own Matter device** is on).
 
   More details available here: [Discussion #264](https://github.com/Luligu/matterbridge/discussions/264)
 
@@ -73,7 +73,7 @@ To get the **DUID** for your devices, you have three options:
 
 **Option 1: Pick from the list in Matterbridge (recommended)**
 
-1. Open the plugin configuration and go to **White list devices**.
+1. Open the plugin configuration and go to **Only use these vacuums** in **Your vacuums**.
 2. Click the **+ / Add a device from the list** button and choose the vacuum(s).
 3. Click **Save**.
 
@@ -106,16 +106,18 @@ With the **Email code** authentication method:
 
 #### Troubleshooting buttons
 
-- **RE-LOGIN** (Account): deletes the saved Roborock login now. Restart Matterbridge and the plugin logs in again.
-- **CLEAR STORAGE** (Plugin configuration): deletes all data the plugin saved and removes its devices. Restart Matterbridge, then log in again.
+- **RE-LOGIN** (Roborock account): deletes the saved Roborock login now. Restart Matterbridge and the plugin logs in again.
+- **CLEAR STORAGE** (Troubleshooting): deletes all data the plugin saved and removes its devices. Restart Matterbridge, then log in again.
 
 Upgrading: the old "Force Authentication" and "Clear Storage On Startup" switches are gone. If one was on, it runs once at the next start and is then removed from your settings.
 
+Upgrading: settings are now grouped into new sections and the "Enable advanced features" switch is gone. Your saved values move automatically at the first start. A feature that was off stays off.
+
 #### Email notifications
 
-- **SEND TEST EMAIL** (Email server settings): sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
+- **SEND TEST EMAIL** (Email notifications): sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
 - The plugin no longer sends a test email at every start.
-- **Refresh interval** has a minimum of 30 seconds. A lower saved value is raised to 30 seconds, and the log shows one warning.
+- **Check for updates every (seconds)** has a minimum of 30 seconds. A lower saved value is raised to 30 seconds, and the log shows one warning.
 - **Region** now shows names (United States / Americas, Europe, China, Russia). Saved values are unchanged.
 
 ---
