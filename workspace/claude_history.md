@@ -4,6 +4,18 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-27 — Dev dependency upgrades: vitest 5 (branch feat/restructure-settings)
+
+**Task:** Clear `npm audit` findings and upgrade to vitest 5.
+**Changes:**
+
+- `package.json`, `package-lock.json` — vitest and `@vitest/coverage-v8` ^5.1.2, rimraf ^6.1.6, npm-check-updates ^23.1.1
+- `src/tests/helpers/testUtils.ts`, `src/tests/roborockCommunication/local/localNetworkClient.reconnect.test.ts` — explicit return types for two mock factories (TS2883 under vitest 5)
+
+**Outcome:** Format, lint, type-check, tests and `eslint .` pass. `npm audit` has 3 low dev-only findings (katex under `@eslint/markdown`); production audit is clean. Not committed.
+
+---
+
 ## 2026-12-26 — Fix ESLint errors after typescript-eslint 8.77 (branch feat/restructure-settings)
 
 **Task:** Fix all ESLint errors after the typescript-eslint 8.77.0 upgrade, production code first, then tests, without disabling rules.

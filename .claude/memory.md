@@ -89,6 +89,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- npm/OS/shell footguns -->
 
+- **TS 7 + oxlint (Dec 27, 2026, planned):** TS 7.1.2 emits identical JS and same `tsc` error format; run `npm link matterbridge` after any npm install, or type-aware oxlint reports false errors.
 - **Edit tab counts (Dec 26):** Edit fails silently on wrong tab depth; check with `grep -n '...' file | od -c` before retrying, and anchor on unique text.
 - Windows CRLF checkout: `format:ci` rewrites ~400 files to LF, shown as `M` in `git status` with no content diff (`git diff --numstat` lists real changes).
 - `*:ci` scripts must avoid raw POSIX shell syntax (`>/dev/null`, `;` chaining) — npm defaults to cmd.exe on Windows and it can't parse them; wrap in a node script instead (see `scripts/run-test-summary.mjs`).

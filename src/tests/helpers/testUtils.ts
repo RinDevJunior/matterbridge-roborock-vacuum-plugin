@@ -57,7 +57,11 @@ export function makeMockClientRouter(overrides: Partial<Record<string, unknown>>
 	} as Partial<ClientRouter> as ClientRouter;
 }
 
-export function makeLocalClientStub(overrides: Partial<Record<string, unknown>> = {}) {
+export interface MockLocalClientStub extends MockLocalClient {
+	isReady: ReturnType<typeof vi.fn>;
+}
+
+export function makeLocalClientStub(overrides: Partial<Record<string, unknown>> = {}): MockLocalClientStub {
 	return {
 		connect: vi.fn(),
 		disconnect: vi.fn(),
