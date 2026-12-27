@@ -1,10 +1,10 @@
-/* eslint-disable no-console, n/no-process-exit */
+/* oxlint-disable no-console, unicorn/no-process-exit */
 import { spawnSync } from 'node:child_process';
 
 const MAX_LINES = 25;
 
 const STEPS = [
-	{ name: 'lint', command: 'npm run lint' },
+	{ name: 'lint', command: 'npm run lint -- -f unix' },
 	{ name: 'type-check', command: 'npm run type-check:ci' },
 	{ name: 'dup-check', command: 'npm run dup-check' },
 	{ name: 'format:check', command: 'npm run format:check' },
@@ -38,7 +38,8 @@ function summarize(name, stdout, stderr, code) {
 		case 'lint':
 			return {
 				pass: false,
-				detail: compactLines(output, [/\berror\b/i, /✖/, /ESLint/]).join('\n') || 'lint failed',
+				detail:
+					compactLines(output, [/\[(Error|Warning)(\/[^\]]*)?\]$/, /^\s*x /, /Failed to/]).join('\n') || 'lint failed',
 			};
 		case 'type-check':
 			return {

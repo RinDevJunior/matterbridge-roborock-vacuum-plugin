@@ -1,4 +1,4 @@
-/* eslint-disable n/no-process-exit */
+/* oxlint-disable unicorn/no-process-exit */
 import { spawnSync } from 'node:child_process';
 
 spawnSync('npx vitest run --reporter=junit --outputFile=test-report.junit.xml', {

@@ -1,4 +1,4 @@
-/* eslint-disable no-console, n/no-process-exit */
+/* oxlint-disable no-console, unicorn/no-process-exit */
 import { spawnSync } from 'node:child_process';
 
 const MAX_LINES = 30;

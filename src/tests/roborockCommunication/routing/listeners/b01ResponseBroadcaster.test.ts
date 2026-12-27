@@ -82,7 +82,7 @@ describe('B01ResponseBroadcaster', () => {
 			requiresBody: false,
 			duid: 'test-duid',
 			onMessage: vi.fn(() => {
-				// eslint-disable-next-line @typescript-eslint/only-throw-error
+				// oxlint-disable-next-line typescript/only-throw-error
 				throw 'raw string error';
 			}),
 		};

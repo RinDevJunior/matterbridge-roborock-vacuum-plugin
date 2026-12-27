@@ -74,6 +74,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 <!-- Things to avoid — bugs found, anti-patterns, footguns -->
 
 - Prettier (`format:ci`) rewraps `fn({` into `fn(\n\t{`, so multi-line Edit anchors fail after a format run; re-Read before editing.
+- `lint:fix(:ci)` with `matterbridge` unlinked auto-deletes valid type assertions (Dec 27, 2026); run `npm link matterbridge` first, and check `git diff` if it already ran.
 - `handleCleaningWithoutInfo`'s `selectedAreas[0]` pin (`serviceAreaHandler.ts:311`) reuses last-known `currentArea` first (PR #150) — sole call site of that read; re-verified Aug 3 against real-S8 log (34/34). `AreaManagementService.lastKnownAreaCache` never existed in `src/` — don't rely on it.
 - `resolveAreaFromCleaningInfo`'s falsy-zero check is fixed (`mappedArea === undefined`, `serviceAreaHandler.ts:405`) — confirmed correct Jul 25, no gap.
 - `modeResolver.ts` `createDefaultModeResolver`/`createSmartModeResolver` OneTime branch (pre-fix Jul 22) always returned mode 11 regardless of `configs`; real `seq_type` reaches it on any non-B01 device. Fix: gate on `configs.some(mode===11)`, computed once per factory call.
@@ -89,7 +90,8 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- npm/OS/shell footguns -->
 
-- **TS 7 + oxlint (Dec 27, 2026, planned):** TS 7.1.2 emits identical JS and same `tsc` error format; run `npm link matterbridge` after any npm install, or type-aware oxlint reports false errors.
+- **TS 7 + oxlint (Dec 27, 2026):** ESLint is gone, rules live in `.oxlintrc.json` (`// oxlint-disable`); run `npm link matterbridge` after any npm install, or type-aware lint reports false errors.
+- **TS 7 language server (Dec 27, 2026):** after a TS 6→7 install, a running server reports "Cannot find name 'Promise'"; restart the TS server, the tsconfig is fine.
 - **Edit tab counts (Dec 26):** Edit fails silently on wrong tab depth; check with `grep -n '...' file | od -c` before retrying, and anchor on unique text.
 - Windows CRLF checkout: `format:ci` rewrites ~400 files to LF, shown as `M` in `git status` with no content diff (`git diff --numstat` lists real changes).
 - `*:ci` scripts must avoid raw POSIX shell syntax (`>/dev/null`, `;` chaining) — npm defaults to cmd.exe on Windows and it can't parse them; wrap in a node script instead (see `scripts/run-test-summary.mjs`).

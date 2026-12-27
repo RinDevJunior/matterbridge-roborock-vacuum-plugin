@@ -81,7 +81,7 @@ Read `.claude/memory.md` at session start. Append durable insights after answeri
 
 ## Project Context
 
-- TypeScript 5.x / ESNext, pure ES modules
+- TypeScript 7 / ESNext, pure ES modules
 - Entry point: `src/module.ts`
 - Architecture layers: `platform/` → `services/` → `core/` → `roborockCommunication/`
 - Tests in: `src/tests/`

@@ -1,4 +1,4 @@
-/* eslint-disable no-console, n/no-process-exit */
+/* oxlint-disable no-console, unicorn/no-process-exit */
 // Run only the tests that import the changed files under src/ (uncommitted + untracked).
 // Vitest's own module graph finds them. Changes outside src/ are ignored on purpose:
 // passing package.json would make vitest run the full suite.

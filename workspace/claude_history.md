@@ -4,6 +4,23 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-27 — TypeScript 7 and ESLint replaced by oxlint (branch feat/restructure-settings)
+
+**Task:** Upgrade to TypeScript 7.1.2 and replace ESLint with oxlint 1.99.0 + oxlint-tsgolint (variant A: eslint-plugin-n and simple-import-sort run as oxlint JS plugins).
+**Changes:**
+
+- `package.json`, `package-lock.json` — typescript 7.1.2, oxlint 1.99.0, oxlint-tsgolint; eslint kept only as an unused peer
+- `.oxlintrc.json` (new) — oxlint rules replacing `eslint.config.js` (deleted)
+- `.prettierignore` (new) — Prettier ignore list
+- `tsconfig.vitest.json` — deleted
+- `.github/workflows/build.yml`, `.github/workflows/publish.yml` — `format:check` added to CI; JSON/Markdown lint dropped
+- `scripts/*.mjs` — wrapper scripts updated for oxlint
+- `src/**` — 4 unused private fields removed (exact files not itemised)
+
+**Outcome:** Pass. 309 files, 4140 tests, all gates green; reviewer APPROVE. Not committed. Pending: commit (include untracked `.oxlintrc.json`, `.prettierignore`); `wiki/` submodule needs its own commit, then pointer update.
+
+---
+
 ## 2026-12-27 — Dev dependency upgrades: vitest 5 (branch feat/restructure-settings)
 
 **Task:** Clear `npm audit` findings and upgrade to vitest 5.

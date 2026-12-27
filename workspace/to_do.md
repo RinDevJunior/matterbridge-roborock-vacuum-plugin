@@ -4,6 +4,10 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [x] **TypeScript 7 + oxlint replaces ESLint** — gates pass, reviewer APPROVE (2026-12-27, uncommitted)
+- [ ] **Commit TS 7 / oxlint work** — include untracked `.oxlintrc.json` and `.prettierignore`
+- [ ] **wiki/ submodule** — commit wiki edits in the submodule first, then update the pointer
+- [ ] **`.github/instructions` files still say TypeScript 5.x** — update to TypeScript 7
 - [x] **vitest 5 upgrade and audit fixes** — done, gates pass (2026-12-27, uncommitted)
 - [ ] **Local Node below npm-check-updates 23 requirement** — needs 24.15+, this machine has 24.13.1 (install warning only)
 - [ ] **Manual test email after nodemailer 11 upgrade** — use SEND TEST EMAIL with a real SMTP server

@@ -234,7 +234,7 @@ After `plan.md`, append new architectural decisions to `.claude/memory.md` (max 
 
 ## Project Context
 
-- TypeScript 5.x / ESNext, pure ES modules
+- TypeScript 7 / ESNext, pure ES modules
 - Architecture: Layered (Platform → Services → Core Domain → Communication)
 - DI container: `src/services/serviceContainer.ts`
 - Entry point: `src/module.ts`

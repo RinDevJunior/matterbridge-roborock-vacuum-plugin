@@ -1,7 +1,7 @@
-/* eslint-disable no-console, n/no-process-exit */
+/* oxlint-disable no-console, unicorn/no-process-exit */
 import { spawnSync } from 'node:child_process';
 
-const GLOB = '**/*.{js,jsx,ts,tsx,json,css,md}';
+const GLOB = '**/*.{js,jsx,mjs,ts,tsx,json,css,md}';
 const MAX_FILES = 30;
 
 const { status, stdout, stderr } = spawnSync(`npx prettier --write "${GLOB}"`, {

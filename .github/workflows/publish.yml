@@ -58,6 +58,9 @@ jobs:
       - name: Lint the plugin
         run: npm run lint
 
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Test the plugin
         run: npm run test
 
@@ -101,6 +104,9 @@ jobs:
 
       - name: Lint the plugin
         run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
 
       - name: Test the plugin
         run: npm run test

@@ -1,5 +1,3 @@
-// eslint-disable
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
 // vite.config.ts
 

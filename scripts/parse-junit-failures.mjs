@@ -1,4 +1,4 @@
-/* eslint-disable no-console, n/no-process-exit */
+/* oxlint-disable no-console, unicorn/no-process-exit */
 import { existsSync, readFileSync } from 'node:fs';
 
 const REPORT = 'test-report.junit.xml';
