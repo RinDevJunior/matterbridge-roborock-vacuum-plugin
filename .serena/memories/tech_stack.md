@@ -1,0 +1,5 @@
+- TypeScript 7 (pinned, also in `overrides`), ESM, `module: nodenext`, strict. Node 22.13+, 24, 26.
+- npm. Tests vitest 5; lint oxlint + oxlint-tsgolint, rules in `.oxlintrc.json` (no ESLint; some eslint plugins run as oxlint JS plugins); format Prettier; duplicates jscpd.
+- `matterbridge` is not a dependency: globally installed, then `npm link matterbridge`. Every `npm install`/`npm audit fix` drops the link; unlinked, lint reports false errors and `lint:fix` deletes valid type assertions.
+- CI pins the Matterbridge version via `precondition` script.
+- Published content is the `files` allowlist in `package.json`, checked by `scripts/check-package-content.mjs`.

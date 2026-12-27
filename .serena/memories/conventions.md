@@ -1,0 +1,6 @@
+- Style in `prettier.config.js`: tabs, single quotes, width 120, LF.
+- Relative imports end in `.js`; type-only imports use `import type`. Import order enforced by lint.
+- Suppressions are `// oxlint-disable...`; avoid, fix the code instead.
+- matter.js structs: construct with `new <Cluster>.<Struct>(...)`, not object literals.
+- Config changes: append-only steps in `src/platform/configMigration.ts`; migrated keys get no schema `default`; schema is `matterbridge-roborock-vacuum-plugin.schema.json`.
+- Commit messages: `.claude/templates/commit-message.md` (no attribution lines). PRs: `.claude/templates/pull-request.md`, base `dev`.
