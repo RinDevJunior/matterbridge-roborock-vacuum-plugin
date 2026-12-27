@@ -4,6 +4,9 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [x] **Package content check and Dependabot** — gates pass (2026-12-27, uncommitted)
+- [ ] **Old `.npmignore` let `.cli-session.json` into local packs** — CI publishes from a clean checkout, so releases should not have it; check only if any version was published or a tarball shared from this machine
+- [ ] **README screenshots are no longer in the npm package** — relative `./screenshot/` links only resolve on GitHub and npmjs; decide whether to make them absolute
 - [x] **TypeScript 7 + oxlint replaces ESLint** — gates pass, reviewer APPROVE (2026-12-27, uncommitted)
 - [ ] **Commit TS 7 / oxlint work** — include untracked `.oxlintrc.json` and `.prettierignore`
 - [ ] **wiki/ submodule** — commit wiki edits in the submodule first, then update the pointer

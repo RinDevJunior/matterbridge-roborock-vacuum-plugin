@@ -4,6 +4,20 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-27 — Package content check and Dependabot (branch chore/typescript7-oxlint)
+
+**Task:** Add a CI check of the published package and a Dependabot config.
+**Changes:**
+
+- `package.json` — `files` allowlist; `.npmignore` deleted
+- `scripts/check-package-content.mjs` (new) — fails on private or test files, or missing entry point or schema
+- `.github/workflows/build.yml` — `package` job (audit of production dependencies, build, content check)
+- `.github/dependabot.yml` (new) — weekly npm and GitHub Actions updates against `dev`
+
+**Outcome:** Pass. Package went from 2562 to 1163 files; packed tarball installs and `dist/module.js` imports. Not committed.
+
+---
+
 ## 2026-12-27 — TypeScript 7 and ESLint replaced by oxlint (branch feat/restructure-settings)
 
 **Task:** Upgrade to TypeScript 7.1.2 and replace ESLint with oxlint 1.99.0 + oxlint-tsgolint (variant A: eslint-plugin-n and simple-import-sort run as oxlint JS plugins).

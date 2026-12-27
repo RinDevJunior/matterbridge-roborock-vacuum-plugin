@@ -8,6 +8,18 @@
 	"type": "module",
 	"main": "dist/module.js",
 	"types": "dist/module.d.ts",
+	"files": [
+		"dist",
+		"!dist/tests",
+		"docs/README_*.md",
+		"docs/state_resolution_matrix.md",
+		"docs/status.md",
+		"docs/vacuum_error_code_mapping.md",
+		"matterbridge-roborock-vacuum-plugin.schema.json",
+		"matterbridge-roborock-vacuum-plugin.config.json",
+		"CHANGELOG.md",
+		"logo.png"
+	],
 	"publishConfig": {
 		"access": "public"
 	},
