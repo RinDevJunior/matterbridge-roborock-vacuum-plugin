@@ -47,8 +47,36 @@ jobs:
       - name: Lint the project
         run: npm run lint
 
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Test the project
         run: npm run test
 
       - name: Build (optional)
         run: npm run build
+
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          registry-url: 'https://registry.npmjs.org/'
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+      - name: Install dependencies
+        run: npm ci && npm run precondition && npm run deepClean && npm install && npm link matterbridge
+
+      - name: Build
+        run: npm run build
+
+      - name: Check package content
+        run: node scripts/check-package-content.mjs

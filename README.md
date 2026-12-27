@@ -35,8 +35,8 @@
   <a href="https://github.com/prettier/prettier">
     <img src="https://img.shields.io/badge/styled_with-Prettier-f8bc45.svg?logo=prettier" alt="styled with prettier" />
   </a>
-  <a href="https://github.com/eslint/eslint">
-    <img src="https://img.shields.io/badge/linted_with-ES_Lint-4B32C3.svg?logo=eslint" alt="linted with eslint" />
+  <a href="https://github.com/oxc-project/oxc">
+    <img src="https://img.shields.io/badge/linted_with-oxlint-2B3C5A.svg" alt="linted with oxlint" />
   </a>
   <a href="https://www.npmjs.com/package/node-ansi-logger">
     <img src="https://img.shields.io/badge/powered%20by-node--ansi--logger-blue" alt="powered by node-ansi-logger" />

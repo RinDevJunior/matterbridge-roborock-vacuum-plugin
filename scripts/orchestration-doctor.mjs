@@ -1,4 +1,4 @@
-/* eslint-disable no-console, n/no-process-exit */
+/* oxlint-disable no-console, unicorn/no-process-exit */
 // Orchestration doctor — a fast health check for the .claude/ orchestration setup.
 //
 // Catches the silent breakage that hurts most: a skill/agent/style with missing

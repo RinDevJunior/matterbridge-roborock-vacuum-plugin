@@ -4,6 +4,15 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [x] **Package content check and Dependabot** — gates pass (2026-12-27, uncommitted)
+- [ ] **Old `.npmignore` let `.cli-session.json` into local packs** — CI publishes from a clean checkout, so releases should not have it; check only if any version was published or a tarball shared from this machine
+- [ ] **README screenshots are no longer in the npm package** — relative `./screenshot/` links only resolve on GitHub and npmjs; decide whether to make them absolute
+- [x] **TypeScript 7 + oxlint replaces ESLint** — gates pass, reviewer APPROVE (2026-12-27, uncommitted)
+- [ ] **Commit TS 7 / oxlint work** — include untracked `.oxlintrc.json` and `.prettierignore`
+- [ ] **wiki/ submodule** — commit wiki edits in the submodule first, then update the pointer
+- [ ] **`.github/instructions` files still say TypeScript 5.x** — update to TypeScript 7
+- [x] **vitest 5 upgrade and audit fixes** — done, gates pass (2026-12-27, uncommitted)
+- [ ] **Local Node below npm-check-updates 23 requirement** — needs 24.15+, this machine has 24.13.1 (install warning only)
 - [ ] **Manual test email after nodemailer 11 upgrade** — use SEND TEST EMAIL with a real SMTP server
 - [x] **Lint: 531 errors from typescript-eslint 8.77** — fixed without disabling rules; `eslint .` passes (2026-12-26, uncommitted)
 - [ ] **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI

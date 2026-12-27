@@ -247,7 +247,7 @@ export class LocalNetworkClient extends AbstractClient {
 		return totalLength <= buffer.length;
 	}
 
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	// oxlint-disable-next-line typescript/no-explicit-any
 	private safeHandler<T extends (...args: any[]) => Promise<void>>(fn: T): (...args: Parameters<T>) => void {
 		return (...args: Parameters<T>) => {
 			fn.apply(this, args).catch((error: unknown) => {

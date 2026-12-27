@@ -21,7 +21,19 @@ vi.mock('node:net', () => {
 const DUID = 'device-001';
 const IP = '192.168.1.100';
 
-function makeMockSocket() {
+type MockSocket = EventEmitter & {
+	connect: ReturnType<typeof vi.fn>;
+	destroy: ReturnType<typeof vi.fn>;
+	write: ReturnType<typeof vi.fn>;
+	setTimeout: ReturnType<typeof vi.fn>;
+	address: ReturnType<typeof vi.fn>;
+	readyState: string;
+	destroyed: boolean;
+	writable: boolean;
+	readable: boolean;
+};
+
+function makeMockSocket(): MockSocket {
 	return Object.assign(new EventEmitter(), {
 		connect: vi.fn(),
 		destroy: vi.fn(),

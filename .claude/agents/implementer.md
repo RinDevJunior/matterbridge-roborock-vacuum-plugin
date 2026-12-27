@@ -76,7 +76,7 @@ After implementation, append any pitfalls or patterns to the matching section yo
 ## Coding Standards
 
 - Prefer the smallest working diff — reuse existing helpers/utils/types before writing new ones; no speculative abstractions
-- TypeScript 5.x / ESNext, pure ES modules — never `require` or `module.exports`
+- TypeScript 7 / ESNext, pure ES modules — never `require` or `module.exports`
 - No `any` — use `unknown` with narrowing
 - `public`/`private`/`protected` on all class members
 - `readonly` for properties that do not change after init

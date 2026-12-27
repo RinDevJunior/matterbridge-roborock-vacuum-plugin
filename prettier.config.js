@@ -6,7 +6,7 @@ prettier.config.js
 Prettier:
 
 How to install:
-  npm install --save-dev prettier eslint-config-prettier eslint-plugin-prettier
+  npm install --save-dev prettier
 
 
 Add package.json scripts:
