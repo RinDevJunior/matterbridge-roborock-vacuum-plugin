@@ -1,5 +1,10 @@
 {
 	"mcpServers": {
+		"serena": {
+			"type": "stdio",
+			"command": "serena",
+			"args": ["start-mcp-server", "--context", "claude-code", "--project", ".", "--open-web-dashboard", "False"]
+		},
 		"glob-grep": {
 			"type": "stdio",
 			"command": "node",
