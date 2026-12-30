@@ -1,8 +1,0 @@
-{
-	"context_servers": {
-		"codecov": {
-			"command": "npx",
-			"args": ["codecov-mcp"]
-		}
-	}
-}
