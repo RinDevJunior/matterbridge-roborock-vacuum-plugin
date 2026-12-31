@@ -47,6 +47,24 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
+      # Skipped pull requests still check changed Markdown, on one required job only.
+      - name: Checkout code for the Markdown check
+        if: needs.changes.outputs.run_ci == 'false' && matrix.os == 'ubuntu-latest' && matrix.node-version == '24.x'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check formatting of changed Markdown
+        if: needs.changes.outputs.run_ci == 'false' && matrix.os == 'ubuntu-latest' && matrix.node-version == '24.x'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package-lock.json').packages['node_modules/prettier'].version")
+          git diff --name-only -z --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" -- '*.md' |
+            xargs -0 -r npx --yes "prettier@$version" --check
+
       - name: Checkout code
         if: needs.changes.outputs.run_ci != 'false'
         uses: actions/checkout@v7

@@ -2,75 +2,91 @@
 
 Completed items have been archived to `workspace/to_do_archive.md`. This file tracks active pending work only.
 
+`[ ]` planned, `[~]` in progress (code changed, not yet merged into `dev`), `[x]` done.
+
 ## Pending
 
-- [x] **Skip PR CI for docs-only and version-bump PRs** — gates pass (2026-12-31, uncommitted)
-- [ ] **CI skip: check on GitHub** — a docs-only PR reports the four required checks as passed; a code PR runs all steps
-- [x] **CI skip: allow version-only `package-lock.json` changes and the `wiki` pointer** — approved and done (2026-12-31, uncommitted)
-- [ ] **CI skip: Markdown is not format-checked on skipped PRs** — `format:check` covers `*.md`; decide whether to check changed files in the `changes` job
-- [x] **binary-parser 3.0.0 upgrade** — gates pass (2026-12-31, uncommitted)
-- [ ] **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
-- [ ] **Duplicate vacuum row fix** — logic done; update tests, then check the devices page on a real Matterbridge (2026-12-31)
-- [x] **Package content check and Dependabot** — gates pass (2026-12-27, uncommitted)
-- [ ] **Old `.npmignore` let `.cli-session.json` into local packs** — CI publishes from a clean checkout, so releases should not have it; check only if any version was published or a tarball shared from this machine
-- [ ] **README screenshots are no longer in the npm package** — relative `./screenshot/` links only resolve on GitHub and npmjs; decide whether to make them absolute
-- [x] **TypeScript 7 + oxlint replaces ESLint** — gates pass, reviewer APPROVE (2026-12-27, uncommitted)
-- [ ] **Commit TS 7 / oxlint work** — include untracked `.oxlintrc.json` and `.prettierignore`
-- [ ] **wiki/ submodule** — commit wiki edits in the submodule first, then update the pointer
-- [ ] **`.github/instructions` files still say TypeScript 5.x** — update to TypeScript 7
-- [x] **vitest 5 upgrade and audit fixes** — done, gates pass (2026-12-27, uncommitted)
-- [ ] **Local Node below npm-check-updates 23 requirement** — needs 24.15+, this machine has 24.13.1 (install warning only)
-- [ ] **Manual test email after nodemailer 11 upgrade** — use SEND TEST EMAIL with a real SMTP server
-- [x] **Lint: 531 errors from typescript-eslint 8.77** — fixed without disabling rules; `eslint .` passes (2026-12-26, uncommitted)
-- [ ] **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
-- [ ] **Lint: `unified-signatures` disable pair in `roborockVacuumCleaner.ts` reported unused** — `lint:fix:ci` deletes it; decide whether to keep it
-- [ ] **`main` branch protection still requires Node 25.x checks** — blocks PR #165; CI runs 22, 24 and 26
-- [x] **Release 1.2.0-rc10** — published to npm `dev` tag (2026-12-26)
-- [ ] **Config migration: real-install check with an old config** — confirm `configMigration.ts` runs once on a real config from an older version and sets `configVersion`
-- [ ] **Config migration: old-to-new key mapping** — none yet; append a `moveSettings([...])` step when a real key move is needed
-- [ ] **Settings: check account and SMTP password fields on the settings page** — noticed by TA, unverified; confirm whether they show as plain text and mask them if so
-- [ ] **Settings restructure: real-Matterbridge check of the 8-section settings page and password masking** — both passwords use format `password`; not verified in a live UI
-- [ ] **Settings restructure: upgrade with a real config file** — confirm migration step 2 moves old keys to the new sections once, keeps a switch that was off off, and does not re-run on restart
-- [ ] **Settings restructure: manual downgrade from rc10 test** — on a real install, downgrade and confirm every value is restored (old places copied at first start and on saves)
-- [ ] **Settings restructure: changes made while downgraded** — not migrated again; decide whether to handle or document
-- [ ] **Settings: region dropdown and recipient email format on a real Matterbridge settings page** — verified statically only
-- [ ] **Settings: real SMTP check of SEND TEST EMAIL** — confirm success and failure toasts against a real server
-- [ ] **Settings actions: real-install check of RE-LOGIN and CLEAR STORAGE buttons** — confirm toast, restart request, and clean storage on a live Matterbridge
-- [ ] **Settings actions: migration on a real config** — verify old `forceAuthentication` and `clearStorageOnStartup` set to true apply once and are removed
-- [ ] **Guided setup: real-install check of add-from-list button** — confirm it appears for the nested `pluginConfiguration.whiteList`
-- [ ] **Guided setup: real-device check of SEND CODE / VERIFY** — end to end login with a real verification code
-- [ ] **Real-device check of rc07 over several days** — beyond the one full clean passed on 2026-10-18; watch for stuck transactions
-- [ ] **PR #165 (dev to main, 1.2.0 release PR)** — still open; description updated 2026-10-18; public 1.2.0 still needs version bump + GitHub release
-- [ ] **Older issues #107, #80, #69, #63, #42** — unchanged
-- [ ] **Q10 RvcOperationalState badge follow-up (issue #166 residual)** — Q10 raw 101/103 can still show "Error" on the Matter RvcOperationalState badge; may need stateResolver.ts or function.ts
-- [ ] **V1 legacy room fallback real-device validation** — currentArea updates via V1 fallback during real clean (cleaning_info absent from status pushes)
-- [ ] **V1 zone/wall coordinate-unit real-device validation** — confirm mapParser blocks 9/10/12 use raw mm on a device with virtual walls/no-go zones
-- [ ] **buildCleanCommand room collapse investigation (Bug B)** — app_start sent without room list when "all rooms" selected
-- [ ] **Q10 S5+ battery reading investigation (postponed 2026-07-11)** — see `workspace/investigate-battery-capacity-q10/answer.md`; open: 10+ min debug log spanning a battery change, confirm `refreshInterval` and local vs MQTT-only mode, ask whether restart un-sticks the value
-- [ ] **ChangeToMode(Mapping) support** — deferred; no dispatcher command across V1-protocol devices
-- [ ] **B01/Q10 currentArea real-device validation** — multi-room cleaning tracks the room correctly
-- [ ] **RVC estimatedEndTime real-device validation** — V1/B01/Q10 `clean_percent` tracks progress with `enableEstimatedEndTime`
-- [ ] **RVC SkipArea real-device validation** — expect success on V10, `InvalidInMode` on B01/Q7
-- [ ] **Live-device: full multi-room clean** — Completed/Skipped stay after docking; next Start shows Pending (PR #175/#176)
-- [ ] **Live-device: pause→resume** — progress preserved across pause/resume
-- [ ] **Live-device: skip rooms (PR #174 native API)** — skip current and non-active rooms
-- [ ] **Real-device test of selectAreas fix with restart (PR #184)** — scheduled Apple Home clean after Matterbridge restart; one full cycle passed 2026-10-18; restart case still open; confirm no stuck transaction
-- [ ] **Persisted cleaning run state (PR #181, `enablePersistCleaningState` default OFF)** — needs real-robot test before enabling by default
-- [ ] **Known limitation: Idle-code status between Start and first active status** — can clear Pending seed
-- [ ] **Known limitation: mid-run recharge resume and plugin restart mid-run** — decide whether to persist/restore
-- [x] **.claude/memory.md over cap** — all sections back to 10 bullets or fewer (2026-12-25)
-- [x] **Merge the shared project memory into `.claude/memory.md`** — seven missing notes copied (2026-12-25)
-- [ ] **RVC FillingWaterTank real-device validation** — `wash_status` / `replenish_mode` disambiguation on dock-fill robots
-- [ ] **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running
-- [ ] **B01/Q10 Apple Home icon validation** — room category icons on real device (IDs 2001–2011)
-- [ ] **External room list R2 (deferred per user)** — deterministic `"Room {id}"` fallback in `getSupportedAreas.ts`
-- [ ] **Q7 upload_by_maptype hardware validation** — R1 map fetch on real Q7
-- [ ] **B01 currentPose Phase 2 (deferred)** — `roomMatrix` pixel-to-room decode once Q10 wire layout confirmed
-- [ ] **Legacy map hex fixture** — optional A187 `"rr"` binary fixture from live run
-- [ ] **Startup room name real-device validation** — real names (not "Room 1"–"Room 4") on V10 after restart
-- [ ] **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed
+### Code to do
+
+- [~] T7 **README screenshots are no longer in the npm package** — the six links are now absolute `raw.githubusercontent.com` URLs on `main` — committed, not merged into dev
+- [~] T5 **CI skip: Markdown is not format-checked on skipped PRs** — `build.yml` checks changed `.md` files on the Node 24.x Ubuntu job; not yet run on GitHub (2027-01-01) — committed, not merged into dev
+- [~] T20 **`.github/instructions` files say TypeScript 7** — updated both files (2027-01-01) — committed, not merged into dev
+- [~] T19 **wiki/ submodule** — wiki pushed (5a2d397..1.3.0-rc01) and pointer committed as 3262c85, not pushed (2027-01-01) — pointer committed, not merged into dev
+- [ ] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
+- [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
+- [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
+- [ ] T4 **Q10 RvcOperationalState badge follow-up (issue #166 residual)** — Q10 raw 101/103 can still show "Error" on the Matter RvcOperationalState badge; may need stateResolver.ts or function.ts
+
+### Check on real device
+
+### Waiting for your decision
+
+- [ ] T8 **Settings restructure: changes made while downgraded** — not migrated again; decide whether to handle or document
+- [ ] T9 **Known limitation: Idle-code status between Start and first active status** — can clear Pending seed
+- [ ] T10 **Known limitation: mid-run recharge resume and plugin restart mid-run** — decide whether to persist/restore
+
+### Deferred
+
+- [ ] T11 **Roadmap page: live GitHub tab (deferred per user)** — page needs a claude.ai connector named `GitHub`; the GitHub plugin does not serve it, so the tab is snapshot only; live loading was removed from `workspace/roadmap/build.mjs`. **Why deferred:** a claude.ai `GitHub` connector is missing and the user chose to skip it for now. **Revisit when:** a connector is set up.
+- [ ] T12 **Q10 S5+ battery reading investigation (postponed 2026-07-11)** — see `workspace/investigate-battery-capacity-q10/answer.md`; open: 10+ min debug log spanning a battery change, confirm `refreshInterval` and local vs MQTT-only mode, ask whether restart un-sticks the value. **Why deferred:** a debug log spanning a battery change is needed. **Revisit when:** that log is available.
+- [ ] T13 **ChangeToMode(Mapping) support** — deferred; no dispatcher command across V1-protocol devices. **Why deferred:** no command exists to start a mapping run on V1-protocol devices. **Revisit when:** such a command is found.
+- [ ] T14 **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running. **Why deferred:** not recorded; it was skipped. **Revisit when:** the user asks for it.
+- [ ] T15 **External room list R2 (deferred per user)** — deterministic `"Room {id}"` fallback in `getSupportedAreas.ts`. **Why deferred:** user preference; no further reason recorded. **Revisit when:** the user asks for it.
+- [ ] T16 **B01 currentPose Phase 2 (deferred)** — `roomMatrix` pixel-to-room decode once Q10 wire layout confirmed. **Why deferred:** real Q10 data is needed to confirm the map layout. **Revisit when:** the `roomMatrix` layout is confirmed.
+- [ ] T17 **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed. **Why deferred:** only to be applied if needed; no condition recorded. **Revisit when:** room names are missing on the push path.
+
+### Finished, not yet archived
+
+- [x] T6 **Old `.npmignore` let `.cli-session.json` into local packs** — manual publishes ended before the CLI existed, later ones came from CI, and no local tarball was shared (user, 2027-01-01)
+- [x] T18 **buildCleanCommand room collapse (Bug B)** — closed as intended behaviour: selecting all rooms starts a whole-home clean (user decision 2027-01-01)
+- [x] T21 **Duplicate vacuum row fix** — logic and tests merged (PR #212); closed on user report 2027-01-01
+- [x] T22 **Manual test email after nodemailer 11 upgrade** — use SEND TEST EMAIL with a real SMTP server (confirmed by user 2027-01-01)
+- [x] T23 **Config migration: real-install check with an old config** — confirm `configMigration.ts` runs once on a real config from an older version and sets `configVersion` (confirmed by user 2027-01-01)
+- [x] T24 **Settings restructure: real-Matterbridge check of the 8-section settings page and password masking** — both passwords use format `password`; not verified in a live UI (confirmed by user 2027-01-01)
+- [x] T25 **Settings restructure: upgrade with a real config file** — confirm migration step 2 moves old keys to the new sections once, keeps a switch that was off off, and does not re-run on restart (confirmed by user 2027-01-01)
+- [x] T26 **Settings restructure: manual downgrade from rc10 test** — on a real install, downgrade and confirm every value is restored (old places copied at first start and on saves) (confirmed by user 2027-01-01)
+- [x] T27 **Settings: region dropdown and recipient email format on a real Matterbridge settings page** — verified statically only (confirmed by user 2027-01-01)
+- [x] T28 **Settings: real SMTP check of SEND TEST EMAIL** — confirm success and failure toasts against a real server (confirmed by user 2027-01-01)
+- [x] T29 **Settings actions: real-install check of RE-LOGIN and CLEAR STORAGE buttons** — confirm toast, restart request, and clean storage on a live Matterbridge (confirmed by user 2027-01-01)
+- [x] T30 **Settings actions: migration on a real config** — verify old `forceAuthentication` and `clearStorageOnStartup` set to true apply once and are removed (confirmed by user 2027-01-01)
+- [x] T31 **Guided setup: real-install check of add-from-list button** — confirm it appears for the nested `pluginConfiguration.whiteList` (confirmed by user 2027-01-01)
+- [x] T32 **Guided setup: real-device check of SEND CODE / VERIFY** — end to end login with a real verification code (confirmed by user 2027-01-01)
+- [x] T33 **Real-device check of rc07 over several days** — beyond the one full clean passed on 2026-10-18; watch for stuck transactions (confirmed by user 2027-01-01)
+- [x] T34 **V1 legacy room fallback real-device validation** — currentArea updates via V1 fallback during real clean (cleaning_info absent from status pushes) (confirmed by user 2027-01-01)
+- [x] T35 **V1 zone/wall coordinate-unit real-device validation** — confirm mapParser blocks 9/10/12 use raw mm on a device with virtual walls/no-go zones (confirmed by user 2027-01-01)
+- [x] T36 **B01/Q10 currentArea real-device validation** — multi-room cleaning tracks the room correctly (confirmed by user 2027-01-01)
+- [x] T37 **RVC estimatedEndTime real-device validation** — V1/B01/Q10 `clean_percent` tracks progress with `enableEstimatedEndTime` (confirmed by user 2027-01-01)
+- [x] T38 **RVC SkipArea real-device validation** — expect success on V10, `InvalidInMode` on B01/Q7 (confirmed by user 2027-01-01)
+- [x] T39 **Live-device: full multi-room clean** — Completed/Skipped stay after docking; next Start shows Pending (PR #175/#176) (confirmed by user 2027-01-01)
+- [x] T40 **Live-device: pause→resume** — progress preserved across pause/resume (confirmed by user 2027-01-01)
+- [x] T41 **Live-device: skip rooms (PR #174 native API)** — skip current and non-active rooms (confirmed by user 2027-01-01)
+- [x] T42 **Real-device test of selectAreas fix with restart (PR #184)** — scheduled Apple Home clean after Matterbridge restart; one full cycle passed 2026-10-18; restart case still open; confirm no stuck transaction (confirmed by user 2027-01-01)
+- [x] T43 **Persisted cleaning run state (PR #181, `enablePersistCleaningState` default OFF)** — needs real-robot test before enabling by default (confirmed by user 2027-01-01)
+- [x] T44 **RVC FillingWaterTank real-device validation** — `wash_status` / `replenish_mode` disambiguation on dock-fill robots (confirmed by user 2027-01-01)
+- [x] T45 **B01/Q10 Apple Home icon validation** — room category icons on real device (IDs 2001–2011) (confirmed by user 2027-01-01)
+- [x] T46 **Q7 upload_by_maptype hardware validation** — R1 map fetch on real Q7 (confirmed by user 2027-01-01)
+- [x] T47 **Legacy map hex fixture** — optional A187 `"rr"` binary fixture from live run (confirmed by user 2027-01-01)
+- [x] T48 **Startup room name real-device validation** — real names (not "Room 1"–"Room 4") on V10 after restart (confirmed by user 2027-01-01)
+- [x] T49 **CI skip: check on GitHub** — PR #226 skipped the heavy steps, PR #227 ran them all (checked 2027-01-01)
+- [x] T50 **Commit TS 7 / oxlint work** — merged in PR #208; both files tracked (checked 2027-01-01)
+- [x] T51 **Local Node below npm-check-updates 23 requirement** — this machine now has Node 26.15.1 (checked 2027-01-01)
+- [x] T52 **Lint: `unified-signatures` disable pair in `roborockVacuumCleaner.ts` reported unused** — the disable pair is no longer in the file (checked 2027-01-01)
+- [x] T53 **`main` branch protection still requires Node 25.x checks** — now requires Node 24.x checks; PR #165 merged (checked 2027-01-01)
+- [x] T54 **Config migration: old-to-new key mapping** — `PLAIN_SETTING_MOVES` in `configMigration.ts` (checked 2027-01-01)
+- [x] T55 **Settings: check account and SMTP password fields on the settings page** — both use format `password` in the schema (checked 2027-01-01)
+- [x] T56 **PR #165 (dev to main, 1.2.0 release PR)** — merged and 1.2.0 released 2026-12-31 (checked 2027-01-01)
+- [x] T57 **Skip PR CI for docs-only and version-bump PRs** — gates pass (2026-12-31, uncommitted)
+- [x] T58 **CI skip: allow version-only `package-lock.json` changes and the `wiki` pointer** — approved and done (2026-12-31, uncommitted)
+- [x] T59 **binary-parser 3.0.0 upgrade** — gates pass (2026-12-31, uncommitted)
+- [x] T60 **Package content check and Dependabot** — gates pass (2026-12-27, uncommitted)
+- [x] T61 **TypeScript 7 + oxlint replaces ESLint** — gates pass, reviewer APPROVE (2026-12-27, uncommitted)
+- [x] T62 **vitest 5 upgrade and audit fixes** — done, gates pass (2026-12-27, uncommitted)
+- [x] T63 **Lint: 531 errors from typescript-eslint 8.77** — fixed without disabling rules; `eslint .` passes (2026-12-26, uncommitted)
+- [x] T64 **Release 1.2.0-rc10** — published to npm `dev` tag (2026-12-26)
+- [x] T65 **.claude/memory.md over cap** — all sections back to 10 bullets or fewer (2026-12-25)
+- [x] T66 **Merge the shared project memory into `.claude/memory.md`** — seven missing notes copied (2026-12-25)
 
 ### Open Feature Gaps
 
-- [ ] **Gap 3** — Firmware-version-aware device capability selection (low, complex; could leverage featureSetDecoder)
-- [ ] **Gap 4** — `roomNames` config override for manual room name assignment (low, ready to implement when user reports)
+- [ ] T67 **Gap 3** — Firmware-version-aware device capability selection (low, complex; could leverage featureSetDecoder)
+- [ ] T68 **Gap 4** — `roomNames` config override for manual room name assignment (low, ready to implement when user reports)

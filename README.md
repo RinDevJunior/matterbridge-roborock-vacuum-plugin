@@ -148,7 +148,7 @@ For a detailed table of how Apple Home clean modes map to Roborock settings, see
 ### ⚙️ Matterbridge setting
 
 <div align="center">
-  <img src="./screenshot/IMG_6.PNG" alt="Matterbridge Configuration Screenshot" style="border-radius: 8px; max-width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" />
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_6.PNG" alt="Matterbridge Configuration Screenshot" style="border-radius: 8px; max-width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" />
 </div>
 
 ---
@@ -175,9 +175,9 @@ This plugin is built on top of the official dynamic platform example:
 ### 📸 Screenshot
 
 <p align="center">
-  <img src="./screenshot/IMG_1.PNG" alt="Screenshot1" width="292" height="633" />
-  <img src="./screenshot/IMG_2.PNG" alt="Screenshot2" width="292" height="633" />
-  <img src="./screenshot/IMG_3.PNG" alt="Screenshot3" width="292" height="633" />
-  <img src="./screenshot/IMG_4.PNG" alt="Screenshot4" width="292" height="633" />
-  <img src="./screenshot/IMG_5.PNG" alt="Screenshot5" width="292" height="633" />
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_1.PNG" alt="Screenshot1" width="292" height="633" />
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_2.PNG" alt="Screenshot2" width="292" height="633" />
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_3.PNG" alt="Screenshot3" width="292" height="633" />
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_4.PNG" alt="Screenshot4" width="292" height="633" />
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_5.PNG" alt="Screenshot5" width="292" height="633" />
 </p>
