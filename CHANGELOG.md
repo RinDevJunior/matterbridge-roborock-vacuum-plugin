@@ -4,6 +4,50 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [1.2.0] - 2026-12-31
+
+This release includes all changes from 1.2.0-rc01..rc12, compared with 1.1.9.
+
+### Added
+
+- **Roborock P30 Pro support** — The P30 Pro (`roborock.vacuum.a306`) and dock type 49 are now recognized, and the Q8 Max Pro Plus Gen 2 (`roborock.vacuum.ss09`) is added to the known models but not yet tested on a real robot.
+- **Filter life in your Home app** — V1 and Q10 devices can report filter life with warnings and a reset command (V1 is opt-in through `enableFilterMonitoring`, default off).
+- **Persist cleaning state (experimental)** — An opt-in setting for V1 models keeps room progress across a plugin or Matterbridge restart while the robot is still cleaning.
+- **Opt-in reachability** — A silent robot can be marked as unreachable until it answers again (`enableReachability`, default off).
+- **Estimated finish time for B01/Q10** — The optional estimated finish time now also works for B01/Q10 devices.
+- **Easier setup on the settings page** — Pick your vacuums from a list, request and verify the login code, log in again, clear storage and send a test email with buttons.
+- **More mode names** — Additional mop water flow levels, mop route and water slide codes are recognized instead of falling back to Medium or Standard.
+- **`consumable` CLI command** — A read-only command shows the state of device consumables.
+
+### Changed
+
+- **Minimum Matterbridge raised to 3.11.8** — Upgrade before installing this release with `npm install -g matterbridge@3.11.8`.
+- **Node.js versions** — Node.js 22 (22.13 or newer), 24 and 26 are now supported.
+- **SMTP username must be an email address** — Email notifications use it as the sender.
+- **New settings layout** — Settings are regrouped with shorter help texts, passwords are hidden, and old configs are updated automatically at startup.
+- **Settings removed** — "Enable advanced features", "Force Authentication", "Clear Storage On Startup" and the verification code field are gone; a feature that was off stays off, a switch that was on runs one last time (Clear Storage On Startup only with advanced features on), and a saved code still works.
+- **Downgrading** — An older version reads a copy of your settings kept in the old layout, so the SMTP password is stored twice in the config file in plain text; if you edit that file by hand, restart Matterbridge and save from the settings page before downgrading, and note that changes made in the older version are ignored after you upgrade again.
+- **Stricter settings** — Refresh Interval is at least 30 seconds and SMTP Port, Vendor Id and Product Id must be 1 to 65535; saved values out of range are corrected with a warning.
+- **No test email at startup** — Real alert emails are unchanged.
+- **Smaller npm package** — The package ships only the files it needs.
+
+### Fixed
+
+- **Cleaning progress** — Room progress is reset on Start, kept when resuming and after a finished clean, finalized at the end of a run, and no longer reset by a repeated room selection.
+- **Room skipping and scheduled cleans** — Skipping a room that is not being cleaned is rejected, and a scheduled clean no longer hangs and blocks later room selections.
+- **B01/Q10 current room** — The current room is now shown while B01/Q10 vacuums clean.
+- **Off-peak charging state** — The robot is reported as not charging while it waits for off-peak charging.
+- **Login messages** — A wrong login code is no longer reported as expired.
+- **Stability and logging** — Fixed a B01 local network client leak and unnamed rooms showing as "Unknown Room", stopped repeated log lines, and command errors are now logged.
+
+### Updated Dependencies
+
+- `nodemailer` 11 and other dependencies with known vulnerabilities updated to latest versions.
+
+<a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+
+---
+
 ## [1.2.0-rc12] - 2026-12-31
 
 ### Fixed
