@@ -20,18 +20,18 @@ export function getSupportedRoutines(routines: Scene[], log?: AnsiLogger): Servi
 	const supportedRoutines: ServiceArea.Area[] = routines
 		.filter((s) => s.enabled && s.name)
 		.map((routine, index) => {
-			return {
+			return new ServiceArea.Area({
 				areaId: routine.id != null ? SCENE_AREA_ID_MIN + routine.id : randomInt(SCENE_AREA_ID_MIN, SCENE_AREA_ID_MAX),
 				mapId: null,
-				areaInfo: {
+				areaInfo: new ServiceArea.AreaInfo({
 					locationInfo: {
 						locationName: routine.name ?? `Routine ${index}`,
 						floorNumber: null,
 						areaType: null,
 					},
 					landmarkInfo: null,
-				},
-			};
+				}),
+			});
 		});
 
 	return supportedRoutines;

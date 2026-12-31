@@ -38,7 +38,7 @@ function createErrorState(
 	errorStateLabel: string,
 	errorStateDetails: string,
 ): RvcOperationalState.ErrorStateStruct {
-	return { errorStateId, errorStateLabel, errorStateDetails };
+	return new RvcOperationalState.ErrorStateStruct({ errorStateId, errorStateLabel, errorStateDetails });
 }
 
 /**

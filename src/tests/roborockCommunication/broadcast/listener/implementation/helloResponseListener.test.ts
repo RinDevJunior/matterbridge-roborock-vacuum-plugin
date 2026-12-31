@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HELLO_RESPONSE_TIMEOUT_MS } from '../../../../../constants/timeouts.js';
+import type { HeaderMessage } from '../../../../../roborockCommunication/models/index.js';
 import { Protocol, ResponseMessage } from '../../../../../roborockCommunication/models/index.js';
 import { HelloResponseListener } from '../../../../../roborockCommunication/routing/listeners/implementation/helloResponseListener.js';
 import { asPartial, createMockLogger } from '../../../../helpers/testUtils.js';
@@ -32,14 +33,14 @@ describe('HelloResponseListener (basic behavior)', () => {
 	it('resolves when a hello_response is received', async () => {
 		const message = new ResponseMessage(
 			'device-1',
-			{
+			asPartial<HeaderMessage>({
 				version: '1.0',
 				seq: 1,
 				nonce: 1,
 				timestamp: 1,
 				protocol: Protocol.hello_response,
 				isForProtocol: (p: Protocol) => p === Protocol.hello_response,
-			},
+			}),
 			undefined,
 		);
 
@@ -54,14 +55,14 @@ describe('HelloResponseListener (basic behavior)', () => {
 	it('rejects after timeout if no hello_response received', async () => {
 		const nonMatching = new ResponseMessage(
 			'device-1',
-			{
+			asPartial<HeaderMessage>({
 				version: '1.0',
 				seq: 2,
 				nonce: 2,
 				timestamp: 2,
 				protocol: Protocol.ping_response,
 				isForProtocol: (p: Protocol) => p === Protocol.ping_response,
-			},
+			}),
 			undefined,
 		);
 
@@ -79,14 +80,14 @@ describe('HelloResponseListener (basic behavior)', () => {
 	it('ignores messages when no handler is registered', () => {
 		const message = new ResponseMessage(
 			'device-1',
-			{
+			asPartial<HeaderMessage>({
 				version: '1.0',
 				seq: 3,
 				nonce: 3,
 				timestamp: 3,
 				protocol: Protocol.hello_response,
 				isForProtocol: (p: Protocol) => p === Protocol.hello_response,
-			},
+			}),
 			undefined,
 		);
 

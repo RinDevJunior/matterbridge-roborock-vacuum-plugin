@@ -3,7 +3,11 @@ import { AnsiLogger } from 'matterbridge/logger';
 import type { LocalStorage } from 'node-persist';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AuthenticationConfiguration, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
+import {
+	AuthenticationConfiguration,
+	createDefaultSettingsSections,
+	RoborockPluginPlatformConfig,
+} from '../model/RoborockPluginPlatformConfig.js';
 import { RoborockMatterbridgePlatform } from '../module.js';
 import { asPartial, createMockLocalStorage, createMockLogger, createMockMatterbridge } from './helpers/testUtils.js';
 
@@ -19,15 +23,7 @@ describe('RoborockMatterbridgePlatform - startup branches', () => {
 				forceAuthentication: false,
 				authenticationMethod: 'Password',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				sanitizeSensitiveLogs: false,
-				enableServerMode: false,
-				enableMultipleMap: false,
-				unregisterOnShutdown: false,
-				refreshInterval: 60,
-				debug: false,
-			},
+			...createDefaultSettingsSections(),
 		});
 		const platform = new RoborockMatterbridgePlatform(createMockMatterbridge() as PlatformMatterbridge, logger, config);
 		// ready and persist stubs
@@ -53,15 +49,7 @@ describe('RoborockMatterbridgePlatform - startup branches', () => {
 				forceAuthentication: false,
 				authenticationMethod: 'Password',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				sanitizeSensitiveLogs: false,
-				enableServerMode: false,
-				enableMultipleMap: false,
-				unregisterOnShutdown: false,
-				refreshInterval: 60,
-				debug: false,
-			},
+			...createDefaultSettingsSections(),
 		});
 		const platform = new RoborockMatterbridgePlatform(createMockMatterbridge() as PlatformMatterbridge, logger, config);
 		(platform as { ready?: Promise<void> }).ready = Promise.resolve();
@@ -88,47 +76,17 @@ describe('RoborockMatterbridgePlatform - startup branches', () => {
 			authenticationMethod: 'Password',
 			forceAuthentication: false,
 		} satisfies AuthenticationConfiguration;
-		const pluginConfiguration = {
-			whiteList: [],
-			sanitizeSensitiveLogs: false,
-			enableServerMode: false,
-			enableMultipleMap: false,
-			unregisterOnShutdown: false,
-			refreshInterval: 60,
-			debug: false,
-		} satisfies RoborockPluginPlatformConfig['pluginConfiguration'];
-		const advancedFeature = {
-			enableAdvancedFeature: false,
-			settings: {
-				clearStorageOnStartup: false,
-				enableLiveMapUpdates: false,
-				showRoutinesAsRoom: false,
-				includeDockStationStatus: false,
-				includeVacuumErrorStatus: false,
-				forceRunAtDefault: false,
-				useVacationModeToSendVacuumToDock: false,
-				enableCleanModeMapping: false,
-				cleanModeSettings: {
-					vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
-					mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 500 },
-					vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 500 },
-				},
-				overrideMatterConfiguration: false,
-				matterOverrideSettings: {
-					matterVendorName: 'xxx',
-					matterVendorId: 123,
-					matterProductName: 'yy',
-					matterProductId: 456,
-				},
-				enableEmailNotification: false,
-				emailNotificationSettings: {},
-			},
-		} satisfies RoborockPluginPlatformConfig['advancedFeature'];
+		const settings = createDefaultSettingsSections();
 		const config = {
 			name: 'Test',
 			authentication,
-			pluginConfiguration,
-			advancedFeature,
+			...settings,
+			cleanModes: {
+				...settings.cleanModes,
+				vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
+				mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 500 },
+				vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 500 },
+			},
 			type: 'DynamicPlatform',
 			version: '1.0.0',
 			debug: false,
@@ -164,15 +122,7 @@ describe('RoborockMatterbridgePlatform - startup branches', () => {
 				forceAuthentication: false,
 				authenticationMethod: 'Password',
 			},
-			pluginConfiguration: {
-				whiteList: [],
-				sanitizeSensitiveLogs: false,
-				enableServerMode: false,
-				enableMultipleMap: false,
-				unregisterOnShutdown: false,
-				refreshInterval: 60,
-				debug: false,
-			},
+			...createDefaultSettingsSections(),
 		});
 		const platform = new RoborockMatterbridgePlatform(createMockMatterbridge() as PlatformMatterbridge, logger, cfg);
 		const vacuum: Partial<MatterbridgeEndpoint> = { name: 'Vac', serialNumber: 's1' };

@@ -16,6 +16,6 @@ describe('ResponseBody', () => {
 		const body = new ResponseBody(data);
 		expect(body.get(1)).toBe('one');
 		expect(body.get('status')).toBe('ok');
-		expect(body.get(102 as Protocol)).toBe(JSON.stringify({ id: 123 }));
+		expect(body.get(Protocol.rpc_response)).toBe(JSON.stringify({ id: 123 }));
 	});
 });

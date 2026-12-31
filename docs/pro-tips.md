@@ -50,7 +50,7 @@ Claude gets tests, refactors, migrations, boilerplate, docs, "make this pattern 
 
 - **Plan-first (#2)** — the approval gate forces spec review before implementation; the requirement echo catches misunderstandings before any agent spawns.
 - **Fix the config (#7)** — `memory.md` collects pitfalls, skills capture repeated workflows (`/ref-idea`, `/status-of`), CLAUDE.md carries the rules. This whole system is pattern #7 done seriously.
-- **Context hygiene (#6)** — compact `*:ci` scripts, context-sink agents (compiler, finalizer), artifacts flowing through files instead of chat.
+- **Context hygiene (#6)** — compact `*:ci` scripts, a context-sink agent (finalizer), artifacts flowing through files instead of chat.
 - **Diff-based review (#4)** — nothing commits without the user; finalizer prepares, human commits.
 - **Simplicity instinct (#1)** — said "too complicated, keep it simple" to the capture skill. That is the pro answer. Protect this instinct against the urge to keep adding agents.
 
@@ -60,7 +60,7 @@ Claude gets tests, refactors, migrations, boilerplate, docs, "make this pattern 
 2. **Self-checking loop for hardware (#3)** — the `*:ci` scripts cover code, but protocol work has no fast feedback (see the Int32LE/UInt16LE incident in memory.md). Until a capture workflow exists, treat every unverified protocol guess as a draft, never as done.
 3. **Session rhythm (#6, remaining half)** — start sessions from `workspace/to_do.md` ("do the top item") instead of re-explaining context; start heavy pipelines right after the 5h window resets; switch to lite tasks + finalize when near the limit.
 4. **Parallelism (#8)** — currently mostly serial. When two tasks touch different files, run them as parallel background agents or separate sessions. Rule: parallelize only when the write-sets don't overlap.
-5. **Freeze the config (#1)** — the setup is now three skills, eleven agents, and a slim policy. Use it for a few weeks without changes; only fix what actually hurts twice.
+5. **Freeze the config (#1)** — the setup is now four skills, ten agents, and a slim policy. Use it for a few weeks without changes; only fix what actually hurts twice.
 
 ### Standing rule for this file
 

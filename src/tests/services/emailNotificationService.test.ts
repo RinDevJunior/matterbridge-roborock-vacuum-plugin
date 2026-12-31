@@ -11,7 +11,7 @@ vi.mock('nodemailer', () => ({
 	},
 }));
 
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 
 function createMockLogger(): AnsiLogger {
 	return asType<AnsiLogger>({
@@ -45,7 +45,7 @@ describe('EmailNotificationService', () => {
 		mockLogger = createMockLogger();
 		mockSendMail = vi.fn().mockResolvedValue({ messageId: 'test-id' });
 		mockTransporter = { sendMail: mockSendMail };
-		vi.mocked(nodemailer.createTransport).mockReturnValue(mockTransporter as unknown as nodemailer.Transporter);
+		vi.mocked(nodemailer.createTransport).mockReturnValue(asType<Transporter>(mockTransporter));
 	});
 
 	afterEach(() => {
@@ -115,12 +115,47 @@ describe('EmailNotificationService', () => {
 			expect(call.text).toContain('Your email notification settings are working correctly.');
 		});
 
-		it('should not throw when sendMail fails', async () => {
+		it('should reject with the SMTP error when sendMail fails', async () => {
+			// Arrange
 			mockSendMail.mockRejectedValue(new Error('SMTP error'));
 			const service = new EmailNotificationService(createSettings(), mockLogger);
+			// Act
+			const result = service.sendTestEmail();
+			// Assert
+			await expect(result).rejects.toThrow('SMTP error');
+		});
 
-			await expect(service.sendTestEmail()).resolves.toBeUndefined();
-			expect(mockLogger.error).toHaveBeenCalled();
+		it('should not log an error when sendMail fails', async () => {
+			// Arrange
+			mockSendMail.mockRejectedValue(new Error('SMTP error'));
+			const service = new EmailNotificationService(createSettings(), mockLogger);
+			// Act
+			await expect(service.sendTestEmail()).rejects.toThrow();
+			// Assert
+			expect(mockLogger.error).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('transport timeouts', () => {
+		it('should not set timeout keys on the transport when no options are given', () => {
+			// Arrange
+			// Act
+			new EmailNotificationService(createSettings(), mockLogger);
+			// Assert
+			const options = vi.mocked(nodemailer.createTransport).mock.calls[0][0] as Record<string, unknown>;
+			expect(options).not.toHaveProperty('connectionTimeout');
+			expect(options).not.toHaveProperty('greetingTimeout');
+			expect(options).not.toHaveProperty('socketTimeout');
+		});
+
+		it('should set connection, greeting and socket timeouts to timeoutMs when provided', () => {
+			// Arrange
+			// Act
+			new EmailNotificationService(createSettings(), mockLogger, { timeoutMs: 20000 });
+			// Assert
+			expect(nodemailer.createTransport).toHaveBeenCalledWith(
+				expect.objectContaining({ connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 20000 }),
+			);
 		});
 	});
 });

@@ -89,7 +89,7 @@ describe('ServiceContainer', () => {
 			const defaultConfig = {
 				baseUrl: 'https://default.com',
 				refreshInterval: 10000,
-				persist: {} as LocalStorage,
+				persist: asPartial<LocalStorage>({}) as LocalStorage,
 				configManager: asPartial<PlatformConfigManager>({}),
 				toastMessage: vi.fn(),
 			};

@@ -5,6 +5,7 @@ import { ProtocolVersion } from '../../roborockCommunication/enums/index.js';
 import { DeviceCategory } from '../../roborockCommunication/models/deviceCategory.js';
 import { type Device, DeviceModel } from '../../roborockCommunication/models/index.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
+import { asPartial } from '../helpers/testUtils.js';
 import { asType } from '../testUtils.js';
 
 function createMockDevice(serialNumber: string): Device {
@@ -64,10 +65,10 @@ function createMockDevice(serialNumber: string): Device {
 }
 
 function createMockRobot(serialNumber: string): RoborockVacuumCleaner {
-	return {
+	return asPartial<RoborockVacuumCleaner>({
 		serialNumber,
 		device: createMockDevice(serialNumber),
-	} as RoborockVacuumCleaner;
+	}) as RoborockVacuumCleaner;
 }
 
 let registry: DeviceRegistry;

@@ -1,9 +1,9 @@
 {
 	"mcpServers": {
-		"codegraph": {
+		"serena": {
 			"type": "stdio",
-			"command": "codegraph",
-			"args": ["serve", "--mcp"]
+			"command": "serena",
+			"args": ["start-mcp-server", "--context", "claude-code", "--project", ".", "--open-web-dashboard", "False"]
 		},
 		"glob-grep": {
 			"type": "stdio",

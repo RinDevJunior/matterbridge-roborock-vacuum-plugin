@@ -5,6 +5,7 @@ import {
 	InvalidCredentialsError,
 	TokenExpiredError,
 	VerificationCodeExpiredError,
+	VerificationCodeInvalidError,
 } from '../../errors/index.js';
 import { RoborockAuthGateway } from '../../roborockCommunication/adapters/RoborockAuthGateway.js';
 import type { UserData } from '../../roborockCommunication/models/index.js';
@@ -67,6 +68,24 @@ describe('AuthenticationService', () => {
 		it('should throw VerificationCodeExpiredError when error message contains invalid', async () => {
 			vi.mocked(mockAuthGateway.authenticate2FA).mockRejectedValue(new Error('Code invalid'));
 			await expect(service.loginWithVerificationCode('test@example.com', '123456')).rejects.toThrow(
+				VerificationCodeExpiredError,
+			);
+		});
+
+		it('should throw VerificationCodeInvalidError with a wrong-code message for API invalid code', async () => {
+			vi.mocked(mockAuthGateway.authenticate2FA).mockRejectedValue(
+				new Error('Invalid verification code. Please check and try again.'),
+			);
+			const promise = service.loginWithVerificationCode('test@example.com', '123456');
+			await expect(promise).rejects.toThrow(VerificationCodeInvalidError);
+			await expect(promise).rejects.toThrow('The code is wrong. Check the email and try again.');
+		});
+
+		it('should not report a wrong code as expired', async () => {
+			vi.mocked(mockAuthGateway.authenticate2FA).mockRejectedValue(
+				new Error('Invalid verification code. Please check and try again.'),
+			);
+			await expect(service.loginWithVerificationCode('test@example.com', '123456')).rejects.not.toThrow(
 				VerificationCodeExpiredError,
 			);
 		});

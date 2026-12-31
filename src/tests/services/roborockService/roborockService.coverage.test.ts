@@ -78,6 +78,7 @@ describe('RoborockService - Complete Coverage', () => {
 
 		mockPollingService = {
 			activateDeviceNotifyOverLocal: vi.fn(),
+			activateConsumablePollingOverLocal: vi.fn(),
 			requestStatusOnce: vi.fn().mockResolvedValue(undefined),
 		};
 
@@ -85,7 +86,6 @@ describe('RoborockService - Complete Coverage', () => {
 			initializeMessageClient: vi.fn(),
 			initializeMessageClientForLocal: vi.fn().mockResolvedValue(true),
 			setDeviceNotify: vi.fn(),
-			sendTestEmailNotification: vi.fn().mockResolvedValue(undefined),
 		});
 
 		mockContainer = asPartial<ServiceContainer>({
@@ -332,7 +332,7 @@ describe('RoborockService - Complete Coverage', () => {
 		});
 
 		it('should delegate getScenes to areaService', async () => {
-			const scenes = [{ id: 1, name: 'Scene 1' }] as Scene[];
+			const scenes = [asPartial<Scene>({ id: 1, name: 'Scene 1' })] as Scene[];
 			vi.mocked(mockAreaService.getScenes).mockResolvedValue(scenes);
 
 			const result = await service.getScenes(123);
@@ -455,12 +455,6 @@ describe('RoborockService - Complete Coverage', () => {
 			expect(result).toBe(true);
 			expect(mockConnectionService.initializeMessageClientForLocal).toHaveBeenCalledWith(device);
 			expect(mockContainer.synchronizeMessageClients).toHaveBeenCalled();
-		});
-
-		it('should delegate sendTestEmailNotification to connectionService', async () => {
-			await service.sendTestEmailNotification();
-
-			expect(mockConnectionService.sendTestEmailNotification).toHaveBeenCalled();
 		});
 
 		it('should delegate setDeviceNotify to pollingService and connectionService', () => {

@@ -1,4 +1,4 @@
-/* eslint-disable no-console, n/no-process-exit */
+/* oxlint-disable no-console, unicorn/no-process-exit */
 import { existsSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 

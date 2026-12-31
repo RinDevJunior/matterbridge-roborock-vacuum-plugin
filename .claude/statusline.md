@@ -47,7 +47,3 @@ Sonnet ~medium | context:34% ███████░░░░░░░░░░
 - **Context bar** — 20-block bar, green < 70%, red ≥ 70%
 - **5h / 7d bars** — rate-limit usage with reset times
 - **Directory** — current working directory in magenta
-
-## Cursor CLI
-
-For Cursor, see [`.cursor/statusline.md`](../.cursor/statusline.md).

@@ -10,7 +10,10 @@ import { getOperationalErrorName } from '../../share/matterStateNames.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
 
 function buildOperationalError(errorStateId: RvcOperationalState.ErrorState): RvcOperationalState.ErrorStateStruct {
-	return { errorStateId, errorStateDetails: getOperationalErrorName(errorStateId) };
+	return new RvcOperationalState.ErrorStateStruct({
+		errorStateId,
+		errorStateDetails: getOperationalErrorName(errorStateId),
+	});
 }
 
 export async function handleErrorOccurred(

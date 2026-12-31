@@ -1,7 +1,7 @@
 import { RvcOperationalState, RvcRunMode } from 'matterbridge/matter/clusters';
 
 import { OperationStatusCode } from '../roborockCommunication/enums/operationStatusCode.js';
-import { StatusChangeMessage } from '../roborockCommunication/models/deviceStatus.js';
+import type { DeviceStatusPayload } from '../types/MessagePayloads.js';
 import { state_to_matter_operational_status, state_to_matter_state } from './function.js';
 
 export interface ResolvedState {
@@ -38,7 +38,7 @@ export interface ResolvedState {
  *
  * @see docs/state_resolution_matrix.md - Complete 47-row matrix documentation
  */
-export function resolveDeviceState(message: StatusChangeMessage): ResolvedState {
+export function resolveDeviceState(message: DeviceStatusPayload['data']): ResolvedState {
 	const status = message.status;
 
 	// ═══════════════════════════════════════════════════════════════════════════
@@ -223,7 +223,7 @@ export function resolveDeviceState(message: StatusChangeMessage): ResolvedState 
 	return state;
 }
 
-function isFillingWaterTankPhase(message: StatusChangeMessage): boolean {
+function isFillingWaterTankPhase(message: DeviceStatusPayload['data']): boolean {
 	if (message.replenishMode !== undefined && message.replenishMode > 0) {
 		return true;
 	}
@@ -240,7 +240,7 @@ function isFillingWaterTankPhase(message: StatusChangeMessage): boolean {
  * @param message StatusChangeMessage
  * @returns ResolvedState with base runMode and operationalState
  */
-function getBaseState(message: StatusChangeMessage): ResolvedState {
+function getBaseState(message: DeviceStatusPayload['data']): ResolvedState {
 	// Special case: Unknown status (0) should return Idle/Docked, not Idle/Error
 	if (message.status === OperationStatusCode.Unknown) {
 		return {
@@ -294,7 +294,7 @@ function getBaseState(message: StatusChangeMessage): ResolvedState {
  * @param message StatusChangeMessage
  * @returns Updated state with inReturning applied
  */
-function applyInReturningModifier(state: ResolvedState, message: StatusChangeMessage): ResolvedState {
+function applyInReturningModifier(state: ResolvedState, message: DeviceStatusPayload['data']): ResolvedState {
 	if (message.inReturning === true) {
 		// Skip inReturning for statuses with fixed operational states
 		if (
@@ -329,7 +329,7 @@ function applyInReturningModifier(state: ResolvedState, message: StatusChangeMes
  * @param message StatusChangeMessage
  * @returns Updated state with isExploring applied
  */
-function applyIsExploringModifier(state: ResolvedState, message: StatusChangeMessage): ResolvedState {
+function applyIsExploringModifier(state: ResolvedState, message: DeviceStatusPayload['data']): ResolvedState {
 	// Block isExploring when status is Charging (8) - invalid state
 	const isCharging = message.status === OperationStatusCode.Charging;
 
@@ -358,7 +358,7 @@ function applyIsExploringModifier(state: ResolvedState, message: StatusChangeMes
  * @param message StatusChangeMessage
  * @returns Updated state with inFreshState applied
  */
-function applyInFreshStateModifier(state: ResolvedState, message: StatusChangeMessage): ResolvedState {
+function applyInFreshStateModifier(state: ResolvedState, message: DeviceStatusPayload['data']): ResolvedState {
 	if (
 		message.inFreshState === true &&
 		message.status === OperationStatusCode.Charging &&

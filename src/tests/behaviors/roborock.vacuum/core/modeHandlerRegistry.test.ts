@@ -39,7 +39,7 @@ describe('ModeHandlerRegistry', () => {
 		registry.register(handler1).register(handler2);
 
 		const context: HandlerContext = {
-			roborockService: {} as RoborockService,
+			roborockService: asPartial<RoborockService>({}) as RoborockService,
 			logger: createMockLogger(),
 			cleanSettings: {},
 			behaviorName: 'TestBehavior',
@@ -70,7 +70,7 @@ describe('ModeHandlerRegistry', () => {
 		registry.register(handler1).register(handler2);
 
 		const context: HandlerContext = {
-			roborockService: {} as RoborockService,
+			roborockService: asPartial<RoborockService>({}) as RoborockService,
 			logger: createMockLogger(),
 			cleanSettings: {},
 			behaviorName: 'TestBehavior',
@@ -95,7 +95,7 @@ describe('ModeHandlerRegistry', () => {
 		registry.register(handler);
 
 		const context: HandlerContext = {
-			roborockService: {} as RoborockService,
+			roborockService: asPartial<RoborockService>({}) as RoborockService,
 			logger: Object.assign(createMockLogger(), { notice: mockNotice }) as AnsiLogger,
 			cleanSettings: {},
 			behaviorName: 'TestBehavior',
@@ -137,7 +137,7 @@ describe('ModeHandlerRegistry', () => {
 		const mockNotice = vi.fn();
 
 		const context: HandlerContext = {
-			roborockService: {} as RoborockService,
+			roborockService: asPartial<RoborockService>({}) as RoborockService,
 			logger: Object.assign(createMockLogger(), { notice: mockNotice }) as AnsiLogger,
 			cleanSettings: {},
 			enableCleanModeMapping: false,

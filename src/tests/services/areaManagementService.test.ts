@@ -11,6 +11,7 @@ import { RawRoomMappingData } from '../../roborockCommunication/models/index.js'
 import { Scene } from '../../roborockCommunication/models/scene.js';
 import { AreaManagementService } from '../../services/areaManagementService.js';
 import { MessageRoutingService } from '../../services/index.js';
+import { asPartial } from '../helpers/testUtils.js';
 
 describe('AreaManagementService', () => {
 	let areaService: AreaManagementService;
@@ -20,14 +21,14 @@ describe('AreaManagementService', () => {
 
 	const mockDeviceId = 'test-device-1';
 	const mockAreas: ServiceArea.Area[] = [
-		{ areaId: 0, mapId: 1 } as ServiceArea.Area,
-		{ areaId: 1, mapId: 1 } as ServiceArea.Area,
-		{ areaId: 2, mapId: 1 } as ServiceArea.Area,
+		new ServiceArea.Area({ areaId: 0, mapId: 1 }) as ServiceArea.Area,
+		new ServiceArea.Area({ areaId: 1, mapId: 1 }) as ServiceArea.Area,
+		new ServiceArea.Area({ areaId: 2, mapId: 1 }) as ServiceArea.Area,
 	];
 
 	const mockRoutines: ServiceArea.Area[] = [
-		{ areaId: 100, mapId: 1 } as ServiceArea.Area,
-		{ areaId: 101, mapId: 1 } as ServiceArea.Area,
+		new ServiceArea.Area({ areaId: 100, mapId: 1 }) as ServiceArea.Area,
+		new ServiceArea.Area({ areaId: 101, mapId: 1 }) as ServiceArea.Area,
 	];
 
 	beforeEach(() => {
@@ -118,7 +119,7 @@ describe('AreaManagementService', () => {
 
 		it('should set IoT API after initialization', () => {
 			const service = new AreaManagementService(mockLogger as AnsiLogger, undefined);
-			const newIotApi = {} as RoborockIoTApi;
+			const newIotApi = asPartial<RoborockIoTApi>({}) as RoborockIoTApi;
 
 			expect(() => {
 				service.setIotApi(newIotApi);
@@ -154,7 +155,7 @@ describe('AreaManagementService', () => {
 
 		it('should support multiple devices', () => {
 			const device2 = 'test-device-2';
-			const areas2: ServiceArea.Area[] = [{ areaId: 10, mapId: 2 } as ServiceArea.Area];
+			const areas2: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 10, mapId: 2 }) as ServiceArea.Area];
 
 			areaService.setSupportedAreas(mockDeviceId, mockAreas);
 			areaService.setSupportedAreas(device2, areas2);
@@ -166,7 +167,7 @@ describe('AreaManagementService', () => {
 		it('should update existing areas', () => {
 			areaService.setSupportedAreas(mockDeviceId, mockAreas);
 
-			const newAreas: ServiceArea.Area[] = [{ areaId: 99, mapId: 1 } as ServiceArea.Area];
+			const newAreas: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 99, mapId: 1 }) as ServiceArea.Area];
 			areaService.setSupportedAreas(mockDeviceId, newAreas);
 
 			const areas = areaService.getSupportedAreas(mockDeviceId);
@@ -307,7 +308,10 @@ describe('AreaManagementService', () => {
 
 	describe('getScenes', () => {
 		const mockHomeId = 12345;
-		const mockScenes: Scene[] = [{ id: 1, name: 'Morning Clean' } as Scene, { id: 2, name: 'Evening Clean' } as Scene];
+		const mockScenes: Scene[] = [
+			asPartial<Scene>({ id: 1, name: 'Morning Clean' }) as Scene,
+			asPartial<Scene>({ id: 2, name: 'Evening Clean' }) as Scene,
+		];
 
 		it('should retrieve scenes successfully', async () => {
 			mockIotApi.getScenes.mockResolvedValue(mockScenes);
@@ -379,7 +383,9 @@ describe('AreaManagementService', () => {
 			const roomInfo = new Map<string, SegmentInfo>([]);
 			areaService.setSupportedAreaIndexMap(mockDeviceId, new RoomIndexMap(roomMapData, roomInfo));
 			areaService.setSelectedAreas(mockDeviceId, [0]);
-			areaService.setProgress(mockDeviceId, [{ areaId: 0, status: ServiceArea.OperationalStatus.Operating }]);
+			areaService.setProgress(mockDeviceId, [
+				new ServiceArea.Progress({ areaId: 0, status: ServiceArea.OperationalStatus.Operating }),
+			]);
 
 			// Clear all
 			areaService.clearAll();
@@ -423,8 +429,8 @@ describe('AreaManagementService', () => {
 	describe('Progress Management', () => {
 		it('should set and get progress array', () => {
 			const progress: ServiceArea.Progress[] = [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
 			];
 			areaService.setProgress(mockDeviceId, progress);
 
@@ -456,12 +462,14 @@ describe('AreaManagementService', () => {
 		});
 
 		it('should update existing progress', () => {
-			const initialProgress: ServiceArea.Progress[] = [{ areaId: 1, status: ServiceArea.OperationalStatus.Pending }];
+			const initialProgress: ServiceArea.Progress[] = [
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+			];
 			areaService.setProgress(mockDeviceId, initialProgress);
 
 			const updatedProgress: ServiceArea.Progress[] = [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Operating },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Completed },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Completed }),
 			];
 			areaService.setProgress(mockDeviceId, updatedProgress);
 
@@ -472,8 +480,12 @@ describe('AreaManagementService', () => {
 			const device1 = 'device-1';
 			const device2 = 'device-2';
 
-			const progress1: ServiceArea.Progress[] = [{ areaId: 1, status: ServiceArea.OperationalStatus.Pending }];
-			const progress2: ServiceArea.Progress[] = [{ areaId: 10, status: ServiceArea.OperationalStatus.Operating }];
+			const progress1: ServiceArea.Progress[] = [
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+			];
+			const progress2: ServiceArea.Progress[] = [
+				new ServiceArea.Progress({ areaId: 10, status: ServiceArea.OperationalStatus.Operating }),
+			];
 
 			areaService.setProgress(device1, progress1);
 			areaService.setProgress(device2, progress2);
@@ -483,7 +495,9 @@ describe('AreaManagementService', () => {
 		});
 
 		it('should clear progress in clearAll', () => {
-			const progress: ServiceArea.Progress[] = [{ areaId: 1, status: ServiceArea.OperationalStatus.Operating }];
+			const progress: ServiceArea.Progress[] = [
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+			];
 			areaService.setProgress(mockDeviceId, progress);
 
 			expect(areaService.getProgress(mockDeviceId)).toEqual(progress);
@@ -495,10 +509,10 @@ describe('AreaManagementService', () => {
 
 		it('should handle all progress statuses', () => {
 			const progress: ServiceArea.Progress[] = [
-				{ areaId: 1, status: ServiceArea.OperationalStatus.Pending },
-				{ areaId: 2, status: ServiceArea.OperationalStatus.Operating },
-				{ areaId: 3, status: ServiceArea.OperationalStatus.Completed },
-				{ areaId: 4, status: ServiceArea.OperationalStatus.Skipped },
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Pending }),
+				new ServiceArea.Progress({ areaId: 2, status: ServiceArea.OperationalStatus.Operating }),
+				new ServiceArea.Progress({ areaId: 3, status: ServiceArea.OperationalStatus.Completed }),
+				new ServiceArea.Progress({ areaId: 4, status: ServiceArea.OperationalStatus.Skipped }),
 			];
 			areaService.setProgress(mockDeviceId, progress);
 
@@ -625,7 +639,7 @@ describe('AreaManagementService', () => {
 
 		it('invokes callback with current maps when setSupportedAreas is called', () => {
 			const cb = vi.fn();
-			const maps: ServiceArea.Map[] = [{ mapId: 1, name: 'Map 1' }];
+			const maps: ServiceArea.Map[] = [new ServiceArea.Map({ mapId: 1, name: 'Map 1' })];
 			areaService.setSupportedMaps(mockDeviceId, maps);
 			areaService.registerAreasListener(mockDeviceId, cb);
 			areaService.setSupportedAreas(mockDeviceId, mockAreas);
@@ -636,8 +650,8 @@ describe('AreaManagementService', () => {
 	describe('setSupportedMaps / getSupportedMaps', () => {
 		it('stores and retrieves maps by duid', () => {
 			const maps: ServiceArea.Map[] = [
-				{ mapId: 1, name: 'Map A' },
-				{ mapId: 2, name: 'Map B' },
+				new ServiceArea.Map({ mapId: 1, name: 'Map A' }),
+				new ServiceArea.Map({ mapId: 2, name: 'Map B' }),
 			];
 			areaService.setSupportedMaps(mockDeviceId, maps);
 			expect(areaService.getSupportedMaps(mockDeviceId)).toEqual(maps);
@@ -871,8 +885,8 @@ describe('AreaManagementService', () => {
 			const device1 = 'device-1';
 			const device2 = 'device-2';
 
-			const areas1: ServiceArea.Area[] = [{ areaId: 1, mapId: 1 } as ServiceArea.Area];
-			const areas2: ServiceArea.Area[] = [{ areaId: 2, mapId: 2 } as ServiceArea.Area];
+			const areas1: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 1, mapId: 1 }) as ServiceArea.Area];
+			const areas2: ServiceArea.Area[] = [new ServiceArea.Area({ areaId: 2, mapId: 2 }) as ServiceArea.Area];
 
 			areaService.setSupportedAreas(device1, areas1);
 			areaService.setSupportedAreas(device2, areas2);
@@ -883,7 +897,7 @@ describe('AreaManagementService', () => {
 
 		it('should handle scene workflow with IoT API', async () => {
 			const homeId = 123;
-			const mockScenes: Scene[] = [{ id: 1, name: 'Test' } as Scene];
+			const mockScenes: Scene[] = [asPartial<Scene>({ id: 1, name: 'Test' }) as Scene];
 
 			mockIotApi.getScenes.mockResolvedValue(mockScenes);
 			mockIotApi.startScene.mockResolvedValue({ success: true });
@@ -904,7 +918,10 @@ describe('AreaManagementService', () => {
 		});
 
 		it('should handle malformed area data', () => {
-			const malformedAreas = [{ areaId: 1 } as ServiceArea.Area, { areaId: 2 } as ServiceArea.Area];
+			const malformedAreas = [
+				new ServiceArea.Area({ areaId: 1 }) as ServiceArea.Area,
+				new ServiceArea.Area({ areaId: 2 }) as ServiceArea.Area,
+			];
 
 			expect(() => {
 				areaService.setSupportedAreas(mockDeviceId, malformedAreas);
@@ -961,7 +978,7 @@ describe('AreaManagementService', () => {
 			const mapInfo = new MapInfo({ max_multi_map: 0, max_bak_map: 0, multi_map_count: 0, map_info: [] });
 			mockMessageRoutingService.getMapInfo.mockResolvedValue(mapInfo);
 			mockMessageRoutingService.getRoomMap.mockResolvedValue([]);
-			const maps: ServiceArea.Map[] = [{ mapId: 1, name: 'Map A' }];
+			const maps: ServiceArea.Map[] = [new ServiceArea.Map({ mapId: 1, name: 'Map A' })];
 			areaService.setSupportedMaps(mockDeviceId, maps);
 
 			const result = await areaService.resolveInitialAreas(mockDeviceId);
@@ -1588,6 +1605,168 @@ describe('AreaManagementService', () => {
 				expect(areaService.getV1ResolvedSegment(duidA)).toBe(7);
 				expect(areaService.getV1ResolvedSegment(duidB)).toBeUndefined();
 			});
+		});
+	});
+
+	describe('pendingRoomResolution', () => {
+		it('should cache and return the message on immediate consume', () => {
+			// Arrange
+			const duid = 'test-q10-device';
+			const message: any = {
+				duid,
+				state: 1,
+				cleaningInfo: { segment_id: 42 },
+				cleaningProcess: { clean_area: 100, clean_time: 60 },
+			};
+
+			// Act
+			areaService.setPendingRoomResolution(duid, message);
+			const result = areaService.consumePendingRoomResolution(duid);
+
+			// Assert
+			expect(result).toEqual(message);
+		});
+
+		it('should return undefined on second consume (delete-on-read)', () => {
+			// Arrange
+			const duid = 'test-q10-device-single-shot';
+			const message: any = {
+				duid,
+				state: 1,
+				cleaningInfo: { segment_id: 42 },
+				cleaningProcess: { clean_area: 100, clean_time: 60 },
+			};
+
+			// Act
+			areaService.setPendingRoomResolution(duid, message);
+			areaService.consumePendingRoomResolution(duid);
+			const secondResult = areaService.consumePendingRoomResolution(duid);
+
+			// Assert
+			expect(secondResult).toBeUndefined();
+		});
+
+		it('should return undefined when nothing ever cached for duid', () => {
+			// Arrange
+			const duid = 'unknown-device';
+
+			// Act
+			const result = areaService.consumePendingRoomResolution(duid);
+
+			// Assert
+			expect(result).toBeUndefined();
+		});
+
+		it('should return undefined when TTL elapsed (after 30s)', () => {
+			// Arrange
+			vi.useFakeTimers();
+			const duid = 'test-ttl-device';
+			const message: any = {
+				duid,
+				state: 1,
+				cleaningInfo: { segment_id: 42 },
+				cleaningProcess: { clean_area: 100, clean_time: 60 },
+			};
+
+			areaService.setPendingRoomResolution(duid, message);
+
+			// Act — advance time just past 30s TTL
+			vi.advanceTimersByTime(30_001);
+			const result = areaService.consumePendingRoomResolution(duid);
+
+			// Assert
+			expect(result).toBeUndefined();
+			vi.useRealTimers();
+		});
+
+		it('should return message when just under 30s TTL boundary', () => {
+			// Arrange
+			vi.useFakeTimers();
+			const duid = 'test-ttl-boundary-device';
+			const message: any = {
+				duid,
+				state: 1,
+				cleaningInfo: { segment_id: 42 },
+				cleaningProcess: { clean_area: 100, clean_time: 60 },
+			};
+
+			areaService.setPendingRoomResolution(duid, message);
+
+			// Act — advance time just before 30s TTL
+			vi.advanceTimersByTimeAsync(29_999);
+			const result = areaService.consumePendingRoomResolution(duid);
+
+			// Assert
+			expect(result).toEqual(message);
+			vi.useRealTimers();
+		});
+
+		it('should clear entry without returning it', () => {
+			// Arrange
+			const duid = 'test-clear-device';
+			const message: any = {
+				duid,
+				state: 1,
+				cleaningInfo: { segment_id: 42 },
+				cleaningProcess: { clean_area: 100, clean_time: 60 },
+			};
+
+			areaService.setPendingRoomResolution(duid, message);
+
+			// Act
+			areaService.clearPendingRoomResolution(duid);
+			const result = areaService.consumePendingRoomResolution(duid);
+
+			// Assert
+			expect(result).toBeUndefined();
+		});
+
+		it('should clear entry in clearAll()', () => {
+			// Arrange
+			const duid = 'test-clear-all-device';
+			const message: any = {
+				duid,
+				state: 1,
+				cleaningInfo: { segment_id: 42 },
+				cleaningProcess: { clean_area: 100, clean_time: 60 },
+			};
+
+			areaService.setPendingRoomResolution(duid, message);
+
+			// Act
+			areaService.clearAll();
+			const result = areaService.consumePendingRoomResolution(duid);
+
+			// Assert
+			expect(result).toBeUndefined();
+		});
+
+		it('should maintain per-duid isolation', () => {
+			// Arrange
+			const duidA = 'device-a';
+			const duidB = 'device-b';
+			const messageA: any = {
+				duid: duidA,
+				state: 1,
+				cleaningInfo: { segment_id: 10 },
+				cleaningProcess: { clean_area: 100, clean_time: 60 },
+			};
+			const messageB: any = {
+				duid: duidB,
+				state: 1,
+				cleaningInfo: { segment_id: 20 },
+				cleaningProcess: { clean_area: 200, clean_time: 120 },
+			};
+
+			// Act
+			areaService.setPendingRoomResolution(duidA, messageA);
+			areaService.setPendingRoomResolution(duidB, messageB);
+			const resultB = areaService.consumePendingRoomResolution(duidB);
+			const resultA = areaService.consumePendingRoomResolution(duidA);
+
+			// Assert
+			expect(resultA).toEqual(messageA);
+			expect(resultB).toEqual(messageB);
 		});
 	});
 });

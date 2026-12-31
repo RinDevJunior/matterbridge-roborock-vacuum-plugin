@@ -1,10 +1,10 @@
-/* eslint-disable no-console, n/no-process-exit */
+/* oxlint-disable no-console, unicorn/no-process-exit */
 import { spawnSync } from 'node:child_process';
 
 const MAX_LINES = 25;
 
 const STEPS = [
-	{ name: 'lint', command: 'npm run lint' },
+	{ name: 'lint', command: 'npm run lint -- -f unix' },
 	{ name: 'type-check', command: 'npm run type-check:ci' },
 	{ name: 'dup-check', command: 'npm run dup-check' },
 	{ name: 'format:check', command: 'npm run format:check' },
@@ -20,7 +20,7 @@ function runStep(command) {
 }
 
 function compactLines(output, patterns) {
-	const lines = output.split('\n').map((line) => line.trimEnd());
+	const lines = output.split(/\r?\n/).map((line) => line.trimEnd());
 	const matched = lines.filter((line) => patterns.some((re) => re.test(line)));
 	const unique = [...new Set(matched)];
 	return unique.slice(0, MAX_LINES);
@@ -28,7 +28,7 @@ function compactLines(output, patterns) {
 
 function summarize(name, stdout, stderr, code) {
 	if (code === 0) {
-		const passLine = stdout.trim().split('\n').filter(Boolean).pop();
+		const passLine = stdout.trim().split(/\r?\n/).filter(Boolean).pop();
 		return { pass: true, detail: passLine && name === 'test' ? passLine : 'PASS' };
 	}
 
@@ -38,7 +38,8 @@ function summarize(name, stdout, stderr, code) {
 		case 'lint':
 			return {
 				pass: false,
-				detail: compactLines(output, [/\berror\b/i, /✖/, /ESLint/]).join('\n') || 'lint failed',
+				detail:
+					compactLines(output, [/\[(Error|Warning)(\/[^\]]*)?\]$/, /^\s*x /, /Failed to/]).join('\n') || 'lint failed',
 			};
 		case 'type-check':
 			return {
@@ -65,7 +66,7 @@ function summarize(name, stdout, stderr, code) {
 				detail: compactLines(output, [/TESTS FAIL/, /FAILED \d+:/, /^FAILED /, / > /]).join('\n') || 'test failed',
 			};
 		default:
-			return { pass: false, detail: output.split('\n').slice(0, MAX_LINES).join('\n') };
+			return { pass: false, detail: output.split(/\r?\n/).slice(0, MAX_LINES).join('\n') };
 	}
 }
 

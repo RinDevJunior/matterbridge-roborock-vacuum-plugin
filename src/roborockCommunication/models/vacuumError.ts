@@ -3,8 +3,8 @@ import { DockErrorCode, VacuumErrorCode } from '../enums/index.js';
 export class VacuumError {
 	constructor(
 		public readonly duid: string,
-		public readonly vacuumErrorCode: VacuumErrorCode,
-		public readonly dockErrorCode: DockErrorCode,
+		public readonly vacuumErrorCode: VacuumErrorCode | number,
+		public readonly dockErrorCode: DockErrorCode | number,
 		public readonly dockStationStatus: number | undefined,
 	) {}
 

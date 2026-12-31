@@ -6,84 +6,35 @@
 
 - Matterbridge must run in **childbridge** mode.
 - Node.js and npm installed.
-- **CodeGraph** (optional but recommended for AI-assisted development):
-  ```sh
-  npm i -g @colbymchenry/codegraph
-  npm run codegraph:init
-  ```
-  See [README_CODEGRAPH.md](README_CODEGRAPH.md) for full setup.
 
 ---
 
-## AI tooling (Claude Code & Cursor)
+## AI tooling (Claude Code)
 
-This repo supports **both** [Claude Code](https://code.claude.com/) and [Cursor](https://cursor.com/) with **separate, parallel config**. Each tool reads only its own tree — do not mix paths when editing policy or agents.
-
-### Layout
+The AI setup lives in `.claude/`. Other tools read `AGENTS.md`, which points to `.github/copilot-instructions.md`.
 
 ```text
-CLAUDE.md                 # Router (tiny) → read .claude/CLAUDE.md if you are Claude Code
-AGENTS.md                 # Router: @.cursor/CURSOR.md + @.claude/memory.md (Cursor auto-load)
+CLAUDE.md                 # Router → .claude/CLAUDE.md for Claude Code
+AGENTS.md                 # Router for other tools → .github/copilot-instructions.md
 
 .claude/
-  CLAUDE.md               # Index: roles, coding standards, memory, CodeGraph/LSP
-  memory.md               # Durable project knowledge (canonical)
+  CLAUDE.md               # Index: roles, rules, verification, memory
+  memory.md               # Durable project knowledge
+  settings.json           # Shared permissions, hooks, attribution
   agents/                 # Subagent role definitions
+  hooks/                  # guard-subagent-git: blocks commit/push by subagents
   instructions/
     team-orchestrator-policy.md   # EM playbook (main session only)
     agent-prompts.md              # Spawn prompt templates (Agent tool)
-  skills/                 # load-policy, ref-idea, status-of
-  templates/              # reference-workspaces allowlist template
-
-.cursor/
-  CURSOR.md               # Index: roles, coding standards, memory, CodeGraph/Serena
-  memory.md               # Stub only — Cursor loads `.claude/memory.md` via AGENTS.md
-  agents/                 # Subagent role definitions (mirrored)
-  instructions/
-    team-orchestrator-policy.md   # EM playbook (main session only)
-    agent-prompts.md              # Spawn prompt templates (Task tool)
-  skills/                 # load-policy, ref-idea, status-of (Cursor paths)
-  templates/              # reference-workspaces allowlist template
-  mcp.json                # CodeGraph + Serena MCP servers
+    shared-rules.md               # Rules read by subagents
+  skills/                 # load-policy, ref-idea, status-of, workspace-console
+  templates/              # PR, commit, approval packet, reference workspaces
+  tools/                  # Local MCP servers registered in .mcp.json
 ```
 
-Root `CLAUDE.md` is loaded by **both** tools (Cursor compatibility). It only tells Claude Code to open `.claude/CLAUDE.md` and tells other tools to ignore `.claude/`.
+Run `npm run doctor:ci` after editing anything in `.claude/`. It also warns, without failing, when wiki pages name files, code or a version that no longer exist.
 
-### Which file to edit
-
-| You use         | Edit index here     | Edit EM playbook here                              | Edit agents here  |
-| --------------- | ------------------- | -------------------------------------------------- | ----------------- |
-| **Claude Code** | `.claude/CLAUDE.md` | `.claude/instructions/team-orchestrator-policy.md` | `.claude/agents/` |
-| **Cursor**      | `.cursor/CURSOR.md` | `.cursor/instructions/team-orchestrator-policy.md` | `.cursor/agents/` |
-
-**Shared template:** `.claude/CLAUDE.md` and `.cursor/CURSOR.md` use the **same section order and headings**. The EM playbook lives in matching `instructions/team-orchestrator-policy.md` files. Tool-specific differences (e.g. `Agent` vs `Task`, LSP vs Serena) live in the matching slots only.
-
-When you change orchestration policy or an agent role, update **both** trees if the change applies to both tools — or only your tool’s folder if the change is tool-specific.
-
-### Cursor — recommended settings
-
-1. **Disable third-party imports** (stops Cursor from loading `.claude/` skills, agents, and plugins):
-   - **Cursor Settings → Rules, Skills, Subagents**
-   - Turn **off** “Include third-party Plugins, Skills, and other configs”
-2. Rely on committed config: `AGENTS.md` (includes `@.cursor/CURSOR.md` and `@.claude/memory.md`), `.cursor/agents/`, `.cursor/mcp.json`.
-
-After changing settings, open a **new Agent chat** and confirm the session follows `.cursor/CURSOR.md` (and loads `.cursor/instructions/team-orchestrator-policy.md` when orchestrating), not `.claude/CLAUDE.md`.
-
-### Code navigation by tool
-
-| Tool            | Symbol / structure lookup                                 | Call paths & blast radius              |
-| --------------- | --------------------------------------------------------- | -------------------------------------- |
-| **Claude Code** | LSP (`findReferences`, `goToDefinition`, …)               | CodeGraph (`codegraph_explore` or CLI) |
-| **Cursor**      | Serena MCP (`find_symbol`, `find_referencing_symbols`, …) | CodeGraph (`codegraph_explore` or CLI) |
-
-See [README_CODEGRAPH.md](README_CODEGRAPH.md) for CodeGraph setup. Serena is configured in `.cursor/mcp.json`.
-
-### MCP servers (this repo)
-
-| Server    | Claude Code | Cursor             |
-| --------- | ----------- | ------------------ |
-| CodeGraph | `.mcp.json` | `.cursor/mcp.json` |
-| Serena    | —           | `.cursor/mcp.json` |
+Run `npm run test:hooks` after changing `.claude/hooks/`. These tests are not part of `precommit:ci` or GitHub CI, which only check the plugin.
 
 ---
 
@@ -202,9 +153,3 @@ npm run build
 ```sh
 npm test
 ```
-
----
-
-## CodeGraph (Code Intelligence)
-
-See [README_CODEGRAPH.md](README_CODEGRAPH.md) for setup and usage with Claude Code and Cursor.

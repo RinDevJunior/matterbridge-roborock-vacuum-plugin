@@ -11,6 +11,6 @@ External codebases agents may consult, **read-only**. Investigator and technical
 ## Rules
 
 - Read-only — never modify, format, or stage files in these paths.
-- CodeGraph does NOT work here (it indexes this repo only) — use Grep/Glob/Read.
+- Use Grep/Glob/Read here.
 - Cite findings as `<workspace-name>/path/to/file:line` in answers.
 - To add a workspace: append a row here (with a one-line note on what it is good for) — no other change needed.

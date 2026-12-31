@@ -4,7 +4,6 @@ import { RvcOperationalState, RvcRunMode } from 'matterbridge/matter/clusters';
 
 import { getRunningMode } from '../../initialData/getSupportedRunModes.js';
 import type { RoborockMatterbridgePlatform } from '../../module.js';
-import { OperationStatusCode } from '../../roborockCommunication/enums/index.js';
 import { StatusChangeMessage } from '../../roborockCommunication/models/index.js';
 import {
 	getOperationalErrorName,
@@ -14,6 +13,7 @@ import {
 } from '../../share/matterStateNames.js';
 import type { ResolvedState } from '../../share/stateResolver.js';
 import { resolveDeviceState } from '../../share/stateResolver.js';
+import type { DeviceStatusPayload, DeviceStatusSimplePayload } from '../../types/MessagePayloads.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
 import { triggerDssError } from '../handleLocalMessage.js';
 import type { OperationSessionSnapshot } from './operationCompletionTracker.js';
@@ -58,7 +58,7 @@ async function applyResolvedStateUpdates(
 
 export async function handleDeviceStatusUpdate(
 	robot: RoborockVacuumCleaner,
-	message: StatusChangeMessage,
+	message: DeviceStatusPayload['data'],
 	platform: RoborockMatterbridgePlatform,
 ): Promise<boolean> {
 	platform.log.debug(`Handling device status update: ${debugStringify(message)}`);
@@ -107,7 +107,7 @@ export async function handleDeviceStatusUpdate(
 
 export async function handleDeviceStatusSimpleUpdate(
 	robot: RoborockVacuumCleaner,
-	message: { duid: string; status: OperationStatusCode },
+	message: DeviceStatusSimplePayload['data'],
 	platform: RoborockMatterbridgePlatform,
 ): Promise<void> {
 	platform.log.debug(`Handling simple device status update: ${debugStringify(message)}`);

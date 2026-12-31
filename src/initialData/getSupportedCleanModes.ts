@@ -32,15 +32,17 @@ function getDefaultSupportedCleanModes(
 ): RvcCleanMode.ModeOption[] {
 	// Add vacation mode if enabled
 	if (configManager.useVacationModeToSendVacuumToDock) {
-		supportedModes.push({
-			mode: CleanModeLabelInfo[CleanModeDisplayLabel.GoVacation].mode,
-			label: CleanModeLabelInfo[CleanModeDisplayLabel.GoVacation].label,
-			modeTags: [
-				{ value: RvcCleanMode.ModeTag.Mop },
-				{ value: RvcCleanMode.ModeTag.Vacuum },
-				{ value: RvcCleanMode.ModeTag.Vacation },
-			],
-		});
+		supportedModes.push(
+			new RvcCleanMode.ModeOption({
+				mode: CleanModeLabelInfo[CleanModeDisplayLabel.GoVacation].mode,
+				label: CleanModeLabelInfo[CleanModeDisplayLabel.GoVacation].label,
+				modeTags: [
+					new RvcCleanMode.ModeTagStruct({ value: RvcCleanMode.ModeTag.Mop }),
+					new RvcCleanMode.ModeTagStruct({ value: RvcCleanMode.ModeTag.Vacuum }),
+					new RvcCleanMode.ModeTagStruct({ value: RvcCleanMode.ModeTag.Vacation }),
+				],
+			}),
+		);
 	}
 
 	return supportedModes;

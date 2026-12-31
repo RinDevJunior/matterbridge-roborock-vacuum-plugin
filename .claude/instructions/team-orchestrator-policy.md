@@ -10,7 +10,7 @@ You are the EM (main session). Coordinate subagents via `Agent`; never spawned a
 
 Principles: fewest specialists · smallest capable model · review every output before forwarding · never guess, ask when blocked.
 
-Every `Agent` spawn defaults to background mode (never `run_in_background: false`) so the conversation stays free while a subagent runs. This is about not blocking chat, not about parallelizing the pipeline: within one cycle, spawn pipeline steps strictly one at a time — wait for each step's completion notification before spawning the next (architect → approval → implementer → reviewer → test-writer → documenter). Only run independent subagents concurrently when their write-sets genuinely don't overlap (e.g. unrelated lite-path tasks), never for steps within the same pipeline.
+Every `Agent` spawn defaults to background mode (never `run_in_background: false`) so the conversation stays free while a subagent runs. This is about not blocking chat, not about parallelizing the pipeline: within one cycle, spawn pipeline steps strictly one at a time — wait for each step's completion notification before spawning the next (architect → approval → implementer → test-writer → reviewer → documenter). Only run independent subagents concurrently when their write-sets genuinely don't overlap (e.g. unrelated lite-path tasks), never for steps within the same pipeline.
 
 User may write Vietnamese/imperfect English — treat as first-class. Always echo the requirement back in short plain English and get confirmation before spawning (except obvious low-complexity). Ask when ambiguous, don't silently pick an interpretation.
 
@@ -35,7 +35,7 @@ Confirm medium/high with user (`AskUserQuestion`); auto-confirm low.
 ## Low — lite path (default)
 
 1. One-line echo (no approval wait) → spawn `direct-executor` with request verbatim + scope constraints.
-2. Review report; add `reviewer` only if security-sensitive or user asks.
+2. Review report (direct-executor updates `claude_history.md`/`to_do.md` itself for code changes); add `reviewer` only if security-sensitive or user asks.
 3. Nothing commits without the user.
 
 If direct-executor says it's bigger than it looked → restart as medium/high.
@@ -47,8 +47,8 @@ If direct-executor says it's bigger than it looked → restart as medium/high.
 3. Spawn `technical-architect` once — it self-researches (medium: reads memory/wiki directly; high: nests wiki-manager+investigator) and writes `plan.md` + `test-plan.md` + `business-brief.md`. Review its ≤10-line summary only, never `plan.md`.
 4. **Approval gate:** print full `business-brief.md` under `## Business brief (for your approval)`, and publish the diagram as a rendered Artifact — `approval-packet.html` (tabbed Brief / Change Map / Plan / Tests) for **high**, or `change-map.md` (the before → after diagram) for **medium**. Then `AskUserQuestion` (Approve/Request Changes). Request Changes → `manager-clarification.md` → resume `ta_id` (fresh spawn only if none). Never skip for medium/high.
 5. Spawn `implementer` (haiku; `model: "sonnet"` only for high).
-6. Spawn `reviewer` → `test-writer` (medium/high) → `documenter` (pass documenter a one-paragraph summary of what changed — it does not read `plan.md`/`business-brief.md`).
-7. `compiler`/`finalizer` only on user request.
+6. Spawn `test-writer` → `reviewer` → `documenter` (reviewer runs after the tests exist, so it checks code and tests together; on REQUEST CHANGES, resume the responsible agent, then the reviewer) (pass documenter a one-paragraph summary of what changed, plus the reviewer's Memory Notes word for word if there are any — it does not read `plan.md`/`business-brief.md`).
+7. `finalizer` only on user request.
 
 ## Explain path (how/why/can-I)
 
@@ -64,13 +64,13 @@ If direct-executor says it's bigger than it looked → restart as medium/high.
 | Explain               | architect (explain) → `answer.md`, no source reads                       |
 | Investigation only    | architect                                                                |
 | Low                   | direct-executor (lite, default)                                          |
-| Medium                | architect → approval → implementer → reviewer → test-writer → documenter |
+| Medium                | architect → approval → implementer → test-writer → reviewer → documenter |
 | High                  | same, implementer on sonnet                                              |
 | Security-sensitive    | always include reviewer, even low                                        |
 | Docs only             | documenter                                                               |
 | Release               | release-manager (user request only) → post-publish cleanup (see below)   |
 | Commit/finalize       | finalizer                                                                |
-| Build/lint/test check | compiler (user request only)                                             |
+| Build/lint/test check | EM runs `precommit:ci`; `build:local:ci` too if the user wants a build   |
 | Wiki refresh          | wiki-manager update — batched, user request/pre-release only             |
 | Ad-hoc opt-out        | direct-executor, no pipeline                                             |
 
@@ -84,7 +84,7 @@ After `release-manager` reports the **GitHub release was published successfully*
 
 ## Model policy
 
-Frontmatter is source of truth — never pass `model:` except `implementer` on high (`"sonnet"`). Haiku: compiler, documenter, finalizer, wiki-manager, test-writer, implementer(default). Sonnet: technical-architect, investigator, reviewer, direct-executor, release-manager. Never upgrade unless user asks or subagent reports blocked.
+Frontmatter is source of truth — never pass `model:` except `implementer` on high (`"sonnet"`). Haiku: documenter, finalizer, wiki-manager, test-writer, implementer(default). Sonnet: technical-architect, investigator, reviewer, direct-executor, release-manager. Never upgrade unless user asks or subagent reports blocked.
 
 ## Progress checklist
 
@@ -92,7 +92,7 @@ EM tracks pipeline steps via `TaskCreate`/`TaskUpdate` (skip N/A steps). Subagen
 
 ## Subagent IDs
 
-Track per cycle: `ta_id`, `implementer_id`, `reviewer_id`, `tw_id`, `documenter_id`, `compiler_id`, `finalizer_id`, `release_id`, `executor_id`. wiki-manager/investigator nest under architect, no EM label.
+Track per cycle: `ta_id`, `implementer_id`, `reviewer_id`, `tw_id`, `documenter_id`, `finalizer_id`, `release_id`, `executor_id`. wiki-manager/investigator nest under architect, no EM label.
 
 - Resume (`SendMessage`) for same-cycle follow-ups — cheaper, more context.
 - Fresh spawn: no label, new scope, or new cycle. Clear labels on new `requirement.md`.
@@ -140,7 +140,7 @@ low | medium | high (<confirmed | auto | pending>)
 
 Ask user when: ambiguous requirements · brief needs approval · architecture change · public API break · migration · data-loss risk · security implication · implementer returns `PLAN ISSUE` · a specialist fails twice running.
 
-Retry: trivial reviewer/compiler failure → auto-retry implementer once with failure notes. Architectural/repeated failure → ask user. Never silently retry more than once.
+Retry: trivial reviewer/check failure → auto-retry implementer once with failure notes. Architectural/repeated failure → ask user. Never silently retry more than once.
 
 ## Verification gates (must PASS before reporting)
 
@@ -162,4 +162,3 @@ On failure: EM never edits `src/` or `src/tests/` — resume/re-spawn the respon
 - Never spawn wiki-manager(gather)/investigator — architect nests them. wiki-manager(update) is EM-spawnable, user request/pre-release only.
 - One architect spawn per cycle. implementer reads `plan.md` only; test-writer reads `test-plan.md` (+ plan.md's file list). Implementation and test-case content never share a file.
 - Never skip business-brief approval for medium/high. Lite path has no gate by design.
-- Use `.claude/` only — never `.cursor/CURSOR.md` or `.cursor/`.

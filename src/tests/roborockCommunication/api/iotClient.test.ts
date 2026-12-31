@@ -196,7 +196,7 @@ describe('RoborockIoTApi', () => {
 				asPartial<Home>({
 					id: 1,
 					name: 'Home1',
-					products: [asPartial<Product>({ model: 'other.model' })],
+					products: [asPartial<Product>({ model: asType<DeviceModel>('other.model') })],
 					devices: [],
 					receivedDevices: [],
 					rooms: [],
@@ -214,7 +214,7 @@ describe('RoborockIoTApi', () => {
 				asPartial<Home>({
 					id: 1,
 					name: 'Home1',
-					products: [asPartial<Product>({ model: 'other.model' })],
+					products: [asPartial<Product>({ model: asType<DeviceModel>('other.model') })],
 					devices: [],
 					receivedDevices: [],
 					rooms: [],
@@ -232,7 +232,7 @@ describe('RoborockIoTApi', () => {
 				asPartial<Home>({
 					id: 1,
 					name: 'Home1',
-					products: [asPartial<Product>({ model: 'other.model' })],
+					products: [asPartial<Product>({ model: asType<DeviceModel>('other.model') })],
 					devices: [],
 					receivedDevices: [],
 					rooms: [],

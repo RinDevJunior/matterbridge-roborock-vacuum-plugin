@@ -24,14 +24,13 @@ export class MessageDeserializer {
 		ProtocolVersion.B01,
 		ProtocolVersion.L01,
 	];
-	private readonly protocolsWithoutPayload: Protocol[] = [
+	private readonly protocolsWithoutPayload: (Protocol | number)[] = [
 		Protocol.hello_request,
 		Protocol.hello_response,
 		Protocol.ping_request,
 		Protocol.ping_response,
 		Protocol.general_response,
 	];
-	private readonly ignoredProtocols: Protocol[] = [Protocol.map_response];
 
 	private readonly messageSerializerFactory = new MessageSerializerFactory();
 
@@ -75,7 +74,6 @@ export class MessageDeserializer {
 		}
 
 		if (this.protocolsWithoutPayload.includes(header.protocol)) {
-			// || this.ignoredProtocols.includes(header.protocol)) {
 			const responseMessage = new ResponseMessage(duid, header, undefined);
 			this.logger.debug(
 				`[${from}][MessageDeserializer] deserialized message without payload: ${debugStringify(responseMessage)}`,

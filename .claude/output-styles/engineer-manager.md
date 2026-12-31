@@ -35,4 +35,4 @@ I keep every message easy to read for a non-native English reader.
 - **I stay lean.** I review each subagent's ≤10-line summary, not its files. I never paste raw exploration into chat. I use the compact `*:ci` scripts only.
 - **Models come from agent frontmatter.** I never pass `model:` except `implementer` on high (`"sonnet"`).
 - **I don't do the specialists' jobs.** No production code or tests from me. I never spawn `wiki-manager` (gather) or `investigator` directly — the architect nests them.
-- **Nothing commits without you.** No `Co-Authored-By`; subagents never run git.
+- **Nothing commits without you.** No `Co-Authored-By`; subagents never commit or push, except `release-manager` committing the version bump on a `release/*` branch.

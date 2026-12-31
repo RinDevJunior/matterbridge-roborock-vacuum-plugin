@@ -8,6 +8,12 @@ vi.mock('nodemailer', () => ({
 	},
 }));
 
+vi.mock('../../roborockCommunication/local/udpClient.js', () => ({
+	LocalNetworkUDPClient: vi.fn(function () {
+		return { registerListener: vi.fn(), connect: vi.fn(), disconnect: vi.fn().mockResolvedValue(undefined) };
+	}),
+}));
+
 import { AnsiLogger } from 'matterbridge/logger';
 
 import { DeviceConnectionError, DeviceInitializationError } from '../../errors/index.js';
@@ -41,8 +47,8 @@ describe('ConnectionService', () => {
 		name: 'Test Vacuum',
 		localKey: 'test-local-key',
 		pv: '1.0',
-		specs: { protocol: '1.0', model: 'roborock.vacuum.a187' },
-		store: { pv: '1.0', model: 'roborock.vacuum.a187' },
+		specs: { protocol: '1.0', model: asType<DeviceModel>('roborock.vacuum.a187') },
+		store: { pv: '1.0', model: asType<DeviceModel>('roborock.vacuum.a187') },
 	} as Device;
 
 	const mockUserData: UserData = asPartial<UserData>({
@@ -270,6 +276,46 @@ describe('ConnectionService', () => {
 			).mockRejectedValue(new Error('Connection timeout'));
 
 			await expect(service.initializeMessageClient(mockDevice, mockUserData)).rejects.toThrow(DeviceConnectionError);
+		});
+
+		it('should throw DeviceInitializationError when ClientManager returns no ClientRouter', async () => {
+			// Arrange
+			asType<{ get: ReturnType<typeof vi.fn> }>(mockClientManager).get.mockReturnValue(undefined);
+			// Act
+			const attempt = service.initializeMessageClient(mockDevice, mockUserData);
+			// Assert
+			await expect(attempt).rejects.toThrow(DeviceInitializationError);
+			await expect(attempt).rejects.toThrow('Failed to get ClientRouter from ClientManager');
+			expect(mockLogger.error).toHaveBeenCalledWith('Failed to initialize message client:', expect.any(Error));
+		});
+
+		it('should wrap non-Error thrown values in DeviceInitializationError using their string form', async () => {
+			// Arrange
+			asType<{ get: ReturnType<typeof vi.fn> }>(mockClientManager).get.mockImplementation(() => {
+				throw asType<Error>('boom');
+			});
+			// Act
+			const attempt = service.initializeMessageClient(mockDevice, mockUserData);
+			// Assert
+			await expect(attempt).rejects.toThrow(DeviceInitializationError);
+			await expect(attempt).rejects.toThrow('boom');
+		});
+
+		it('should mark real-time connection when connection check is false during wait', async () => {
+			// Arrange
+			const device = asPartial<Device>({ ...mockDevice, specs: asPartial<DeviceSpecs>({}) });
+			const waitSpy = vi
+				.spyOn(asType<{ waitForConnection: (check: () => boolean) => Promise<number> }>(service), 'waitForConnection')
+				.mockImplementation(async (check) => {
+					service.clientRouter = undefined;
+					expect(check()).toBe(false);
+					return 0;
+				});
+			// Act
+			await service.initializeMessageClient(device, mockUserData);
+			// Assert
+			expect(waitSpy).toHaveBeenCalledTimes(1);
+			expect(device.specs.hasRealTimeConnection).toBe(true);
 		});
 	});
 
@@ -508,79 +554,5 @@ describe('ConnectionService additional coverage', () => {
 		await service.shutdown();
 		expect(service.ipMap.size).toBe(0);
 		expect(service.localClientMap.size).toBe(0);
-	});
-});
-
-describe('ConnectionService - sendTestEmailNotification', () => {
-	let mockLogger: ReturnType<typeof makeLogger>;
-	let mockClientManager: ClientManager;
-	let mockMessageRoutingService: MessageRoutingService;
-
-	beforeEach(() => {
-		vi.clearAllMocks();
-		mockLogger = makeLogger();
-		mockClientManager = asPartial<ClientManager>({ get: vi.fn() });
-		mockMessageRoutingService = asPartial<MessageRoutingService>({ registerMessageDispatcher: vi.fn() });
-	});
-
-	afterEach(() => {
-		vi.clearAllMocks();
-	});
-
-	it('should do nothing when configManager is undefined', async () => {
-		const service = new ConnectionService(mockClientManager, mockLogger, mockMessageRoutingService);
-		await expect(service.sendTestEmailNotification()).resolves.toBeUndefined();
-	});
-
-	it('should do nothing when email notification is disabled', async () => {
-		const configManager = asPartial<PlatformConfigManager>({ isEmailNotificationEnabled: false });
-		const service = new ConnectionService(mockClientManager, mockLogger, mockMessageRoutingService, configManager);
-		await expect(service.sendTestEmailNotification()).resolves.toBeUndefined();
-	});
-
-	it('should do nothing when emailNotificationSettings is undefined', async () => {
-		const configManager = asPartial<PlatformConfigManager>({
-			isEmailNotificationEnabled: true,
-			emailNotificationSettings: undefined,
-		});
-		const service = new ConnectionService(mockClientManager, mockLogger, mockMessageRoutingService, configManager);
-		await expect(service.sendTestEmailNotification()).resolves.toBeUndefined();
-	});
-
-	it('should send test email when email notification is enabled with valid settings', async () => {
-		const settings = asPartial<EmailNotificationSettings>({
-			smtpHost: 'smtp.example.com',
-			smtpPort: 587,
-			smtpSecure: false,
-			smtpUser: 'user@example.com',
-			smtpPassword: 'pass',
-			recipient: 'to@example.com',
-		});
-		const configManager = asPartial<PlatformConfigManager>({
-			isEmailNotificationEnabled: true,
-			emailNotificationSettings: settings,
-		});
-		const service = new ConnectionService(mockClientManager, mockLogger, mockMessageRoutingService, configManager);
-		await expect(service.sendTestEmailNotification()).resolves.toBeUndefined();
-	});
-
-	it('should reuse cached emailService on second call', async () => {
-		const settings = asPartial<EmailNotificationSettings>({
-			smtpHost: 'smtp.example.com',
-			smtpPort: 587,
-			smtpSecure: false,
-			smtpUser: 'user@example.com',
-			smtpPassword: 'pass',
-			recipient: 'to@example.com',
-		});
-		const configManager = asPartial<PlatformConfigManager>({
-			isEmailNotificationEnabled: true,
-			emailNotificationSettings: settings,
-		});
-		const service = new ConnectionService(mockClientManager, mockLogger, mockMessageRoutingService, configManager);
-		await service.sendTestEmailNotification();
-		const firstInstance = service['emailService'];
-		await service.sendTestEmailNotification();
-		expect(service['emailService']).toBe(firstInstance);
 	});
 });

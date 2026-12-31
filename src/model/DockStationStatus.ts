@@ -33,7 +33,7 @@ function extractBits(value: number, position: number): number {
 	return (value >> position) & BIT_MASK_2BITS;
 }
 
-const DOCK_ERROR_TO_MATTER: ReadonlyMap<DockErrorCode, RvcOperationalState.ErrorState> = new Map([
+const DOCK_ERROR_TO_MATTER: ReadonlyMap<DockErrorCode | number, RvcOperationalState.ErrorState> = new Map([
 	[DockErrorCode.None, RvcOperationalState.ErrorState.NoError],
 	[DockErrorCode.NoDustbinOrFilter, RvcOperationalState.ErrorState.DustBinMissing],
 	[DockErrorCode.AutoEmptyDockFanError, RvcOperationalState.ErrorState.DustBinFull],
@@ -63,12 +63,12 @@ const DSS_FIELD_PRIORITY: readonly {
 
 export class DockStationStatus {
 	constructor(
-		public readonly cleanFluidStatus: DockStationStatusCode,
-		public readonly waterBoxFilterStatus: DockStationStatusCode,
-		public readonly dustBagStatus: DockStationStatusCode,
-		public readonly dirtyWaterBoxStatus: DockStationStatusCode,
-		public readonly clearWaterBoxStatus: DockStationStatusCode,
-		public readonly isUpdownWaterReady: DockStationStatusCode,
+		public readonly cleanFluidStatus: DockStationStatusCode | number,
+		public readonly waterBoxFilterStatus: DockStationStatusCode | number,
+		public readonly dustBagStatus: DockStationStatusCode | number,
+		public readonly dirtyWaterBoxStatus: DockStationStatusCode | number,
+		public readonly clearWaterBoxStatus: DockStationStatusCode | number,
+		public readonly isUpdownWaterReady: DockStationStatusCode | number,
 	) {}
 
 	public hasError(): boolean {
@@ -102,7 +102,7 @@ export class DockStationStatus {
 		);
 	}
 
-	public static parseDockErrorCode(dockErrorCode: DockErrorCode): RvcOperationalState.ErrorState {
+	public static parseDockErrorCode(dockErrorCode: DockErrorCode | number): RvcOperationalState.ErrorState {
 		return DOCK_ERROR_TO_MATTER.get(dockErrorCode) ?? RvcOperationalState.ErrorState.UnableToCompleteOperation;
 	}
 }

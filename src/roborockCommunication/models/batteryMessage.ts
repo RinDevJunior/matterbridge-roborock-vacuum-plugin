@@ -7,14 +7,14 @@ export class BatteryMessage {
 		public readonly duid: string,
 		public readonly percentage: number,
 		public readonly chargeStatus: number | undefined,
-		public readonly deviceStatus: OperationStatusCode | undefined,
+		public readonly deviceStatus: OperationStatusCode | number | undefined,
 	) {}
 }
 
 export interface DeviceErrorMessage {
 	duid: string;
-	vacuumErrorCode: VacuumErrorCode;
-	dockErrorCode: DockErrorCode;
+	vacuumErrorCode: VacuumErrorCode | number;
+	dockErrorCode: DockErrorCode | number;
 	dockStationStatus: number | undefined;
 }
 

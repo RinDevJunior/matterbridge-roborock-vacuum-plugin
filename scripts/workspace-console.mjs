@@ -1,4 +1,4 @@
-/* eslint-disable no-console, n/no-process-exit */
+/* oxlint-disable no-console, unicorn/no-process-exit */
 // Workspace Console renderer.
 //
 // The Workspace Console artifact is a *render* of a persistent task index, not a

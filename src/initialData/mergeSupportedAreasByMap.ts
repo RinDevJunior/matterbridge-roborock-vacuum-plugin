@@ -13,7 +13,7 @@ export function mergeSupportedAreasByMap(
 	const keptAreas = existingAreas.filter((a) => a.mapId !== mapId);
 	const newForMap = incomingAreas.filter((a) => a.mapId === mapId);
 	const merged = [...keptAreas, ...newForMap];
-	const supportedAreas = merged.map((area, index) => ({ ...area, areaId: index }));
+	const supportedAreas = merged.map((area, index) => new ServiceArea.Area({ ...area, areaId: index }));
 
 	const areaInfos = new Map<number, AreaInfo>();
 	const roomInfos = new Map<string, SegmentInfo>();

@@ -58,25 +58,44 @@ export function getRunModeDisplayMap(configs: RunModeConfig[]): Record<number, s
 }
 
 export function getRunModeOptions(configs: RunModeConfig[]): RvcRunMode.ModeOption[] {
-	return configs.map((c) => ({
-		mode: c.mode,
-		label: c.label,
-		modeTags: c.modeTags,
-	}));
+	return configs.map(
+		(c) =>
+			new RvcRunMode.ModeOption({
+				mode: c.mode,
+				label: c.label,
+				modeTags: c.modeTags.map((tag) => new RvcRunMode.ModeTagStruct(tag)),
+			}),
+	);
 }
 
 export function getDefaultOperationalStates(): RvcOperationalState.OperationalStateStruct[] {
 	return [
-		{ operationalStateId: RvcOperationalState.OperationalState.Stopped },
-		{ operationalStateId: RvcOperationalState.OperationalState.Running },
-		{ operationalStateId: RvcOperationalState.OperationalState.Paused },
-		{ operationalStateId: RvcOperationalState.OperationalState.Error },
-		{ operationalStateId: RvcOperationalState.OperationalState.SeekingCharger },
-		{ operationalStateId: RvcOperationalState.OperationalState.Charging },
-		{ operationalStateId: RvcOperationalState.OperationalState.Docked },
-		{ operationalStateId: RvcOperationalState.OperationalState.EmptyingDustBin },
-		{ operationalStateId: RvcOperationalState.OperationalState.CleaningMop },
-		{ operationalStateId: RvcOperationalState.OperationalState.FillingWaterTank },
-		{ operationalStateId: RvcOperationalState.OperationalState.UpdatingMaps },
+		new RvcOperationalState.OperationalStateStruct({
+			operationalStateId: RvcOperationalState.OperationalState.Stopped,
+		}),
+		new RvcOperationalState.OperationalStateStruct({
+			operationalStateId: RvcOperationalState.OperationalState.Running,
+		}),
+		new RvcOperationalState.OperationalStateStruct({ operationalStateId: RvcOperationalState.OperationalState.Paused }),
+		new RvcOperationalState.OperationalStateStruct({ operationalStateId: RvcOperationalState.OperationalState.Error }),
+		new RvcOperationalState.OperationalStateStruct({
+			operationalStateId: RvcOperationalState.OperationalState.SeekingCharger,
+		}),
+		new RvcOperationalState.OperationalStateStruct({
+			operationalStateId: RvcOperationalState.OperationalState.Charging,
+		}),
+		new RvcOperationalState.OperationalStateStruct({ operationalStateId: RvcOperationalState.OperationalState.Docked }),
+		new RvcOperationalState.OperationalStateStruct({
+			operationalStateId: RvcOperationalState.OperationalState.EmptyingDustBin,
+		}),
+		new RvcOperationalState.OperationalStateStruct({
+			operationalStateId: RvcOperationalState.OperationalState.CleaningMop,
+		}),
+		new RvcOperationalState.OperationalStateStruct({
+			operationalStateId: RvcOperationalState.OperationalState.FillingWaterTank,
+		}),
+		new RvcOperationalState.OperationalStateStruct({
+			operationalStateId: RvcOperationalState.OperationalState.UpdatingMaps,
+		}),
 	];
 }

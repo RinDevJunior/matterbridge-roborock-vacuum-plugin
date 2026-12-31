@@ -57,7 +57,11 @@ export function makeMockClientRouter(overrides: Partial<Record<string, unknown>>
 	} as Partial<ClientRouter> as ClientRouter;
 }
 
-export function makeLocalClientStub(overrides: Partial<Record<string, unknown>> = {}) {
+export interface MockLocalClientStub extends MockLocalClient {
+	isReady: ReturnType<typeof vi.fn>;
+}
+
+export function makeLocalClientStub(overrides: Partial<Record<string, unknown>> = {}): MockLocalClientStub {
 	return {
 		connect: vi.fn(),
 		disconnect: vi.fn(),
@@ -135,6 +139,12 @@ export function createMockConfigManager(overrides: Partial<PlatformConfigManager
 		get includeVacuumErrorStatus() {
 			return overrides.includeVacuumErrorStatus ?? false;
 		},
+		get isReachabilityEnabled() {
+			return overrides.isReachabilityEnabled ?? false;
+		},
+		get reachabilityDelayMs() {
+			return overrides.reachabilityDelayMs ?? 600_000;
+		},
 		validateConfig: () => true,
 		validateAuthentication: () => true,
 	};
@@ -205,6 +215,7 @@ export function createMockRoborockService(overrides: Partial<RoborockService> = 
 		getHomeDataForUpdating: vi.fn().mockResolvedValue(undefined),
 		getSupportedAreas: vi.fn().mockReturnValue([]),
 		getSupportedAreasIndexMap: vi.fn().mockReturnValue(new Map()),
+		getSupportedRoutines: vi.fn().mockReturnValue([]),
 		getSelectedAreas: vi.fn().mockReturnValue([]),
 		getProgress: vi.fn().mockReturnValue([]),
 		setProgress: vi.fn(),
@@ -219,6 +230,9 @@ export function createMockRoborockService(overrides: Partial<RoborockService> = 
 		requestDeviceStatusOnce: vi.fn().mockResolvedValue(undefined),
 		registerAreasListener: vi.fn(),
 		startPeriodicAreaRefresh: vi.fn(),
+		setPendingRoomResolution: vi.fn(),
+		consumePendingRoomResolution: vi.fn().mockReturnValue(undefined),
+		clearPendingRoomResolution: vi.fn(),
 	};
 	return { ...base, ...overrides } as Partial<RoborockService> as RoborockService;
 }

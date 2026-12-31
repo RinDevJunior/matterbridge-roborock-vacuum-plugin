@@ -53,3 +53,17 @@ export const AREA_ID_WHOLE_HOUSE = 0;
 
 /** Matter pseudo-map for routines/scenes — not a physical device map. */
 export const ROUTINE_MAP_ID = 999;
+
+/**
+ * Default Matter vendor ID used when the configured value is missing or invalid.
+ */
+export const DEFAULT_MATTER_VENDOR_ID = 65521;
+
+/**
+ * Default Matter product ID used when the configured value is missing or invalid.
+ */
+export const DEFAULT_MATTER_PRODUCT_ID = 32768;
+
+/** Valid range for Matter vendor and product IDs (uint16, 0 reserved). */
+export const MATTER_ID_MIN = 1;
+export const MATTER_ID_MAX = 65535;

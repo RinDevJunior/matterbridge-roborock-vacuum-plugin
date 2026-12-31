@@ -7,7 +7,6 @@ export class OneShotResponseListener<T> implements AbstractMessageListener {
 	readonly requiresBody = false;
 
 	private resolve?: (value: T) => void;
-	private reject?: (error: Error) => void;
 	private timer?: NodeJS.Timeout;
 	private settled = false;
 
@@ -20,7 +19,6 @@ export class OneShotResponseListener<T> implements AbstractMessageListener {
 	public waitFor(): Promise<T> {
 		return new Promise<T>((resolve, reject) => {
 			this.resolve = resolve;
-			this.reject = reject;
 			this.timer = setTimeout(() => {
 				if (!this.settled) {
 					this.settled = true;

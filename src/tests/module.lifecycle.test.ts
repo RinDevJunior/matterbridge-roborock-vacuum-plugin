@@ -3,7 +3,7 @@ import { AnsiLogger, LogLevel } from 'matterbridge/logger';
 import type { LocalStorage } from 'node-persist';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
+import { createDefaultSettingsSections, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
 import initializePlugin from '../module.js';
 import { RoborockMatterbridgePlatform } from '../module.js';
 import type { PlatformRunner } from '../platformRunner.js';
@@ -11,7 +11,7 @@ import { DeviceModel } from '../roborockCommunication/models/deviceModel.js';
 import type { Device, DeviceSpecs } from '../roborockCommunication/models/index.js';
 import { RoborockService } from '../services/roborockService.js';
 import { makeDeviceFixture } from './helpers/fixtures.js';
-import { createMockLocalStorage, createMockLogger } from './helpers/testUtils.js';
+import { asType, createMockLocalStorage, createMockLogger } from './helpers/testUtils.js';
 import { asPartial } from './testUtils.js';
 
 function createMockMatterbridge(overrides: Partial<PlatformMatterbridge> = {}): PlatformMatterbridge {
@@ -24,72 +24,19 @@ function createMockMatterbridge(overrides: Partial<PlatformMatterbridge> = {}): 
 }
 
 function createMockConfig(overrides: Partial<RoborockPluginPlatformConfig> = {}): RoborockPluginPlatformConfig {
-	return {
+	return asType<RoborockPluginPlatformConfig>({
 		name: 'TestPlatform',
-		username: 'test@example.com',
-		whiteList: [],
-		blackList: [],
-		useInterval: false,
-		refreshInterval: 60,
-		debug: false,
 		authentication: {
 			username: 'test',
 			region: 'US',
-			forceAuthentication: false,
 			password: 'test',
 			authenticationMethod: 'Password',
 		},
-		pluginConfiguration: {
-			whiteList: [],
-			enableServerMode: false,
-			enableMultipleMap: false,
-			sanitizeSensitiveLogs: false,
-			refreshInterval: 60,
-			debug: false,
-			unregisterOnShutdown: false,
-		},
-		advancedFeature: {
-			enableAdvancedFeature: false,
-			settings: {
-				clearStorageOnStartup: false,
-				enableLiveMapUpdates: false,
-				showRoutinesAsRoom: false,
-				includeDockStationStatus: false,
-				includeVacuumErrorStatus: false,
-				forceRunAtDefault: false,
-				useVacationModeToSendVacuumToDock: false,
-				enableCleanModeMapping: false,
-				cleanModeSettings: {
-					vacuuming: {
-						fanMode: 'Silent',
-						mopRouteMode: 'Standard',
-					},
-					mopping: {
-						waterFlowMode: 'Low',
-						mopRouteMode: 'Standard',
-						distanceOff: 0,
-					},
-					vacmop: {
-						fanMode: 'Silent',
-						waterFlowMode: 'Low',
-						mopRouteMode: 'Standard',
-						distanceOff: 25,
-					},
-				},
-				overrideMatterConfiguration: false,
-				matterOverrideSettings: {
-					matterVendorName: 'xxx',
-					matterVendorId: 123,
-					matterProductName: 'yy',
-					matterProductId: 456,
-				},
-				enableEmailNotification: false,
-				emailNotificationSettings: {},
-			},
-		},
+		...createDefaultSettingsSections(),
+		troubleshooting: { debug: false, sanitizeSensitiveLogs: false, unregisterOnShutdown: false },
 		persistDirectory: '/tmp',
 		...overrides,
-	} satisfies Partial<RoborockPluginPlatformConfig> as RoborockPluginPlatformConfig;
+	});
 }
 
 describe('module.ts coverage tests', () => {
@@ -121,6 +68,26 @@ describe('module.ts coverage tests', () => {
 
 			expect(platform).toBeInstanceOf(RoborockMatterbridgePlatform);
 			expect(platform.config).toBe(config);
+		});
+
+		it('should remove the legacy keys and stamp configVersion 2 before onStart when the config is old', () => {
+			// Arrange
+			const config = asType<RoborockPluginPlatformConfig>({
+				name: 'TestPlatform',
+				authentication: {
+					username: 'test',
+					region: 'US',
+					authenticationMethod: 'Password',
+					forceAuthentication: false,
+				},
+				advancedFeature: { enableAdvancedFeature: false, settings: { clearStorageOnStartup: false } },
+			});
+			// Act
+			const platform = initializePlugin(mockMatterbridge, mockLogger, config);
+			// Assert
+			expect(Object.hasOwn(platform.config.authentication, 'forceAuthentication')).toBe(false);
+			expect(Object.hasOwn(platform.config.advancedFeature?.settings ?? {}, 'clearStorageOnStartup')).toBe(false);
+			expect(platform.config.configVersion).toBe(2);
 		});
 	});
 
@@ -316,7 +283,7 @@ describe('module.ts coverage tests', () => {
 				return true;
 			}
 
-			platform.roborockService = {} as RoborockService;
+			platform.roborockService = asPartial<RoborockService>({}) as RoborockService;
 
 			await configureDeviceImpl(platform, mockDevice as Device);
 
@@ -395,40 +362,32 @@ describe('module.ts coverage tests', () => {
 	});
 
 	describe('experimental features logging', () => {
-		it('should have clean mode settings when experimental features are enabled', () => {
+		it('should have clean mode settings when clean mode mapping is enabled', () => {
 			const config = createMockConfig({
-				advancedFeature: {
-					enableAdvancedFeature: true,
-					settings: {
-						clearStorageOnStartup: false,
-						enableLiveMapUpdates: false,
-						enableCleanModeMapping: true,
-						cleanModeSettings: {
-							vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
-							mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
-							vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 25 },
-						},
-						showRoutinesAsRoom: true,
-						includeDockStationStatus: true,
-						includeVacuumErrorStatus: false,
-						forceRunAtDefault: true,
-						useVacationModeToSendVacuumToDock: true,
-						overrideMatterConfiguration: false,
-						matterOverrideSettings: {
-							matterVendorName: 'xxx',
-							matterVendorId: 123,
-							matterProductName: 'yy',
-							matterProductId: 456,
-						},
-						enableEmailNotification: false,
-						emailNotificationSettings: {},
-					},
+				cleanModes: {
+					forceRunAtDefault: true,
+					enableCleanModeMapping: true,
+					vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
+					mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
+					vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 25 },
 				},
+				homeApp: {
+					showRoutinesAsRoom: true,
+					enableMultipleMap: false,
+					useVacationModeToSendVacuumToDock: true,
+					includeVacuumErrorStatus: false,
+					includeDockStationStatus: true,
+					enableFilterMonitoring: false,
+				},
+				advanced: { ...createDefaultSettingsSections().advanced, enableLiveMapUpdates: false },
 			});
 			const platform = new RoborockMatterbridgePlatform(mockMatterbridge, mockLogger, config);
 
-			expect(platform.configManager.isAdvancedFeatureEnabled).toBe(true);
-			expect(platform.configManager.cleanModeSettings).toBeDefined();
+			expect(platform.configManager.cleanModeSettings).toEqual({
+				vacuuming: { fanMode: 'Silent', mopRouteMode: 'Standard' },
+				mopping: { waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 0 },
+				vacmop: { fanMode: 'Silent', waterFlowMode: 'Low', mopRouteMode: 'Standard', distanceOff: 25 },
+			});
 			expect(platform.configManager.isCustomCleanModeMappingEnabled).toBe(true);
 		});
 	});

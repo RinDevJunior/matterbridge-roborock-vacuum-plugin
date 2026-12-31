@@ -55,9 +55,7 @@ export class DeviceManagementService {
 			this.logger.debug(`Processing home data for home ID: ${homeInfo.rrHomeId}`);
 
 			const products = new Map<string, { model: DeviceModel; category: DeviceCategory }>();
-			homeData.products.forEach((p) =>
-				products.set(p.id, { model: p.model as DeviceModel, category: p.category as DeviceCategory }),
-			);
+			homeData.products.forEach((p) => products.set(p.id, { model: p.model, category: p.category }));
 
 			const devices: Device[] = [...homeData.devices, ...homeData.receivedDevices];
 
@@ -132,9 +130,7 @@ export class DeviceManagementService {
 			}
 
 			const products = new Map<string, { model: DeviceModel; category: DeviceCategory }>();
-			homeData.products.forEach((p) =>
-				products.set(p.id, { model: p.model as DeviceModel, category: p.category as DeviceCategory }),
-			);
+			homeData.products.forEach((p) => products.set(p.id, { model: p.model, category: p.category }));
 			const devices: Device[] = homeData.devices.length > 0 ? homeData.devices : homeData.receivedDevices;
 
 			// Fallback to older API versions if rooms are missing

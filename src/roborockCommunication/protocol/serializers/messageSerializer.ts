@@ -13,7 +13,6 @@ interface SerializeResult {
 
 export class MessageSerializer {
 	private readonly context: MessageContext;
-	private readonly logger: AnsiLogger;
 	private sequence = 1;
 	private readonly supportedVersions: string[] = [
 		ProtocolVersion.V1,
@@ -25,9 +24,8 @@ export class MessageSerializer {
 	private readonly messageSerializerFactory = new MessageSerializerFactory();
 	private readonly messageBodyBuilderFactory = new MessageBodyBuilderFactory();
 
-	constructor(context: MessageContext, logger: AnsiLogger) {
+	constructor(context: MessageContext, _logger: AnsiLogger) {
 		this.context = context;
-		this.logger = logger;
 	}
 
 	public serialize(duid: string, request: RequestMessage): SerializeResult {

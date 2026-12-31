@@ -2,7 +2,7 @@ import { RvcOperationalState } from 'matterbridge/matter/clusters';
 
 import { VacuumErrorCode } from '../roborockCommunication/enums/index.js';
 
-export const VACUUM_ERROR_TO_MATTER: ReadonlyMap<VacuumErrorCode, RvcOperationalState.ErrorState> = new Map([
+export const VACUUM_ERROR_TO_MATTER: ReadonlyMap<VacuumErrorCode | number, RvcOperationalState.ErrorState> = new Map([
 	[VacuumErrorCode.None, RvcOperationalState.ErrorState.NoError],
 	[VacuumErrorCode.LidarBlocked, RvcOperationalState.ErrorState.NavigationSensorObscured],
 	[VacuumErrorCode.CompassError, RvcOperationalState.ErrorState.NavigationSensorObscured],

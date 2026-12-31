@@ -5,6 +5,7 @@ import {
 	InvalidCredentialsError,
 	TokenExpiredError,
 	VerificationCodeExpiredError,
+	VerificationCodeInvalidError,
 } from '../errors/index.js';
 import { RoborockAuthGateway } from '../roborockCommunication/adapters/RoborockAuthGateway.js';
 import type { UserData } from '../roborockCommunication/models/index.js';
@@ -27,6 +28,10 @@ export class AuthenticationService {
 			this.logger.error(`Failed to login with verification code: ${debugStringify({ email, error })}`);
 
 			const errorMessage = error instanceof Error ? error.message : String(error);
+			// authClient maps API code 2018 to "Invalid verification code..."; that is a wrong code, not an expiry.
+			if (errorMessage.toLowerCase().includes('invalid verification code')) {
+				throw new VerificationCodeInvalidError(email);
+			}
 			if (errorMessage.includes('expired') || errorMessage.includes('invalid')) {
 				throw new VerificationCodeExpiredError(email);
 			}

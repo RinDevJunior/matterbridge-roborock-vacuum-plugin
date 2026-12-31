@@ -1,7 +1,5 @@
-# Cursor
+# Agent instructions
 
-If you are **Cursor**, read and follow the policy below.
+If you are **Claude Code**, follow [`CLAUDE.md`](CLAUDE.md) instead of this file.
 
-If you are **not** Cursor (e.g. Claude Code), do not read or follow `.cursor/CURSOR.md` or `.cursor/`.
-
-@.cursor/CURSOR.md
+If you are any other tool (Cursor, Codex, Copilot, ...), follow [`.github/copilot-instructions.md`](.github/copilot-instructions.md). Do not follow `.claude/`: it is written for Claude Code.
