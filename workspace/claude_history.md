@@ -4,6 +4,19 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — To-do cleanup, Markdown CI check and README links (branch release/1.3.0-rc01)
+
+**Task:** Clear stale to-do items and close out T5 and T7.
+**Changes:**
+
+- `.github/workflows/build.yml` — check changed Markdown on pull requests that skip CI
+- `README.md` — screenshot links are absolute
+- `workspace/to_do.md` — stale items ticked, T numbers, reasons for deferred items
+
+**Outcome:** Local format checks pass. Markdown check not yet run on GitHub.
+
+---
+
 ## 2027-01-01 — Roadmap page artifact mirroring to_do.md
 
 **Task:** A page showing planned, in-progress and done work, plus open issues and PRs.

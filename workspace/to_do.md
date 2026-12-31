@@ -2,12 +2,16 @@
 
 Completed items have been archived to `workspace/to_do_archive.md`. This file tracks active pending work only.
 
-`[ ]` planned, `[~]` in progress, `[x]` done.
+`[ ]` planned, `[~]` in progress (code changed, not yet merged into `dev`), `[x]` done.
 
 ## Pending
 
 ### Code to do
 
+- [~] T7 **README screenshots are no longer in the npm package** — the six links are now absolute `raw.githubusercontent.com` URLs on `main` — committed, not merged into dev
+- [~] T5 **CI skip: Markdown is not format-checked on skipped PRs** — `build.yml` checks changed `.md` files on the Node 24.x Ubuntu job; not yet run on GitHub (2027-01-01) — committed, not merged into dev
+- [~] T20 **`.github/instructions` files say TypeScript 7** — updated both files (2027-01-01) — committed, not merged into dev
+- [~] T19 **wiki/ submodule** — wiki pushed (5a2d397..1.3.0-rc01) and pointer committed as 3262c85, not pushed (2027-01-01) — pointer committed, not merged into dev
 - [ ] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
@@ -15,31 +19,26 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ### Check on real device
 
-
 ### Waiting for your decision
 
-- [ ] T5 **CI skip: Markdown is not format-checked on skipped PRs** — `format:check` covers `*.md`; decide whether to check changed files in the `changes` job
-- [ ] T6 **Old `.npmignore` let `.cli-session.json` into local packs** — CI publishes from a clean checkout, so releases should not have it; check only if any version was published or a tarball shared from this machine
-- [ ] T7 **README screenshots are no longer in the npm package** — relative `./screenshot/` links only resolve on GitHub and npmjs; decide whether to make them absolute
 - [ ] T8 **Settings restructure: changes made while downgraded** — not migrated again; decide whether to handle or document
 - [ ] T9 **Known limitation: Idle-code status between Start and first active status** — can clear Pending seed
 - [ ] T10 **Known limitation: mid-run recharge resume and plugin restart mid-run** — decide whether to persist/restore
 
 ### Deferred
 
-- [ ] T11 **Roadmap page: live GitHub tab (deferred per user)** — page needs a claude.ai connector named `GitHub`; the GitHub plugin does not serve it, so the tab is snapshot only; live loading was removed from `workspace/roadmap/build.mjs`
-- [ ] T12 **Q10 S5+ battery reading investigation (postponed 2026-07-11)** — see `workspace/investigate-battery-capacity-q10/answer.md`; open: 10+ min debug log spanning a battery change, confirm `refreshInterval` and local vs MQTT-only mode, ask whether restart un-sticks the value
-- [ ] T13 **ChangeToMode(Mapping) support** — deferred; no dispatcher command across V1-protocol devices
-- [ ] T14 **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running
-- [ ] T15 **External room list R2 (deferred per user)** — deterministic `"Room {id}"` fallback in `getSupportedAreas.ts`
-- [ ] T16 **B01 currentPose Phase 2 (deferred)** — `roomMatrix` pixel-to-room decode once Q10 wire layout confirmed
-- [ ] T17 **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed
+- [ ] T11 **Roadmap page: live GitHub tab (deferred per user)** — page needs a claude.ai connector named `GitHub`; the GitHub plugin does not serve it, so the tab is snapshot only; live loading was removed from `workspace/roadmap/build.mjs`. **Why deferred:** a claude.ai `GitHub` connector is missing and the user chose to skip it for now. **Revisit when:** a connector is set up.
+- [ ] T12 **Q10 S5+ battery reading investigation (postponed 2026-07-11)** — see `workspace/investigate-battery-capacity-q10/answer.md`; open: 10+ min debug log spanning a battery change, confirm `refreshInterval` and local vs MQTT-only mode, ask whether restart un-sticks the value. **Why deferred:** a debug log spanning a battery change is needed. **Revisit when:** that log is available.
+- [ ] T13 **ChangeToMode(Mapping) support** — deferred; no dispatcher command across V1-protocol devices. **Why deferred:** no command exists to start a mapping run on V1-protocol devices. **Revisit when:** such a command is found.
+- [ ] T14 **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running. **Why deferred:** not recorded; it was skipped. **Revisit when:** the user asks for it.
+- [ ] T15 **External room list R2 (deferred per user)** — deterministic `"Room {id}"` fallback in `getSupportedAreas.ts`. **Why deferred:** user preference; no further reason recorded. **Revisit when:** the user asks for it.
+- [ ] T16 **B01 currentPose Phase 2 (deferred)** — `roomMatrix` pixel-to-room decode once Q10 wire layout confirmed. **Why deferred:** real Q10 data is needed to confirm the map layout. **Revisit when:** the `roomMatrix` layout is confirmed.
+- [ ] T17 **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed. **Why deferred:** only to be applied if needed; no condition recorded. **Revisit when:** room names are missing on the push path.
 
 ### Finished, not yet archived
 
+- [x] T6 **Old `.npmignore` let `.cli-session.json` into local packs** — manual publishes ended before the CLI existed, later ones came from CI, and no local tarball was shared (user, 2027-01-01)
 - [x] T18 **buildCleanCommand room collapse (Bug B)** — closed as intended behaviour: selecting all rooms starts a whole-home clean (user decision 2027-01-01)
-- [x] T19 **wiki/ submodule** — wiki pushed (5a2d397..1.3.0-rc01) and pointer committed as 3262c85, not pushed (2027-01-01)
-- [x] T20 **`.github/instructions` files say TypeScript 7** — updated both files (2027-01-01)
 - [x] T21 **Duplicate vacuum row fix** — logic and tests merged (PR #212); closed on user report 2027-01-01
 - [x] T22 **Manual test email after nodemailer 11 upgrade** — use SEND TEST EMAIL with a real SMTP server (confirmed by user 2027-01-01)
 - [x] T23 **Config migration: real-install check with an old config** — confirm `configMigration.ts` runs once on a real config from an older version and sets `configVersion` (confirmed by user 2027-01-01)
