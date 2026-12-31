@@ -16,6 +16,13 @@ All notable changes to this project will be documented in this file.
 - **"Enable advanced features" switch removed** — Saved values are carried over at the first start; a feature that was off stays off.
 - **Passwords masked** — The Roborock password and the SMTP password are hidden on the settings page.
 - **Downgrading** — An older version now reads your settings. The plugin keeps a copy in the old layout and updates it when settings are saved. If you edit the config file by hand, restart Matterbridge, then save from the settings page before you downgrade. The SMTP password is therefore stored twice in the config file, in plain text. Changes made while running the older version are ignored after you upgrade again, and replaced the next time you save settings.
+- **Home app wording** — The settings page now says "your Home app" instead of naming one app.
+- **Smaller npm package** — The package now ships only the files it needs, without compiled tests or logs.
+
+### Fixed
+
+- **Emptied lists stay empty** — Vacuum filter and model name lists that you emptied no longer come back if `configVersion` is lost.
+- **Progress after skipping a room** — Progress updates after skipping a room (`skipArea`) are no longer missed.
 
 <a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 
