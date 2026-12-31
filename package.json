@@ -113,7 +113,7 @@
 		"axios": "^1.18.1",
 		"axios-logger": "2.8.1",
 		"axios-retry": "4.5.0",
-		"binary-parser": "2.3.0",
+		"binary-parser": "3.0.0",
 		"crc-32": "1.2.2",
 		"mqtt": "^5.15.2",
 		"node-persist": "^4.0.4",

@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Updated Dependencies
+
+- **`binary-parser` upgraded from 2.3.0 to 3.0.0** — The library used to read robot network messages is now ES module only. No change in behavior.
+
+<a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+
+---
+
 ## [1.2.0] - 2026-12-31
 
 This release includes all changes from 1.2.0-rc01..rc12, compared with 1.1.9.

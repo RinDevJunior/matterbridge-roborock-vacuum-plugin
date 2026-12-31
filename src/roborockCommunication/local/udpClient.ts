@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import * as dgram from 'node:dgram';
 import { Socket } from 'node:dgram';
 
-import { Parser } from 'binary-parser/dist/binary_parser.js';
+import { Parser } from 'binary-parser';
 import CRC32 from 'crc-32';
 import { AnsiLogger } from 'matterbridge/logger';
 
