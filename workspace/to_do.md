@@ -4,6 +4,8 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [x] **binary-parser 3.0.0 upgrade** — gates pass (2026-12-31, uncommitted)
+- [ ] **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
 - [ ] **Duplicate vacuum row fix** — logic done; update tests, then check the devices page on a real Matterbridge (2026-12-31)
 - [x] **Package content check and Dependabot** — gates pass (2026-12-27, uncommitted)
 - [ ] **Old `.npmignore` let `.cli-session.json` into local packs** — CI publishes from a clean checkout, so releases should not have it; check only if any version was published or a tarball shared from this machine
