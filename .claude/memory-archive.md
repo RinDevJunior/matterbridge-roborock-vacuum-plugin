@@ -224,3 +224,7 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 - **persistCleaningRunState tests (Oct 12, 2026):** SAVE only runs when `operationalState` attr is actively cleaning; CLEAR runs for Docked/Charging unless `message.state` is a cleaning state. Confirmed-restore with attr Docked + Cleaning msg → no clear, no save.
 - `resolveAreaFromCleaningInfo`'s falsy-zero check is fixed (`mappedArea === undefined`, `serviceAreaHandler.ts:405`) — confirmed correct Jul 25, no gap.
 - `modeResolver.ts` `createDefaultModeResolver`/`createSmartModeResolver` OneTime branch (pre-fix Jul 22) always returned mode 11 regardless of `configs`; real `seq_type` reaches it on any non-B01 device. Fix: gate on `configs.some(mode===11)`, computed once per factory call.
+
+## Common Pitfalls (archived, moved from memory.md Dec 31)
+
+- `format:ci` reflows edited files mid-task (Nov 4): Edit anchors on wrapped lines fail; re-Read before further edits. Q10 `// #endregion` comments use one tab.

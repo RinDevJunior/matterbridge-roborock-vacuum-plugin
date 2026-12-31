@@ -4,6 +4,10 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [x] **Skip PR CI for docs-only and version-bump PRs** — gates pass (2026-12-31, uncommitted)
+- [ ] **CI skip: check on GitHub** — a docs-only PR reports the four required checks as passed; a code PR runs all steps
+- [x] **CI skip: allow version-only `package-lock.json` changes and the `wiki` pointer** — approved and done (2026-12-31, uncommitted)
+- [ ] **CI skip: Markdown is not format-checked on skipped PRs** — `format:check` covers `*.md`; decide whether to check changed files in the `changes` job
 - [x] **binary-parser 3.0.0 upgrade** — gates pass (2026-12-31, uncommitted)
 - [ ] **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
 - [ ] **Duplicate vacuum row fix** — logic done; update tests, then check the devices page on a real Matterbridge (2026-12-31)

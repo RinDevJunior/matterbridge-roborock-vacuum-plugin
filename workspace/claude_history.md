@@ -4,6 +4,19 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-31 — Skip PR CI for docs-only and version-bump PRs (branch chore/rebuild-dev)
+
+**Task:** Skip the heavy CI steps on pull requests that only change Markdown files and version strings.
+**Changes:**
+
+- `scripts/detect-ci-changes.mjs` + test (new) — writes `run_ci`; any doubt runs CI
+- `build.yml`, `coverage.yml`, `codeql.yml` — `changes` job and step-level `if`, so required check names still report
+- Widened after approval: version-only `package-lock.json` changes and `wiki` submodule pointer updates also skip
+
+**Outcome:** Gates pass. Not yet run on GitHub. Not committed.
+
+---
+
 ## 2026-12-31 — binary-parser 3.0.0 upgrade (branch chore/binary-parser-3)
 
 **Task:** Upgrade binary-parser 2.3.0 to 3.0.0 (exact pin).
