@@ -4,11 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+## [1.3.0-rc01] - 2026-12-31
 
 ### Updated Dependencies
 
 - **`binary-parser` upgraded from 2.3.0 to 3.0.0** — The library used to read robot network messages is now ES module only. No change in behavior.
+- `eslint-plugin-simple-import-sort` and `jscpd` updated to latest versions.
 
 <a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 
