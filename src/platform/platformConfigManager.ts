@@ -263,9 +263,12 @@ export class PlatformConfigManager {
 
 	// ─── Device Filtering ───────────────────────────────────────────────────────
 
-	public isDeviceAllowed(device: { duid?: string }): boolean {
+	public isDeviceAllowed(device: { duid?: string; serialNumber?: string }): boolean {
 		if (this.hasWhiteListConfig) {
-			return this.config.devices.whiteList.some((entry) => entry === device.duid);
+			// The picker saves serial numbers; older selections hold DUIDs
+			return this.config.devices.whiteList.some(
+				(entry) => entry !== '' && (entry === device.serialNumber || entry === device.duid),
+			);
 		}
 		return true;
 	}

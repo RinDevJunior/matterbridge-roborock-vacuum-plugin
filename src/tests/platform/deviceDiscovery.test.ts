@@ -169,6 +169,64 @@ describe('DeviceDiscovery', () => {
 			expect(setSelectDevice).not.toHaveBeenCalledWith('sn-1', expect.anything(), undefined, expect.anything());
 		});
 
+		it('should register the select entry under sn when sn is set', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([
+				Object.assign(makeDevice('duid-1', 'roborock.vacuum.s7', 'Vac One'), { sn: 'SN-1' }),
+			]);
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice).toHaveBeenCalledWith('SN-1', 'Vac One', undefined, 'wifi');
+			expect(setSelectDevice).not.toHaveBeenCalledWith('duid-1', expect.anything(), undefined, expect.anything());
+		});
+
+		it('should register the select entry under duid when sn is empty', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([
+				Object.assign(makeDevice('duid-1', 'roborock.vacuum.s7', 'Vac One'), { sn: '' }),
+			]);
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice).toHaveBeenCalledWith('duid-1', 'Vac One', undefined, 'wifi');
+		});
+
+		it('should register the select entry under duid when sn is missing', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([makeDevice('duid-2', 'roborock.vacuum.q7', 'Vac Two')]);
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(setSelectDevice).toHaveBeenCalledWith('duid-2', 'Vac Two', undefined, 'wifi');
+		});
+
+		it('should pass both sn and duid to isDeviceAllowed when sn is set', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([
+				Object.assign(makeDevice('duid-1', 'roborock.vacuum.s7', 'Vac One'), { sn: 'SN-1' }),
+			]);
+			const isDeviceAllowed = vi.fn().mockReturnValue(true);
+			Object.defineProperty(configManager, 'isDeviceAllowed', { value: isDeviceAllowed, configurable: true });
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(isDeviceAllowed).toHaveBeenCalledWith({ duid: 'duid-1', serialNumber: 'SN-1' });
+		});
+
+		it('should pass duid and an undefined serialNumber to isDeviceAllowed when sn is missing', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([makeDevice('duid-2', 'roborock.vacuum.q7', 'Vac Two')]);
+			const isDeviceAllowed = vi.fn().mockReturnValue(true);
+			Object.defineProperty(configManager, 'isDeviceAllowed', { value: isDeviceAllowed, configurable: true });
+			// Act
+			await discovery.discoverDevices();
+			// Assert
+			expect(isDeviceAllowed).toHaveBeenCalledWith(
+				expect.objectContaining({ duid: 'duid-2', serialNumber: undefined }),
+			);
+		});
+
 		it('should still register devices hidden by the white list while only allowed devices are registered', async () => {
 			// Arrange
 			mockListDevices.mockResolvedValue([

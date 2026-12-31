@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **Vacuum listed twice** — The Matterbridge devices page no longer shows the same vacuum twice. "Only use these vacuums" accepts both the serial number and the DUID, so saved selections keep working.
+
+<a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+
+---
+
 ## [1.2.0-rc11] - 2026-12-31
 
 ### Security

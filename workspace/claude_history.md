@@ -4,6 +4,19 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-31 — Duplicate vacuum row on the devices page (branch fix/duplicate-vacuum-row)
+
+**Task:** Fix one vacuum showing twice on the Matterbridge devices page.
+**Changes:**
+
+- `src/platform/deviceDiscovery.ts`, `src/platform/deviceConfigurator.ts` — picker entries keyed by serial number (DUID when none)
+- `src/platform/platformConfigManager.ts` — vacuum filter accepts serial number or DUID
+- `CHANGELOG.md` — Unreleased fix note
+
+**Outcome:** Logic gates pass. Tests not yet updated. Not committed.
+
+---
+
 ## 2026-12-27 — Package content check and Dependabot (branch chore/typescript7-oxlint)
 
 **Task:** Add a CI check of the published package and a Dependabot config.
