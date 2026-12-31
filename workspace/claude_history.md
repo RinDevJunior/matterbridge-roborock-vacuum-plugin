@@ -4,6 +4,18 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — Roadmap page artifact mirroring to_do.md
+
+**Task:** A page showing planned, in-progress and done work, plus open issues and PRs.
+**Changes:**
+
+- `workspace/to_do.md` — grouped under headings, added `[~]` for in progress
+- `workspace/roadmap/build.mjs` (new, gitignored) — builds the page; republish to https://claude.ai/artifact/55pACKBkFKf7NkCMFwxjdn
+
+**Outcome:** Page works from a snapshot. Live GitHub deferred and removed (no claude.ai GitHub connector); the tab is snapshot only. Not committed.
+
+---
+
 ## 2026-12-31 — Skip PR CI for docs-only and version-bump PRs (branch chore/rebuild-dev)
 
 **Task:** Skip the heavy CI steps on pull requests that only change Markdown files and version strings.

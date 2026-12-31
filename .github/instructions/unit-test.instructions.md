@@ -16,7 +16,7 @@ applyTo: '**/*.test.ts'
 - **Test Cases:** Use `it` blocks for individual test cases, following the Arrange-Act-Assert (AAA) pattern.
 - **Refer to Template:** See `docs/unit_test_template.md` for a ready-to-copy example and further guidance.
 
-> These instructions assume projects are built with TypeScript 5.x (or newer) compiling to an ESNext JavaScript baseline. Adjust guidance if your runtime requires older language targets or down-level transpilation.
+> These instructions assume projects are built with TypeScript 7 (or newer) compiling to an ESNext JavaScript baseline. Adjust guidance if your runtime requires older language targets or down-level transpilation.
 
 ## Quick Reference Checklist
 
