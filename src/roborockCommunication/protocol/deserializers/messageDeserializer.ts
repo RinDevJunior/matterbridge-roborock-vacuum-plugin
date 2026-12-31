@@ -1,4 +1,4 @@
-import { Parser } from 'binary-parser/dist/binary_parser.js';
+import { Parser } from 'binary-parser';
 import CRC32 from 'crc-32';
 import { AnsiLogger, debugStringify } from 'matterbridge/logger';
 

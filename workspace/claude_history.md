@@ -4,6 +4,19 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2026-12-31 — binary-parser 3.0.0 upgrade (branch chore/binary-parser-3)
+
+**Task:** Upgrade binary-parser 2.3.0 to 3.0.0 (exact pin).
+**Changes:**
+
+- `package.json`, `package-lock.json` — binary-parser 3.0.0
+- `messageDeserializer.ts`, `udpClient.ts` — import from `binary-parser`
+- `CHANGELOG.md` — Unreleased dependency note
+
+**Outcome:** Gates pass. Old and new library gave identical results for all 4 parser definitions on random and truncated input. Not committed.
+
+---
+
 ## 2026-12-31 — Duplicate vacuum row on the devices page (branch fix/duplicate-vacuum-row)
 
 **Task:** Fix one vacuum showing twice on the Matterbridge devices page.
