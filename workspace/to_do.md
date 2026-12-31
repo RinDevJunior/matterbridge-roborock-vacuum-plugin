@@ -4,6 +4,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+- [ ] **Duplicate vacuum row fix** — logic done; update tests, then check the devices page on a real Matterbridge (2026-12-31)
 - [x] **Package content check and Dependabot** — gates pass (2026-12-27, uncommitted)
 - [ ] **Old `.npmignore` let `.cli-session.json` into local packs** — CI publishes from a clean checkout, so releases should not have it; check only if any version was published or a tarball shared from this machine
 - [ ] **README screenshots are no longer in the npm package** — relative `./screenshot/` links only resolve on GitHub and npmjs; decide whether to make them absolute

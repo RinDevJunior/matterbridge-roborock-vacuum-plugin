@@ -274,6 +274,46 @@ describe('PlatformConfigManager', () => {
 			// Act & Assert
 			expect(manager.isDeviceAllowed({})).toBe(false);
 		});
+
+		it('should allow a device when its serialNumber matches a whiteList entry', () => {
+			// Arrange
+			config.devices.whiteList = ['sn-1'];
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const allowed = manager.isDeviceAllowed({ duid: 'duid-1', serialNumber: 'sn-1' });
+			// Assert
+			expect(allowed).toBe(true);
+		});
+
+		it('should allow a device when its duid matches a whiteList entry saved by an older selection', () => {
+			// Arrange
+			config.devices.whiteList = ['duid-1'];
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const allowed = manager.isDeviceAllowed({ duid: 'duid-1', serialNumber: 'sn-1' });
+			// Assert
+			expect(allowed).toBe(true);
+		});
+
+		it('should reject a device when neither its serialNumber nor its duid matches a whiteList entry', () => {
+			// Arrange
+			config.devices.whiteList = ['other-id'];
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const allowed = manager.isDeviceAllowed({ duid: 'duid-1', serialNumber: 'sn-1' });
+			// Assert
+			expect(allowed).toBe(false);
+		});
+
+		it('should never match an empty whiteList entry against a device with empty ids', () => {
+			// Arrange
+			config.devices.whiteList = [''];
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const allowed = manager.isDeviceAllowed({ duid: '', serialNumber: '' });
+			// Assert
+			expect(allowed).toBe(false);
+		});
 	});
 
 	describe('cleanModeSettings', () => {

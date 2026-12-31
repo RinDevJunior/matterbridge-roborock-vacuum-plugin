@@ -80,7 +80,7 @@ export class DeviceDiscovery {
 		let vacuums: Device[] = [];
 
 		for (const device of devices) {
-			const isDeviceAllowed = this.configManager.isDeviceAllowed({ duid: device.duid });
+			const isDeviceAllowed = this.configManager.isDeviceAllowed({ duid: device.duid, serialNumber: device.sn });
 			const isDeviceSupported = isSupportedDevice(device.specs.model);
 			if (isDeviceAllowed && isDeviceSupported) {
 				vacuums.push(device);
@@ -110,7 +110,8 @@ export class DeviceDiscovery {
 	private registerSelectableDevices(devices: Device[]): void {
 		for (const device of devices) {
 			if (isSupportedDevice(device.specs.model)) {
-				this.platform.setSelectDevice(device.duid, device.name, undefined, 'wifi');
+				// Must equal the endpoint serial number, or Matterbridge lists the vacuum twice
+				this.platform.setSelectDevice(device.sn || device.duid, device.name, undefined, 'wifi');
 			}
 		}
 	}
