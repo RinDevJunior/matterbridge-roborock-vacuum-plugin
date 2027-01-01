@@ -1,7 +1,7 @@
 {
 	"name": "matterbridge-roborock-vacuum-plugin",
 	"type": "DynamicPlatform",
-	"version": "1.3.0-rc02",
+	"version": "1.3.0-rc01",
 	"configVersion": 2,
 	"authentication": {
 		"username": "",
