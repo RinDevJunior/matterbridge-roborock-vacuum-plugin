@@ -1,77 +1,114 @@
 <p align="center">
-  <img src="./logo.png" alt="Matterbridge Roborock Platform Plugin Logo" width="64" height="64" />
+  <img src="./logo.png" alt="Matterbridge Roborock Platform Plugin logo" width="120" />
 </p>
 
 <h1 align="center">Matterbridge Roborock Platform Plugin</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/matterbridge-roborock-vacuum-plugin">
-    <img src="https://img.shields.io/npm/v/matterbridge-roborock-vacuum-plugin/latest.svg" alt="npm version" />
-  </a>
-  <a href="https://www.npmjs.com/package/matterbridge-roborock-vacuum-plugin?activeTab=versions">
-    <img src="https://img.shields.io/npm/v/matterbridge-roborock-vacuum-plugin/dev.svg" alt="npm dev version" />
-  </a>
-  <a href="https://www.typescriptlang.org/">
-    <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="typescript" />
-  </a>
-  <a href="https://nodejs.org/api/esm.html">
-    <img src="https://img.shields.io/badge/ESM-Node.js-339933?logo=node.js&logoColor=white" alt="esm" />
-  </a>
-  <a href="https://www.npmjs.com/package/matterbridge-roborock-vacuum-plugin">
-    <img src="https://img.shields.io/npm/dt/matterbridge-roborock-vacuum-plugin.svg" alt="npm downloads" />
-  </a>
-  <a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/actions/workflows/publish.yml">
-    <img src="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/actions/workflows/publish.yml/badge.svg" alt="nodejs ci" />
-  </a>
-  <a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/actions/workflows/codeql.yml">
-    <img src="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/actions/workflows/codeql.yml/badge.svg" alt="codeql" />
-  </a>
-  <a href="https://codecov.io/gh/RinDevJunior/matterbridge-roborock-vacuum-plugin">
-    <img src="https://codecov.io/gh/RinDevJunior/matterbridge-roborock-vacuum-plugin/branch/main/graph/badge.svg" alt="Codecov" />
-  </a>
-  <a href="https://www.npmjs.com/package/matterbridge">
-    <img src="https://img.shields.io/badge/powered%20by-matterbridge-blue" alt="powered by Matterbridge" />
-  </a>
-  <a href="https://github.com/prettier/prettier">
-    <img src="https://img.shields.io/badge/styled_with-Prettier-f8bc45.svg?logo=prettier" alt="styled with prettier" />
-  </a>
-  <a href="https://github.com/oxc-project/oxc">
-    <img src="https://img.shields.io/badge/linted_with-oxlint-2B3C5A.svg" alt="linted with oxlint" />
-  </a>
-  <a href="https://www.npmjs.com/package/node-ansi-logger">
-    <img src="https://img.shields.io/badge/powered%20by-node--ansi--logger-blue" alt="powered by node-ansi-logger" />
-  </a>
+  Control your Roborock vacuum in Apple Home and other Matter apps, through Matterbridge.
 </p>
 
----
+<p align="center">
+  <a href="https://www.npmjs.com/package/matterbridge-roborock-vacuum-plugin"><img src="https://img.shields.io/npm/v/matterbridge-roborock-vacuum-plugin/latest?style=flat-square&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/matterbridge-roborock-vacuum-plugin?activeTab=versions"><img src="https://img.shields.io/npm/v/matterbridge-roborock-vacuum-plugin/dev?style=flat-square&label=npm%20dev" alt="npm dev version" /></a>
+  <a href="https://www.npmjs.com/package/matterbridge-roborock-vacuum-plugin"><img src="https://img.shields.io/npm/dt/matterbridge-roborock-vacuum-plugin?style=flat-square" alt="npm downloads" /></a>
+  <a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/actions/workflows/publish.yml"><img src="https://img.shields.io/github/actions/workflow/status/RinDevJunior/matterbridge-roborock-vacuum-plugin/publish.yml?style=flat-square&label=publish" alt="publish CI status" /></a>
+  <a href="https://codecov.io/gh/RinDevJunior/matterbridge-roborock-vacuum-plugin"><img src="https://img.shields.io/codecov/c/github/RinDevJunior/matterbridge-roborock-vacuum-plugin/main?style=flat-square" alt="Codecov coverage" /></a>
+  <a href="https://discord.gg/favqExHGn4"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Join our Discord" /></a>
+</p>
 
-**Matterbridge Roborock Platform Plugin** is a dynamic platform plugin for [Matterbridge](https://www.npmjs.com/package/matterbridge) that integrates Roborock vacuums into the Matter ecosystem, enabling control via Apple Home and other Matter-compatible apps.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#supported-devices">Supported devices</a> ·
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="#help">Help</a>
+</p>
 
-> ⭐ If you find this project useful, please consider starring the repository on GitHub:  
-> [https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin](https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_1.PNG" alt="Vacuum ready in Apple Home, with the Vacuum, Mop and Vacuum & Mop mode picker" width="30%" />
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_2.PNG" alt="Vacuum cleaning the bedroom, with pause and Send to Dock controls" width="30%" />
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_4.PNG" alt="Selecting which rooms to clean" width="30%" />
+</p>
 
----
+<details>
+<summary>More screenshots</summary>
 
-### ⚠️ Important Notes
+<p align="center">
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_3.PNG" alt="Battery level, Play Sound to Locate and automations" width="30%" />
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_5.PNG" alt="Menu with Quick, Deep Clean and Automatic options" width="30%" />
+</p>
+
+</details>
+
+## What you can do
+
+| Feature                          | Details                                                                                   |
+| -------------------------------- | ----------------------------------------------------------------------------------------- |
+| Control cleaning                 | Start, pause and send the vacuum to the dock.                                             |
+| Choose a clean mode              | Vacuum, Mop, or Vacuum & Mop.                                                             |
+| Clean rooms                      | Pick the rooms you want to clean.                                                         |
+| Check and find                   | See the battery level and play a sound to locate the vacuum.                              |
+| Routines (optional)              | Show your Roborock app routines as extra rooms.                                           |
+| Floor maps and errors (optional) | Use multiple floor maps. Show vacuum and dock errors in your Home app.                    |
+| Email alerts (optional)          | Get an email when a vacuum connects, disconnects, goes offline or has a connection error. |
+
+## Requirements
 
 Requires matterbridge@3.11.8
 
-- **Matterbridge must be run in child bridge mode** for proper operation.
-- **By default, one Matterbridge instance supports one Roborock vacuum.**
-  If you have more than one vacuum, you can either:
-  - Run separate Matterbridge instances (one per vacuum), or
-  - Turn on **Add each vacuum as its own Matter device** in **Your vacuums** — this allows a single Matterbridge instance to host multiple vacuums at once.
-- To control which device(s) are exposed, add their **DUID(s)** to **Only use these vacuums** in **Your vacuums**. If the list is empty, all supported devices are exposed (limited to one unless **Add each vacuum as its own Matter device** is on).
+- A working installation of [Matterbridge](https://github.com/Luligu/matterbridge)
+- A compatible Roborock vacuum model (not all models are supported yet)
+- Node.js 22.13 or newer 22.x, 24.x, or 26.x
 
-  More details available here: [Discussion #264](https://github.com/Luligu/matterbridge/discussions/264)
+> [!IMPORTANT]
+> **Matterbridge must be run in child bridge mode** for proper operation.
 
----
+<p align="center">
+  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_6.PNG" alt="Matterbridge settings page with Childbridge mode selected" />
+</p>
 
-### 🆔 How to Get Your DUID
+## Quick start
 
-To get the **DUID** for your devices, you have three options:
+### Install
 
-**Option 1: Pick from the list in Matterbridge (recommended)**
+1. Open the Matterbridge web page. In the **Install plugins** panel, click the search icon ("Search on npm the plugin to install").
+2. Find `matterbridge-roborock-vacuum-plugin` in the list, select it, then click **Install**.
+3. When the install is complete, restart Matterbridge when it asks you to. This activates the plugin.
+
+### Log in
+
+1. Open the plugin settings and enter your Roborock account. Choose the **Email code** authentication method.
+2. Press **SEND CODE** to email a 6-digit code to your Roborock account.
+3. Enter the code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
+4. Click **Save** to close the settings, then restart Matterbridge when it asks you to.
+
+### Pair with your Home app
+
+1. Wait until the plugin has finished starting.
+2. Click the QR code icon in the Matterbridge web page. Where it is depends on **Add each vacuum as its own Matter device**:
+   - Off (default): next to the plugin in the **Plugins** panel. One code for the plugin.
+   - On: next to the vacuum's serial number in the **Devices** panel. One code for each vacuum.
+3. Scan the code with Apple Home or another Matter app.
+
+## Configuration
+
+### One or several vacuums
+
+**By default, one Matterbridge instance supports one Roborock vacuum.** If you have more than one vacuum, you can either:
+
+- Run separate Matterbridge instances (one per vacuum), or
+- Turn on **Add each vacuum as its own Matter device** in **Your vacuums**. This allows a single Matterbridge instance to host multiple vacuums at once.
+
+More details: [Discussion #264](https://github.com/Luligu/matterbridge/discussions/264)
+
+### Choose which vacuums to use (DUID)
+
+To control which devices are exposed, add their **DUID(s)** to **Only use these vacuums** in **Your vacuums**. If the list is empty, all supported devices are exposed (limited to one unless **Add each vacuum as its own Matter device** is on).
+
+There are three ways to get your DUID.
+
+**Pick from the list in Matterbridge (recommended)**
 
 1. Open the plugin configuration and go to **Only use these vacuums** in **Your vacuums**.
 2. Click the **+ / Add a device from the list** button and choose the vacuum(s).
@@ -79,16 +116,21 @@ To get the **DUID** for your devices, you have three options:
 
 The list shows your vacuums after the first successful login and restart.
 
-**Option 2: From Matterbridge Logs**
+<details>
+<summary>From the Matterbridge logs</summary>
 
 1. **Start Matterbridge** with the plugin enabled.
 2. **Watch the Docker console logs directly** (not the Matterbridge UI logs, as they may be truncated).
 3. Look for the log message that says:
+
    ```text
    Initializing - devices: [...]
    ```
 
-**Option 3: From the Roborock App**
+</details>
+
+<details>
+<summary>From the Roborock app</summary>
 
 1. Open the **Roborock app** on your phone.
 2. Go to your **Device**.
@@ -96,88 +138,71 @@ The list shows your vacuums after the first successful login and restart.
 4. Find the **DID** field. The value will look like `rr_xxxxxxx`.
 5. **Remove the `rr_` prefix** from the DID value. The remaining string is your DUID.
 
-#### Verification code login
+</details>
 
-With the **Email code** authentication method:
+### Email notifications
 
-1. Press **SEND CODE** to email a 6-digit code to your Roborock account.
-2. Enter the emailed code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
-3. Restart Matterbridge once.
+Email alerts are optional. Turn on **Send me email alerts** and fill in your email server settings.
 
-#### Troubleshooting buttons
+**SEND TEST EMAIL** sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
 
-- **RE-LOGIN** (Roborock account): deletes the saved Roborock login now. Restart Matterbridge and the plugin logs in again.
-- **CLEAR STORAGE** (Troubleshooting): deletes all data the plugin saved and removes its devices. Restart Matterbridge, then log in again.
+## Supported devices
 
-Upgrading: the old "Force Authentication" and "Clear Storage On Startup" switches are gone. If one was on, it runs once at the next start and is then removed from your settings.
+- [Supported and tested Roborock devices](./docs/README_SUPPORTED.md). The Q10 series (`roborock.vacuum.ss07`) is partially supported.
+- [Apple Home and Roborock clean mode mapping](./docs/README_CLEANMODE.md): how Apple Home clean modes map to Roborock settings.
 
-Upgrading: settings are now grouped into new sections and the "Enable advanced features" switch is gone. Your saved values move automatically at the first start. A feature that was off stays off.
+## Troubleshooting
 
-#### Email notifications
+| Button                              | What it does                                               | What to do next                                 |
+| ----------------------------------- | ---------------------------------------------------------- | ----------------------------------------------- |
+| **RE-LOGIN** (Roborock account)     | Deletes the saved Roborock login now.                      | Restart Matterbridge. The plugin logs in again. |
+| **CLEAR STORAGE** (Troubleshooting) | Deletes all data the plugin saved and removes its devices. | Restart Matterbridge, then log in again.        |
 
-- **SEND TEST EMAIL** (Email notifications): sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
+<details>
+<summary>Upgrading from an older version</summary>
+
+- The old "Force Authentication" and "Clear Storage On Startup" switches are gone. If one was on, it runs once at the next start and is then removed from your settings.
+- Settings are now grouped into new sections and the "Enable advanced features" switch is gone. Your saved values move automatically at the first start. A feature that was off stays off.
 - The plugin no longer sends a test email at every start.
 - **Check for updates every (seconds)** has a minimum of 30 seconds. A lower saved value is raised to 30 seconds, and the log shows one warning.
 - **Region** now shows names (United States / Americas, Europe, China, Russia). Saved values are unchanged.
 
----
+</details>
 
-### 🚧 Project Status
+## Help
 
-- **Under active development**
-- Requires **`matterbridge@3.11.8`**
+- **Report an issue:** before you open one, please read [How to report an issue](./docs/README_REPORT_ISSUE.md).
+- **Community support:** [join the Matterbridge Roborock Discord](https://discord.gg/favqExHGn4) for support, updates and discussions.
 
----
+## Contributing
 
-### ➡️ [See Supported & Tested Roborock Devices](./docs/README_SUPPORTED.md)
+This project is under active development. Developers: see [README_DEV.md](./docs/README_DEV.md) (build, tests, AI tooling for Claude Code and Cursor).
 
-📋 **Apple Home ↔️ Roborock Clean Mode Mapping:**  
-For a detailed table of how Apple Home clean modes map to Roborock settings, see 👉 [Apple Home ↔️ Roborock Clean Mode Mapping](./docs/README_CLEANMODE.md)
+## Built with
 
----
+This plugin is built on top of the official dynamic platform example: [matterbridge-example-dynamic-platform](https://github.com/Luligu/matterbridge-example-dynamic-platform).
 
-### 📦 Prerequisites
-
-- A working installation of [Matterbridge](https://github.com/Luligu/matterbridge)
-- Compatible Roborock vacuum model (not all models supported yet)
-
-**Developers:** see [README_DEV.md](./docs/README_DEV.md) (build, tests, AI tooling for Claude Code & Cursor).
-
----
-
-### ⚙️ Matterbridge setting
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_6.PNG" alt="Matterbridge Configuration Screenshot" style="border-radius: 8px; max-width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" />
-</div>
+<p>
+  <a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/RinDevJunior/matterbridge-roborock-vacuum-plugin/codeql.yml?style=flat-square&label=CodeQL" alt="CodeQL status" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+  <a href="https://nodejs.org/api/esm.html"><img src="https://img.shields.io/badge/ESM-Node.js-339933?style=flat-square&logo=node.js&logoColor=white" alt="ESM" /></a>
+  <a href="https://www.npmjs.com/package/matterbridge"><img src="https://img.shields.io/badge/powered%20by-matterbridge-blue?style=flat-square" alt="powered by Matterbridge" /></a>
+  <a href="https://github.com/prettier/prettier"><img src="https://img.shields.io/badge/styled_with-Prettier-f8bc45?style=flat-square&logo=prettier" alt="styled with Prettier" /></a>
+  <a href="https://github.com/oxc-project/oxc"><img src="https://img.shields.io/badge/linted_with-oxlint-2B3C5A?style=flat-square" alt="linted with oxlint" /></a>
+  <a href="https://www.npmjs.com/package/node-ansi-logger"><img src="https://img.shields.io/badge/powered%20by-node--ansi--logger-blue?style=flat-square" alt="powered by node-ansi-logger" /></a>
+</p>
 
 ---
-
-### 💬 Need Help?
-
-🛠️ **Reporting an Issue**  
-Before opening an issue, please make sure to read the instructions here:  
-[📄 How to Report an Issue](./docs/README_REPORT_ISSUE.md)
-
-💬 **Community Support**  
-Join our Discord for support, updates, and community discussions:  
-👉 [Join the Matterbridge Roborock Discord](https://discord.gg/favqExHGn4)
-
----
-
-### 🧱 Built With
-
-This plugin is built on top of the official dynamic platform example:  
-🔗 [matterbridge-example-dynamic-platform](https://github.com/Luligu/matterbridge-example-dynamic-platform)
-
----
-
-### 📸 Screenshot
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_1.PNG" alt="Screenshot1" width="292" height="633" />
-  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_2.PNG" alt="Screenshot2" width="292" height="633" />
-  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_3.PNG" alt="Screenshot3" width="292" height="633" />
-  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_4.PNG" alt="Screenshot4" width="292" height="633" />
-  <img src="https://raw.githubusercontent.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/main/screenshot/IMG_5.PNG" alt="Screenshot5" width="292" height="633" />
+  If you find this project useful, please consider
+  <a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin">starring the repository on GitHub</a>.
+</p>
+
+<p align="center">
+  <a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174" /></a>
+</p>
+
+<p align="center">
+  <a href="./LICENSE">Apache 2.0 license</a>
 </p>

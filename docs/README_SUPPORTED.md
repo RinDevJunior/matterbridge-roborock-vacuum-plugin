@@ -15,16 +15,16 @@ These devices have been fully tested and are confirmed to work as expected.
 
 ---
 
-## ⚠️ Not Supported Devices
+## ⚠️ Partially Supported Devices
 
-This plugin does NOT support these models:
+These models work with some limits:
 
 | Device Name         | Model String           |
 | ------------------- | ---------------------- |
 | Roborock Q10 Series | `roborock.vacuum.ss07` |
 
 **Reason:**
-Roborock recently released a new series of models, Q10. Roborock has changed the protocol for how these devices interact.
+The Q10 series uses a newer, different protocol. Some features may be missing or may work differently.
 
 ---
 
