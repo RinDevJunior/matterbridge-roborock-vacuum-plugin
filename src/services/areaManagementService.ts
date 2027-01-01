@@ -6,6 +6,7 @@ import {
 	MAP_SWITCH_CONFIRM_ATTEMPTS,
 	MAP_SWITCH_CONFIRM_INTERVAL_MS,
 	MAP_SWITCH_SETTLE_DELAY_MS,
+	V1_MAP_REQUEST_MIN_INTERVAL_MS,
 } from '../constants/index.js';
 import { MapInfo, RoomIndexMap, RoomMap } from '../core/application/models/index.js';
 import type { MapEntry } from '../core/application/models/MapInfo.js';
@@ -45,6 +46,7 @@ export class AreaManagementService {
 	private v1RoomResolutionCache = new Map<string, { segmentId: number; resolvedAtMs: number }>();
 	private v1PendingResolution = new Map<string, { segmentId: number; consecutiveCount: number }>();
 	private pendingQ10RoomResolution = new Map<string, { message: ServiceAreaUpdateMessage; cachedAtMs: number }>();
+	private v1MapRequestSentAt = new Map<string, number>();
 
 	private static readonly V1_SEGMENT_CONFIRMATION_THRESHOLD = 2;
 	private static readonly PENDING_Q10_RESOLUTION_MAX_AGE_MS = 30_000;
@@ -550,6 +552,9 @@ export class AreaManagementService {
 
 	public async requestV1MapRefresh(duid: string): Promise<void> {
 		if (!this.serviceRouting) return;
+		const sentAt = this.v1MapRequestSentAt.get(duid);
+		if (sentAt !== undefined && Date.now() - sentAt < V1_MAP_REQUEST_MIN_INTERVAL_MS) return;
+		this.v1MapRequestSentAt.set(duid, Date.now());
 		try {
 			await this.serviceRouting.requestHomeMapPush(duid);
 		} catch (err: unknown) {
@@ -576,6 +581,7 @@ export class AreaManagementService {
 		this.v1RoomResolutionCache.clear();
 		this.v1PendingResolution.clear();
 		this.pendingQ10RoomResolution.clear();
+		this.v1MapRequestSentAt.clear();
 		this.logger.debug('AreaManagementService - All data cleared');
 	}
 }

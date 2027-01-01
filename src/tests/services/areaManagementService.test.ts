@@ -1476,6 +1476,80 @@ describe('AreaManagementService', () => {
 			await expect(serviceNoRouting.requestV1MapRefresh('any-duid')).resolves.toBeUndefined();
 		});
 
+		describe('requestV1MapRefresh throttle', () => {
+			const duid = 'v1-device';
+
+			beforeEach(() => {
+				mockMessageRoutingService.requestHomeMapPush = vi.fn().mockResolvedValue(undefined);
+			});
+
+			it('should send one request when two refreshes run at the same time', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+
+				// Act
+				await Promise.all([areaService.requestV1MapRefresh(duid), areaService.requestV1MapRefresh(duid)]);
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(1);
+			});
+
+			it('should send a second request after 10 000 ms', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+				await areaService.requestV1MapRefresh(duid);
+
+				// Act
+				vi.advanceTimersByTime(9_999);
+				await areaService.requestV1MapRefresh(duid);
+				vi.advanceTimersByTime(1);
+				await areaService.requestV1MapRefresh(duid);
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(2);
+			});
+
+			it('should not block a second vacuum while the first is throttled', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+
+				// Act
+				await areaService.requestV1MapRefresh('vacuum-a');
+				await areaService.requestV1MapRefresh('vacuum-b');
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(2);
+				expect(requestSpy).toHaveBeenNthCalledWith(2, 'vacuum-b');
+			});
+
+			it('should still block for 10 s and log debug when the send rejects', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+				vi.mocked(requestSpy).mockRejectedValue(new Error('send failed'));
+				await areaService.requestV1MapRefresh(duid);
+
+				// Act
+				await areaService.requestV1MapRefresh(duid);
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(1);
+				expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('requestV1MapRefresh failed'));
+			});
+
+			it('should send again after clearAll()', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+				await areaService.requestV1MapRefresh(duid);
+
+				// Act
+				areaService.clearAll();
+				await areaService.requestV1MapRefresh(duid);
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(2);
+			});
+		});
+
 		it('should clear V1 cache in clearAll()', () => {
 			// Arrange
 			const duid = 'v1-device';

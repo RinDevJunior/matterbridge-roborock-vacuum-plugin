@@ -288,3 +288,11 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 
 - vitest 4 `vi.mock` constructor fakes: use `vi.fn(function () { return obj; })`, not arrow impls (`new` fails). `vi.fn<Fn>()` for typed toast/restart mocks. `platform.log` is a FilterLogger: `vi.spyOn(platform.log, 'debug')`.
 - `axios-logger` `errorLogger` uses `console.log` and bypasses `FilterLogger`; pass `{ data: false }` (it prints response bodies by default).
+
+## Test Patterns (archived Jan 1, 2027, Section cap)
+
+- **Map-switch confirm tests (Jan 1, 2027):** a stuck robot must leave the current map on the first switch (limbo id), or the switch-back confirms at once; `Date.now()` in the `switchMap` mock times the settle delay.
+
+## Common Pitfalls (archived Jan 1, 2027, Section cap)
+
+- `updateFromHomeData` sends Error/Battery first, which sets `lastUpdateAt`; `isStale` is then false and cloud state is skipped for connected vacuums (Jan 1, 2027).

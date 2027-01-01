@@ -67,7 +67,7 @@ export class MessageRoutingService {
 	}
 
 	public async requestHomeMapPush(duid: string): Promise<void> {
-		await this.getMessageDispatcher(duid).getHomeMap(duid);
+		await this.getMessageDispatcher(duid).requestHomeMapPush?.(duid);
 	}
 
 	public async getSerialNumber(duid: string): Promise<string> {

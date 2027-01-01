@@ -229,27 +229,29 @@ describe('LocalNetworkClient', () => {
 		client['socket'] = mockSocket;
 		// Compose a buffer with a single segment of length 3 (after 4 bytes)
 		const payload = Buffer.from([0, 0, 0, 3, 10, 20, 30]);
-		client['isMessageComplete'] = vi.fn().mockReturnValue(true);
 		client['buffer'] = asPartial<ChunkBuffer>({
 			append: vi.fn(),
 			get: vi.fn().mockReturnValue(payload),
-			reset: vi.fn(),
+			consume: vi.fn(),
 		});
 		await client['onMessage'](payload);
 		expect(client['deserializer'].deserialize).toHaveBeenCalled();
 		expect(client['responseBroadcaster'].onMessage).toHaveBeenCalled(); // toHaveBeenCalledWith('deserialized');
 	});
 
-	it('isMessageComplete() should return true for complete buffer', () => {
-		// 4 bytes length + 3 bytes payload
-		const buf = Buffer.from([0, 0, 0, 3, 1, 2, 3]);
-		expect(client['isMessageComplete'](buf)).toBe(true);
-	});
-
-	it('isMessageComplete() should return false for incomplete buffer', () => {
-		// 4 bytes length + only 2 bytes payload
-		const buf = Buffer.from([0, 0, 0, 3, 1, 2]);
-		expect(client['isMessageComplete'](buf)).toBe(false);
+	it('onMessage() should keep an incomplete frame buffered when no whole frame is present', async () => {
+		client['socket'] = mockSocket;
+		// 4 bytes length (3) + only 2 bytes payload
+		const partial = Buffer.from([0, 0, 0, 3, 1, 2]);
+		const consume = vi.fn();
+		client['buffer'] = asPartial<ChunkBuffer>({
+			append: vi.fn(),
+			get: vi.fn().mockReturnValue(partial),
+			consume,
+		});
+		await client['onMessage'](partial);
+		expect(consume).not.toHaveBeenCalled();
+		expect(client['deserializer'].deserialize).not.toHaveBeenCalled();
 	});
 
 	it('wrapWithLengthData() should prepend length', () => {
@@ -337,11 +339,10 @@ describe('LocalNetworkClient', () => {
 	it('onMessage() should handle deserialization error', async () => {
 		client['socket'] = mockSocket;
 		const payload = Buffer.from([0, 0, 0, 3, 10, 20, 30]);
-		client['isMessageComplete'] = vi.fn().mockReturnValue(true);
 		client['buffer'] = asPartial<ChunkBuffer>({
 			append: vi.fn(),
 			get: vi.fn().mockReturnValue(payload),
-			reset: vi.fn(),
+			consume: vi.fn(),
 		});
 		Object.defineProperty(client, 'deserializer', {
 			value: asPartial({
@@ -363,7 +364,7 @@ describe('LocalNetworkClient', () => {
 				throw new Error('Buffer append failed');
 			}),
 			get: vi.fn(),
-			reset: vi.fn(),
+			consume: vi.fn(),
 		});
 		await client['onMessage'](payload);
 		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('read socket buffer error'));
@@ -579,11 +580,10 @@ describe('LocalNetworkClient', () => {
 		const seg2 = Buffer.from([0, 0, 0, 2, 40, 50]);
 		const combined = Buffer.concat([seg1, seg2]);
 
-		client['isMessageComplete'] = vi.fn().mockReturnValue(true);
 		client['buffer'] = asPartial<ChunkBuffer>({
 			append: vi.fn(),
 			get: vi.fn().mockReturnValue(combined),
-			reset: vi.fn(),
+			consume: vi.fn(),
 		});
 		await client['onMessage'](combined);
 		expect(client['deserializer'].deserialize).toHaveBeenCalledTimes(2);

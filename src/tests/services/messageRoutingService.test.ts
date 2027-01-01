@@ -86,6 +86,7 @@ describe('MessageRoutingService', () => {
 			switchMap: vi.fn().mockResolvedValue(undefined),
 			getRoomMapV2: vi.fn().mockResolvedValue(undefined),
 			getHomeMap: vi.fn().mockResolvedValue(undefined),
+			requestHomeMapPush: vi.fn().mockResolvedValue(undefined),
 		};
 	}
 
@@ -518,26 +519,36 @@ describe('MessageRoutingService', () => {
 	describe('requestHomeMapPush', () => {
 		const testDuid = 'test-device-123';
 
-		it('should call getMessageDispatcher().getHomeMap(duid) and resolve', async () => {
+		it('should call dispatcher.requestHomeMapPush(duid) and resolve', async () => {
 			// Arrange
 			messageService.registerMessageDispatcher(testDuid, mockDispatcher);
-			mockDispatcher.getHomeMap.mockResolvedValue(undefined);
+			mockDispatcher.requestHomeMapPush.mockResolvedValue(undefined);
 
 			// Act
 			await messageService.requestHomeMapPush(testDuid);
 
 			// Assert
-			expect(mockDispatcher.getHomeMap).toHaveBeenCalledWith(testDuid);
+			expect(mockDispatcher.requestHomeMapPush).toHaveBeenCalledWith(testDuid);
+			expect(mockDispatcher.getHomeMap).not.toHaveBeenCalled();
 		});
 
-		it('should propagate rejection from dispatcher when getHomeMap rejects', async () => {
+		it('should propagate rejection from dispatcher when requestHomeMapPush rejects', async () => {
 			// Arrange
 			const error = new Error('RPC failed');
 			messageService.registerMessageDispatcher(testDuid, mockDispatcher);
-			mockDispatcher.getHomeMap.mockRejectedValue(error);
+			mockDispatcher.requestHomeMapPush.mockRejectedValue(error);
 
 			// Act & Assert
 			await expect(messageService.requestHomeMapPush(testDuid)).rejects.toThrow('RPC failed');
+		});
+
+		it('should resolve without error when dispatcher has no requestHomeMapPush method', async () => {
+			// Arrange
+			delete mockDispatcher.requestHomeMapPush;
+			messageService.registerMessageDispatcher(testDuid, mockDispatcher);
+
+			// Act & Assert
+			await expect(messageService.requestHomeMapPush(testDuid)).resolves.toBeUndefined();
 		});
 
 		it('should throw DeviceError when dispatcher not registered', async () => {

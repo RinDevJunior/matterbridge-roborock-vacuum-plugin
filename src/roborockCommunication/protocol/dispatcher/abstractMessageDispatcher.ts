@@ -40,4 +40,5 @@ export interface AbstractMessageDispatcher {
 	getConsumableStatus?(duid: string): Promise<ConsumableStatus | undefined>;
 	resetFilterConsumable?(duid: string): Promise<void>;
 	getMapState?(duid: string): Promise<DeviceMapState | undefined>;
+	requestHomeMapPush?(duid: string): Promise<void>;
 }

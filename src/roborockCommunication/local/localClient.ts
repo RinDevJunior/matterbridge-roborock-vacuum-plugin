@@ -252,47 +252,32 @@ export class LocalNetworkClient extends AbstractClient {
 		try {
 			this.buffer.append(message);
 
-			const receivedBuffer = this.buffer.get();
-			if (!this.isMessageComplete(receivedBuffer)) {
-				return;
-			}
-			this.buffer.reset();
-
+			const received = this.buffer.get();
+			const frames: Buffer[] = [];
 			let offset = 0;
-			while (offset + 4 <= receivedBuffer.length) {
-				const segmentLength = receivedBuffer.readUInt32BE(offset);
+			while (offset + 4 <= received.length) {
+				const end = offset + 4 + received.readUInt32BE(offset);
+				if (end > received.length) break;
+				frames.push(received.subarray(offset + 4, end));
+				offset = end;
+			}
+			// Must happen before the first await: the next data event can arrive during it
+			if (offset > 0) this.buffer.consume(offset);
+
+			for (const frame of frames) {
 				try {
-					const currentBuffer = receivedBuffer.subarray(offset + 4, offset + segmentLength + 4);
-					const response = this.deserializer.deserialize(this.duid, currentBuffer, 'LocalNetworkClient');
+					const response = this.deserializer.deserialize(this.duid, frame, 'LocalNetworkClient');
 					await this.responseBroadcaster.onMessage(response);
 				} catch (error) {
 					const errMsg = error instanceof Error ? (error.stack ?? error.message) : String(error);
 					this.logger.error(`[LocalNetworkClient]: unable to process message with error: ${errMsg}`);
 				}
-				offset += 4 + segmentLength;
 			}
 		} catch (error) {
 			this.logger.error(
 				`[LocalNetworkClient]: read socket buffer error: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
 			);
 		}
-	}
-
-	private isMessageComplete(buffer: Buffer): boolean {
-		let totalLength = 0;
-		let offset = 0;
-
-		while (offset + 4 <= buffer.length) {
-			const segmentLength = buffer.readUInt32BE(offset);
-			totalLength += 4 + segmentLength;
-			offset += 4 + segmentLength;
-
-			if (offset > buffer.length) {
-				return false;
-			}
-		}
-
-		return totalLength <= buffer.length;
 	}
 
 	// oxlint-disable-next-line typescript/no-explicit-any

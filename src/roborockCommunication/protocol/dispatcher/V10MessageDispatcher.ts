@@ -86,6 +86,10 @@ export class V10MessageDispatcher implements AbstractMessageDispatcher {
 		return response ?? {};
 	}
 
+	public requestHomeMapPush(duid: string): Promise<void> {
+		return this.client.send(duid, new RequestMessage({ method: 'get_map_v1', secure: true }));
+	}
+
 	public async getMapInfo(duid: string): Promise<MapInfo> {
 		const request = new RequestMessage({ method: 'get_multi_maps_list' });
 		const response = await this.client.query<MultipleMapDto>(

@@ -41,6 +41,21 @@ describe('V10MessageDispatcher (gap coverage)', () => {
 		vi.clearAllMocks();
 	});
 
+	describe('requestHomeMapPush', () => {
+		it('should send one get_map_v1 request with secure true and never query when called', async () => {
+			// Arrange
+			vi.mocked(client.send).mockResolvedValueOnce(undefined);
+			// Act
+			await dispatcher.requestHomeMapPush('duid-1');
+			// Assert
+			expect(client.send).toHaveBeenCalledTimes(1);
+			const [duid, request] = vi.mocked(client.send).mock.calls[0];
+			expect(duid).toBe('duid-1');
+			expect(request).toEqual(expect.objectContaining({ method: 'get_map_v1', secure: true }));
+			expect(client.query).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('getMapState', () => {
 		it.each([2, 3, 8, 100])('should report idle when state %i has no cleaning or returning flag', async (state) => {
 			// Arrange

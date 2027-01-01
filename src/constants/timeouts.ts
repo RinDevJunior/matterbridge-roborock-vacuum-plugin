@@ -146,3 +146,6 @@ export const MAP_SWITCH_CONFIRM_INTERVAL_MS = 1000;
 
 /** Wait before switching back after an unconfirmed map switch, so a late-loading map settles (5 seconds). */
 export const MAP_SWITCH_SETTLE_DELAY_MS = 5000;
+
+/** Shortest gap between two map requests for one vacuum (10 seconds). */
+export const V1_MAP_REQUEST_MIN_INTERVAL_MS = 10_000;
