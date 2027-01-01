@@ -4,6 +4,20 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — T84: one disconnect email per outage (branch fix/log-privacy, uncommitted)
+
+**Task:** One email per event, not one per vacuum (review item 11).
+**Changes:**
+
+- `src/services/connectionService.ts` — email listener registered once per shared ClientRouter
+- `src/roborockCommunication/routing/listeners/implementation/disconnectNotificationListener.ts` — first failure event emails; later ones for the same duid are suppressed until 60 s of quiet or a reconnect
+- `src/constants/timeouts.ts` — `OUTAGE_EMAIL_QUIET_PERIOD_MS`
+- `src/tests/services/connectionService.test.ts`, `disconnectNotificationListener.gaps.test.ts` — tests added
+
+**Outcome:** format, lint, type-check and tests pass. Not tried against a real outage or SMTP server. Uncommitted, unmerged (to_do T84 `[~]`).
+
+---
+
 ## 2027-01-01 — Log privacy: keep secrets out of the log (branch release/1.3.0-rc02, uncommitted)
 
 **Task:** Keep account secrets and personal data out of the log at every level, and log short device summaries instead of whole objects.

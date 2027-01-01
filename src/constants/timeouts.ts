@@ -9,6 +9,12 @@
 export const MANUAL_RECONNECT_DELAY_MS = 30000;
 
 /**
+ * Quiet period that ends an outage for email notifications (60 seconds).
+ * Longer than the MQTT connect timeout (30 seconds), so failed reconnect attempts stay in one outage.
+ */
+export const OUTAGE_EMAIL_QUIET_PERIOD_MS = 60000;
+
+/**
  * Timeout for synchronous message requests (10 seconds).
  * If no response is received within this time, the request fails.
  */
