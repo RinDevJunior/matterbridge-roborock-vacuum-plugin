@@ -8,7 +8,6 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ### Code to do
 
-- [~] T69 **Raise dependency versions (12 packages)** — 5 runtime minimums and 7 dev dependencies; branch `chore/raise-runtime-deps`, not yet merged
 - [ ] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
@@ -86,6 +85,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [x] T64 **Release 1.2.0-rc10** — published to npm `dev` tag (2026-12-26)
 - [x] T65 **.claude/memory.md over cap** — all sections back to 10 bullets or fewer (2026-12-25)
 - [x] T66 **Merge the shared project memory into `.claude/memory.md`** — seven missing notes copied (2026-12-25)
+- [x] T69 **Raise dependency versions (12 packages)** — 5 runtime minimums and 7 dev dependencies; merged in PR #229 (2027-01-01)
 
 ### Open Feature Gaps
 
