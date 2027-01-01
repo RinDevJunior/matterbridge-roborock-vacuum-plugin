@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoborockIoTApi } from '../../../roborockCommunication/api/iotClient.js';
 import { UserData } from '../../../roborockCommunication/models/index.js';
 import { FilterLogger } from '../../../share/filterLogger.js';
-import { asType, createMockLogger } from '../../helpers/testUtils.js';
+import { asType, createMockLogger, setReadOnlyProperty } from '../../helpers/testUtils.js';
 
 vi.mock('axios-retry', () => {
 	const axiosRetryMock = Object.assign(vi.fn(), {
@@ -63,6 +63,53 @@ function getRetryConfig(): IAxiosRetryConfig {
 	}
 	return config;
 }
+
+describe('RoborockIoTApi request handlers (gaps)', () => {
+	let mockLogger: ReturnType<typeof createMockLogger>;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockLogger = createMockLogger();
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('should still sign the request when the api reference is missing', () => {
+		// Arrange
+		const stub = createAxiosStub();
+		const factory = asType<AxiosStatic>({ create: vi.fn(() => stub.instance) });
+		const client = new RoborockIoTApi(createUserData(), mockLogger, factory);
+		setReadOnlyProperty(client, 'api', undefined);
+		const interceptor = stub.requestInterceptors[0];
+		if (!interceptor) {
+			throw new Error('request interceptor was not registered');
+		}
+		const config = asType<InternalAxiosRequestConfig>({ headers: {}, url: '/user/homes/1' });
+
+		// Act
+		interceptor(config);
+
+		// Assert
+		expect(config.headers.Authorization).toEqual(expect.stringContaining('Hawk'));
+	});
+
+	it('should reject with the original error when the request error handler runs', async () => {
+		// Arrange
+		const stub = createAxiosStub();
+		const factory = asType<AxiosStatic>({ create: vi.fn(() => stub.instance) });
+		new RoborockIoTApi(createUserData(), mockLogger, factory);
+		const onRejected = vi.mocked(stub.instance.interceptors.request.use).mock.calls.find(([, handler]) => handler)?.[1];
+		if (typeof onRejected !== 'function') {
+			throw new Error('request error handler was not registered');
+		}
+		const error = new Error('boom');
+
+		// Act & Assert
+		await expect(onRejected(error)).rejects.toBe(error);
+	});
+});
 
 describe('RoborockIoTApi (gap coverage)', () => {
 	let mockLogger: ReturnType<typeof createMockLogger>;
