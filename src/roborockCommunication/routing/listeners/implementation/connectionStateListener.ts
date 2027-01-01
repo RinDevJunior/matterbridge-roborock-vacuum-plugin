@@ -1,8 +1,8 @@
-import { AnsiLogger } from 'matterbridge/logger';
+import type { AnsiLogger } from 'matterbridge/logger';
 
 import { MANUAL_RECONNECT_DELAY_MS, MAX_RETRY_COUNT } from '../../../../constants/index.js';
-import { AbstractClient } from '../../abstractClient.js';
-import { AbstractConnectionListener } from '../abstractConnectionListener.js';
+import type { AbstractClient } from '../../abstractClient.js';
+import type { AbstractConnectionListener } from '../abstractConnectionListener.js';
 
 export class ConnectionStateListener implements AbstractConnectionListener {
 	protected shouldReconnect = false;

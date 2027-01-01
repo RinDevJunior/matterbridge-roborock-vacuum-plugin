@@ -2,9 +2,9 @@ import { AnsiLogger } from 'matterbridge/logger';
 import { ServiceArea } from 'matterbridge/matter/clusters';
 import { LocalStorage } from 'node-persist';
 
-import { CleanModeSetting } from '../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { SCENE_AREA_ID_MIN } from '../constants/index.js';
 import { MapInfo, RoomIndexMap } from '../core/application/models/index.js';
+import { CleanModeSetting } from '../core/domain/entities/CleanModeSetting.js';
 import { AuthenticationResponse } from '../model/AuthenticationResponse.js';
 import { CleanCommand } from '../model/CleanCommand.js';
 import { ConsumableStatus } from '../model/ConsumableStatus.js';

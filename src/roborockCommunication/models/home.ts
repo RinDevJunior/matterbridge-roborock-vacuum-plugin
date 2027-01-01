@@ -1,6 +1,6 @@
-import { RoomEntity } from '../../core/domain/entities/Room.js';
-import { Device } from './device.js';
-import { Product } from './product.js';
+import type { RoomEntity } from '../../core/domain/entities/Room.js';
+import type { Device } from './device.js';
+import type { Product } from './product.js';
 
 export interface Home {
 	id: number;

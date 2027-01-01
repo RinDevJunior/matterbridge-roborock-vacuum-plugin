@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
-import { CleanSequenceType } from '../../../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../../../core/domain/enums/CleanSequenceType.js';
 import { Q7RequestCode, Q7RequestMethod } from '../../../../roborockCommunication/enums/Q7RequestCode.js';
 import { RequestMessage } from '../../../../roborockCommunication/models/index.js';
 import { Q7MessageDispatcher } from '../../../../roborockCommunication/protocol/dispatcher/Q7MessageDispatcher.js';

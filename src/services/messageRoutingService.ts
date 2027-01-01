@@ -1,7 +1,7 @@
 import { AnsiLogger } from 'matterbridge/logger';
 
-import { CleanModeSetting } from '../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { MapInfo } from '../core/application/models/index.js';
+import { CleanModeSetting } from '../core/domain/entities/CleanModeSetting.js';
 import { DeviceError } from '../errors/index.js';
 import { CleanCommand } from '../model/CleanCommand.js';
 import { ConsumableStatus } from '../model/ConsumableStatus.js';

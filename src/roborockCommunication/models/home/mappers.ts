@@ -1,5 +1,6 @@
-import { MapInfo, RoomMapping } from '../../../core/application/models/index.js';
-import { MapRoomDto, MultipleMapDto, RoomDto } from './index.js';
+import type { RoomMapping } from '../../../core/application/models/index.js';
+import { MapInfo } from '../../../core/application/models/index.js';
+import type { MapRoomDto, MultipleMapDto, RoomDto } from './index.js';
 
 export type RawRoomMappingEntry = [number, string] | [number, string, number | undefined];
 export type RawRoomMappingData = RawRoomMappingEntry[];

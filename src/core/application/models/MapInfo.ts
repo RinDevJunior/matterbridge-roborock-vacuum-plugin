@@ -1,5 +1,5 @@
 import decodeComponent from '../../../roborockCommunication/helper/nameDecoder.js';
-import {
+import type {
 	MapDataDto,
 	MapRoomDto,
 	MultipleMapDto,

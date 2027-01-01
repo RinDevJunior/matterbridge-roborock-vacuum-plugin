@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
-import { CleanSequenceType } from '../../../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../../../core/domain/enums/CleanSequenceType.js';
 import { DockErrorCode, OperationStatusCode, VacuumErrorCode } from '../../../../roborockCommunication/enums/index.js';
 import {
 	BatteryMessage,

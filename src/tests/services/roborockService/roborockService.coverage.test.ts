@@ -3,9 +3,9 @@ import { ServiceArea } from 'matterbridge/matter/clusters';
 import type { LocalStorage } from 'node-persist';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CleanModeSetting } from '../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
-import { CleanSequenceType } from '../../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
 import { RoomIndexMap } from '../../../core/application/models/index.js';
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../../core/domain/enums/CleanSequenceType.js';
 import type { PlatformConfigManager } from '../../../platform/platformConfigManager.js';
 import { Device, Home, Scene, UserData } from '../../../roborockCommunication/models/index.js';
 import { AreaManagementService } from '../../../services/areaManagementService.js';

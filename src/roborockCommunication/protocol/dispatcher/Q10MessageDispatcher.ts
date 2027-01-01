@@ -1,8 +1,8 @@
 import { AnsiLogger } from 'matterbridge/logger';
 
-import { CleanModeSetting } from '../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
-import { CleanSequenceType } from '../../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
 import { MapInfo } from '../../../core/application/models/index.js';
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../../core/domain/enums/CleanSequenceType.js';
 import { ConsumableStatus } from '../../../model/ConsumableStatus.js';
 import { MapRoomResponse } from '../../../types/index.js';
 import { Q10RequestCode, Q10RequestMethod } from '../../enums/Q10RequestCode.js';

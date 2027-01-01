@@ -1,17 +1,17 @@
-import { AnsiLogger } from 'matterbridge/logger';
+import type { AnsiLogger } from 'matterbridge/logger';
 
-import { MessageContext } from '../models/messageContext.js';
-import { RequestMessage } from '../models/requestMessage.js';
-import { ResponseMessage } from '../models/responseMessage.js';
+import type { MessageContext } from '../models/messageContext.js';
+import type { RequestMessage } from '../models/requestMessage.js';
+import type { ResponseMessage } from '../models/responseMessage.js';
 import { MessageDeserializer } from '../protocol/deserializers/messageDeserializer.js';
 import { MessageSerializer } from '../protocol/serializers/messageSerializer.js';
-import { Client } from './client.js';
-import { AbstractConnectionListener } from './listeners/abstractConnectionListener.js';
-import { AbstractMessageListener } from './listeners/abstractMessageListener.js';
+import type { Client } from './client.js';
+import type { AbstractConnectionListener } from './listeners/abstractConnectionListener.js';
+import type { AbstractMessageListener } from './listeners/abstractMessageListener.js';
 import { ConnectionBroadcaster } from './listeners/connectionBroadcaster.js';
 import { ConnectionStateListener } from './listeners/implementation/connectionStateListener.js';
 import { OneShotResponseListener } from './listeners/oneShotResponseListener.js';
-import { ResponseBroadcaster } from './listeners/responseBroadcaster.js';
+import type { ResponseBroadcaster } from './listeners/responseBroadcaster.js';
 
 export abstract class AbstractClient implements Client {
 	public isInDisconnectingStep = false;

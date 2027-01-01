@@ -1,5 +1,5 @@
-import { CleanModeSetting } from '../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { MapInfo } from '../../../core/application/models/index.js';
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
 import { ConsumableStatus } from '../../../model/ConsumableStatus.js';
 import type { DeviceMapState } from '../../../model/DeviceMapState.js';
 import { MapRoomResponse } from '../../../types/index.js';

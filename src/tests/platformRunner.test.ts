@@ -9,12 +9,12 @@ import {
 } from 'matterbridge/matter/clusters';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CleanModeSetting } from '../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { ModeResolver } from '../behaviors/roborock.vacuum/core/modeResolver.js';
-import { CleanSequenceType } from '../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
 import { MapInfo } from '../core/application/models/index.js';
 import { RoomIndexMap } from '../core/application/models/RoomIndexMap.js';
+import { CleanModeSetting } from '../core/domain/entities/CleanModeSetting.js';
 import { HomeEntity } from '../core/domain/entities/Home.js';
+import { CleanSequenceType } from '../core/domain/enums/CleanSequenceType.js';
 import { AreaInfo, SegmentInfo } from '../initialData/getSupportedAreas.js';
 import * as initialDataIndex from '../initialData/index.js';
 import type { DockStationStatus } from '../model/DockStationStatus.js';

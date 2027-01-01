@@ -1,4 +1,4 @@
-import { MopWaterFlow, WaterSlideCode } from '../enums/index.js';
+import { MopWaterFlow, WaterSlideCode } from '../../../core/domain/enums/index.js';
 
 export const WATER_SLIDE_SMART_WATER = MopWaterFlow.SmartWater;
 

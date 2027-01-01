@@ -2,15 +2,10 @@ import { AnsiLogger } from 'matterbridge/logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CleanModeDisplayLabel } from '../../../../behaviors/roborock.vacuum/core/cleanModeConfig/index.js';
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { HandlerContext } from '../../../../behaviors/roborock.vacuum/core/modeHandler.js';
-import {
-	CleanSequenceType,
-	MopRoute,
-	MopWaterFlow,
-	VacuumSuctionPower,
-} from '../../../../behaviors/roborock.vacuum/enums/index.js';
 import { CustomCleanModeHandler } from '../../../../behaviors/roborock.vacuum/handlers/customCleanModeHandler.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType, MopRoute, MopWaterFlow, VacuumSuctionPower } from '../../../../core/domain/enums/index.js';
 import { RoborockService } from '../../../../services/roborockService.js';
 import { asPartial } from '../../../testUtils.js';
 

@@ -1,8 +1,8 @@
 import { RvcCleanMode } from 'matterbridge/matter/clusters';
 
-import { CleanSequenceType } from '../../enums/CleanSequenceType.js';
-import { MopRoute, MopWaterFlow, VacuumSuctionPower } from '../../enums/index.js';
-import { CleanModeSetting } from '../CleanModeSetting.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../../../core/domain/enums/CleanSequenceType.js';
+import { MopRoute, MopWaterFlow, VacuumSuctionPower } from '../../../../core/domain/enums/index.js';
 import { CleanModeConfig, CleanModeDisplayLabel, CleanModeLabelInfo } from './types.js';
 
 export const vacuumAndMopModeConfigs: CleanModeConfig[] = [

@@ -1,8 +1,8 @@
 import { debugStringify } from 'matterbridge/logger';
 import { RvcCleanMode } from 'matterbridge/matter/clusters';
 
-import { CleanModeSetting } from '../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
-import { CleanSequenceType } from '../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
+import { CleanModeSetting } from '../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../core/domain/enums/CleanSequenceType.js';
 import type { RoborockMatterbridgePlatform } from '../../module.js';
 import { getCleanModeName } from '../../share/matterStateNames.js';
 import { getCleanModeResolver } from '../../share/runtimeHelper.js';

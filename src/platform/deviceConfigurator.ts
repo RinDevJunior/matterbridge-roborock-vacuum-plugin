@@ -1,4 +1,4 @@
-import { MatterbridgeDynamicPlatform, MatterbridgeEndpoint } from 'matterbridge';
+import type { MatterbridgeDynamicPlatform, MatterbridgeEndpoint } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
 import { debugStringify } from 'matterbridge/logger';
 import { UINT16_MAX, UINT32_MAX, VendorId } from 'matterbridge/matter';
@@ -8,11 +8,11 @@ import { isValidNumber, isValidString } from 'matterbridge/utils';
 import { ROUTINE_MAP_ID } from '../constants/ids.js';
 import { MapInfo, RoomMap } from '../core/application/models/index.js';
 import { HomeEntity } from '../core/domain/entities/Home.js';
-import { MatterOverrideSettings } from '../model/RoborockPluginPlatformConfig.js';
-import { PlatformRunner } from '../platformRunner.js';
+import type { MatterOverrideSettings } from '../model/RoborockPluginPlatformConfig.js';
+import type { PlatformRunner } from '../platformRunner.js';
 import type { Device, DeviceSpecs } from '../roborockCommunication/models/index.js';
 import type { CleaningRunStateStore } from '../services/cleaningRunStateStore.js';
-import { RoborockService } from '../services/roborockService.js';
+import type { RoborockService } from '../services/roborockService.js';
 import { configureBehavior } from '../share/behaviorFactory.js';
 import {
 	buildAreaFingerprint,
@@ -23,9 +23,9 @@ import {
 import { summarizeDevice } from '../share/logSafety.js';
 import { NotifyMessageTypes } from '../types/notifyMessageTypes.js';
 import { RoborockVacuumCleaner } from '../types/roborockVacuumCleaner.js';
-import { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
-import { DeviceRegistry } from './deviceRegistry.js';
-import { PlatformConfigManager } from './platformConfigManager.js';
+import type { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
+import type { DeviceRegistry } from './deviceRegistry.js';
+import type { PlatformConfigManager } from './platformConfigManager.js';
 
 /**
  * Handles device configuration: local network setup, room mapping,

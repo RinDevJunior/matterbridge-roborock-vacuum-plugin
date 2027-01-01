@@ -1,6 +1,6 @@
 import { AnsiLogger, debugStringify } from 'matterbridge/logger';
 
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
 import {
 	BatteryMessage,
 	DeviceStatus,

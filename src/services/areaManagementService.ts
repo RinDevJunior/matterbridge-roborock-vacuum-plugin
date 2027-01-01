@@ -1,4 +1,5 @@
-import { AnsiLogger, debugStringify } from 'matterbridge/logger';
+import type { AnsiLogger } from 'matterbridge/logger';
+import { debugStringify } from 'matterbridge/logger';
 import { ServiceArea } from 'matterbridge/matter/clusters';
 
 import { ROUTINE_MAP_ID } from '../constants/ids.js';
@@ -21,11 +22,12 @@ import {
 } from '../initialData/getSupportedAreas.js';
 import { mergeSupportedAreasByMap } from '../initialData/mergeSupportedAreasByMap.js';
 import type { DeviceMapState } from '../model/DeviceMapState.js';
-import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
-import { HomeModelMapper, RawRoomMappingData, RoomDto } from '../roborockCommunication/models/home/index.js';
-import { Scene } from '../roborockCommunication/models/index.js';
+import type { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
+import type { RawRoomMappingData, RoomDto } from '../roborockCommunication/models/home/index.js';
+import { HomeModelMapper } from '../roborockCommunication/models/home/index.js';
+import type { Scene } from '../roborockCommunication/models/index.js';
 import type { ServiceAreaUpdateMessage } from '../types/index.js';
-import { MessageRoutingService } from './index.js';
+import type { MessageRoutingService } from './index.js';
 import type { MapRoomStore, SavedMapRoomsById } from './mapRoomStore.js';
 
 /** Manages cleaning areas, rooms, maps, and scenes. */

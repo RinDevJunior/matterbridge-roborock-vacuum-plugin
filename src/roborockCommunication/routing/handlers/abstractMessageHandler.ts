@@ -1,4 +1,4 @@
-import { CleanModeSetting } from '../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
 import { ServiceAreaUpdateMessage } from '../../../types/index.js';
 import { OperationStatusCode } from '../../enums/index.js';
 import { BatteryMessage, VacuumError } from '../../models/index.js';

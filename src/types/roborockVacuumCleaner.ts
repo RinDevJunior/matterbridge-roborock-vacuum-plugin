@@ -7,10 +7,10 @@ import { RvcCleanMode, RvcOperationalState, ServiceArea } from 'matterbridge/mat
 import type { ClusterId, ClusterType } from 'matterbridge/matter/types';
 
 import { CommandNames } from '../behaviors/BehaviorDeviceGeneric.js';
-import { CleanModeSetting } from '../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { baseRunModeConfigs, getRunModeOptions } from '../behaviors/roborock.vacuum/core/runModeConfig.js';
 import { RoborockServiceAreaServer } from '../behaviors/roborockServiceAreaServer.js';
 import { ROUTINE_MAP_ID } from '../constants/ids.js';
+import { CleanModeSetting } from '../core/domain/entities/CleanModeSetting.js';
 import { HomeEntity } from '../core/domain/entities/Home.js';
 import { getOperationalStates, getSupportedCleanModes, getSupportedRoutines } from '../initialData/index.js';
 import { DockStationStatus } from '../model/DockStationStatus.js';

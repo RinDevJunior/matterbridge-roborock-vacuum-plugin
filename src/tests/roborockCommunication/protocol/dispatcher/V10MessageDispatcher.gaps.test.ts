@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { MapInfo } from '../../../../core/application/models/index.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
 import {
 	HeaderMessage,
 	RequestMessage,

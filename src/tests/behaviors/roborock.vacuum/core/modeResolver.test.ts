@@ -11,18 +11,13 @@ import {
 	vacuumAndMopModeConfigs,
 	vacuumOnlyModeConfigs,
 } from '../../../../behaviors/roborock.vacuum/core/cleanModeConfig/index.js';
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import {
 	createDefaultModeResolver,
 	createSmartModeResolver,
 	ModeResolver,
 } from '../../../../behaviors/roborock.vacuum/core/modeResolver.js';
-import {
-	CleanSequenceType,
-	MopRoute,
-	MopWaterFlow,
-	VacuumSuctionPower,
-} from '../../../../behaviors/roborock.vacuum/enums/index.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType, MopRoute, MopWaterFlow, VacuumSuctionPower } from '../../../../core/domain/enums/index.js';
 
 describe('ModeResolver', () => {
 	describe('resolve', () => {

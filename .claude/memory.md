@@ -99,6 +99,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - `release-comment.mjs` `isReleasePr` skips `release/*` heads, dev→main PRs and version-only titles (#164 false positive fixed). Workflow `if:` must check `github.event_name` — `null == false` is true on dispatch.
 - `lint:fix:ci` `no-base-to-string`: `String(x)`/template on an `unknown` field fails lint; narrow the field type first (e.g. `string | number`).
 - Keep the `vitest (24.x, <os>)` and `coverage` job names; skip with step-level `if`, not job-level, so required checks still report.
+- `import/no-cycle` (oxlint) ignores `import type`. `oxlint -A all ... --fix` also strips `oxlint-disable` comments it sees as unused: check the diff.
 
 ## Module Notes
 

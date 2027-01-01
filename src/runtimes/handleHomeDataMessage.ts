@@ -1,10 +1,10 @@
 import { debugStringify, LogLevel } from 'matterbridge/logger';
 
-import { CleanSequenceType } from '../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
 import { WATCHDOG_THRESHOLD_MS } from '../constants/index.js';
-import { RoborockMatterbridgePlatform } from '../module.js';
+import { CleanSequenceType } from '../core/domain/enums/CleanSequenceType.js';
+import type { RoborockMatterbridgePlatform } from '../module.js';
 import { DockErrorCode } from '../roborockCommunication/enums/vacuumAndDockErrorCode.js';
-import { Device, Home } from '../roborockCommunication/models/index.js';
+import type { Device, Home } from '../roborockCommunication/models/index.js';
 import { isLogEnabled } from '../share/filterLogger.js';
 import { getVacuumProperty } from '../share/helper.js';
 import { redactSecrets } from '../share/logSafety.js';

@@ -1,4 +1,4 @@
-import { AreaInfo, SegmentInfo } from '../../../initialData/getSupportedAreas.js';
+import type { AreaInfo, SegmentInfo } from './AreaInfo.js';
 
 export class RoomIndexMap {
 	constructor(

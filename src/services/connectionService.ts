@@ -1,4 +1,4 @@
-import { AnsiLogger } from 'matterbridge/logger';
+import type { AnsiLogger } from 'matterbridge/logger';
 import type NodePersist from 'node-persist';
 
 import {
@@ -8,22 +8,17 @@ import {
 	MAX_CONNECTION_ATTEMPTS,
 } from '../constants/index.js';
 import { DeviceConnectionError, DeviceError, DeviceInitializationError } from '../errors/index.js';
-import { PlatformConfigManager } from '../platform/platformConfigManager.js';
+import type { PlatformConfigManager } from '../platform/platformConfigManager.js';
 import { ProtocolVersion } from '../roborockCommunication/enums/index.js';
 import { BackoffTimer } from '../roborockCommunication/helper/backoffTimer.js';
 import type { LocalProtocolHint } from '../roborockCommunication/local/localClient.js';
 import { LocalNetworkUDPClient } from '../roborockCommunication/local/udpClient.js';
-import {
-	Device,
-	NetworkInfoDTO,
-	Protocol,
-	RPC_Request_Segments,
-	UserData,
-} from '../roborockCommunication/models/index.js';
+import type { Device, NetworkInfoDTO, UserData } from '../roborockCommunication/models/index.js';
+import { Protocol, RPC_Request_Segments } from '../roborockCommunication/models/index.js';
 import { type AbstractMessageDispatcher } from '../roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.js';
 import { MessageDispatcherFactory } from '../roborockCommunication/protocol/dispatcher/dispatcherFactory.js';
-import { Client } from '../roborockCommunication/routing/client.js';
-import { ClientRouter } from '../roborockCommunication/routing/clientRouter.js';
+import type { Client } from '../roborockCommunication/routing/client.js';
+import type { ClientRouter } from '../roborockCommunication/routing/clientRouter.js';
 import { SimpleMessageHandler } from '../roborockCommunication/routing/handlers/implementation/simpleMessageHandler.js';
 import { B01StatusListener } from '../roborockCommunication/routing/listeners/implementation/b01StatusListener.js';
 import { DeviceStatusListener } from '../roborockCommunication/routing/listeners/implementation/deviceStatusListener.js';
@@ -31,10 +26,10 @@ import { DisconnectNotificationListener } from '../roborockCommunication/routing
 import { MapInfoListener } from '../roborockCommunication/routing/listeners/implementation/mapInfoListener.js';
 import { V1StatusListener } from '../roborockCommunication/routing/listeners/implementation/v1StatusListener.js';
 import { type DeviceNotifyCallback, NotifyMessageTypes } from '../types/index.js';
-import { AreaManagementService } from './areaManagementService.js';
-import ClientManager from './clientManager.js';
+import type { AreaManagementService } from './areaManagementService.js';
+import type ClientManager from './clientManager.js';
 import { EmailNotificationService } from './emailNotificationService.js';
-import { MessageRoutingService } from './messageRoutingService.js';
+import type { MessageRoutingService } from './messageRoutingService.js';
 
 const LOCAL_PROTOCOL_KEY_PREFIX = 'localProtocol-';
 

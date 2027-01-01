@@ -1,17 +1,20 @@
 import type { AnsiLogger } from 'matterbridge/logger';
 
 import { OUTAGE_EMAIL_QUIET_PERIOD_MS } from '../../../../constants/timeouts.js';
-import { EmailNotificationService } from '../../../../services/emailNotificationService.js';
 import { AbstractConnectionListener } from '../abstractConnectionListener.js';
 
 export type ConnectionType = 'Local' | 'MQTT';
+
+export interface NotificationSender {
+	send(subject: string, body: string): Promise<void>;
+}
 
 export class DisconnectNotificationListener implements AbstractConnectionListener {
 	/** Time of the latest failure event per duid, used to send one email per outage. */
 	private readonly lastFailureAt = new Map<string, number>();
 
 	public constructor(
-		private readonly emailService: EmailNotificationService,
+		private readonly emailService: NotificationSender,
 		private readonly logger: AnsiLogger,
 		private readonly connectionType: ConnectionType,
 	) {}

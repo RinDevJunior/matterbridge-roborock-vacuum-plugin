@@ -1,8 +1,8 @@
 import { AnsiLogger } from 'matterbridge/logger';
 
-import { CleanModeSetting } from '../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
-import { MopRoute, MopWaterFlow } from '../../../behaviors/roborock.vacuum/enums/index.js';
 import { MapInfo } from '../../../core/application/models/index.js';
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
+import { MopRoute, MopWaterFlow } from '../../../core/domain/enums/index.js';
 import { ConsumableStatus } from '../../../model/ConsumableStatus.js';
 import type { DeviceMapState } from '../../../model/DeviceMapState.js';
 import { resolveActiveMapId } from '../../../share/mapStatus.js';

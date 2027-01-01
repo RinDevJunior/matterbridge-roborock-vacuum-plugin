@@ -1,5 +1,5 @@
 import { WATCHDOG_CHECK_INTERVAL_MS, WATCHDOG_THRESHOLD_MS } from './constants/index.js';
-import { RoborockMatterbridgePlatform } from './module.js';
+import type { RoborockMatterbridgePlatform } from './module.js';
 import { BurstPollingManager } from './platform/burstPollingManager.js';
 import { ReachabilityMonitor } from './platform/reachabilityMonitor.js';
 import { updateFromHomeData } from './runtimes/handleHomeDataMessage.js';
