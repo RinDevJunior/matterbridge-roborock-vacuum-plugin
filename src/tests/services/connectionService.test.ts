@@ -205,6 +205,31 @@ describe('ConnectionService', () => {
 			expect(mockClientRouter.registerConnectionListener).toHaveBeenCalled();
 		});
 
+		it('should register the email listener once per shared connection, and again after shutdown', async () => {
+			vi.spyOn(mockClientRouter, 'isReady').mockReturnValue(true);
+			vi.spyOn(mockClientRouter, 'isConnected').mockReturnValue(true);
+			const configManager = asPartial<PlatformConfigManager>({
+				isEmailNotificationEnabled: true,
+				emailNotificationSettings: asPartial<EmailNotificationSettings>({ smtpHost: 'smtp.example.com' }),
+			});
+			const serviceWithEmail = new ConnectionService(
+				mockClientManager as Partial<ClientManager> as ClientManager,
+				mockLogger as Partial<AnsiLogger> as AnsiLogger,
+				mockMessageRoutingService as Partial<MessageRoutingService> as MessageRoutingService,
+				configManager,
+			);
+
+			await serviceWithEmail.initializeMessageClient(mockDevice, mockUserData);
+			await serviceWithEmail.initializeMessageClient({ ...mockDevice, duid: 'second-duid' }, mockUserData);
+
+			expect(mockClientRouter.registerConnectionListener).toHaveBeenCalledTimes(1);
+
+			await serviceWithEmail.shutdown();
+			await serviceWithEmail.initializeMessageClient(mockDevice, mockUserData);
+
+			expect(mockClientRouter.registerConnectionListener).toHaveBeenCalledTimes(2);
+		});
+
 		it('should ignore battery protocol messages', async () => {
 			vi.spyOn(mockClientRouter, 'isConnected').mockReturnValue(true);
 			const mockCallback = vi.fn();

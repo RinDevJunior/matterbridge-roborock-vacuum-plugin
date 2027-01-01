@@ -35,6 +35,8 @@ export class ConnectionService {
 	udpClientMap = new Map<string, LocalNetworkUDPClient>();
 	deviceNotify: DeviceNotifyCallback | undefined;
 	private emailService: EmailNotificationService | undefined;
+	/** Routers that already have the email listener; all vacuums of one account share a router. */
+	private notifiedRouters = new WeakSet<ClientRouter>();
 
 	constructor(
 		private readonly clientManager: ClientManager,
@@ -98,7 +100,8 @@ export class ConnectionService {
 
 			// Register email notification listener if enabled (covers both MQTT and local via shared broadcaster)
 			const emailService = this.getEmailService();
-			if (emailService) {
+			if (emailService && !this.notifiedRouters.has(this.clientRouter)) {
+				this.notifiedRouters.add(this.clientRouter);
 				this.clientRouter.registerConnectionListener(
 					new DisconnectNotificationListener(emailService, this.logger, 'MQTT'),
 				);
@@ -307,6 +310,8 @@ export class ConnectionService {
 
 		this.clientRouter = undefined;
 		this.deviceNotify = undefined;
+		// disconnect() removes the router's listeners, so a later start must register again
+		this.notifiedRouters = new WeakSet();
 	}
 
 	/**

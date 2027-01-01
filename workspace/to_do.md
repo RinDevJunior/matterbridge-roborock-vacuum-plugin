@@ -50,7 +50,7 @@ Source: `workspace/codebase-improvement-review/answer.md` (numbers match its ite
 - [ ] T81 **Review item 7: less log output and fewer overlapping status requests** — log at `notice` only on change; skip a poll if one was sent in the last 2-3 s
 - [ ] T82 **Review item 9: V1 map request waits for a filtered-out reply** — send-only map request; one open request per vacuum
 - [ ] T83 **Review item 10: client shutdown and unawaited sends** — await `sendInternal`; clean up in `disconnect()`; stop polling first
-- [ ] T84 **Review item 11: one email per event, not one per vacuum** — register once per connection; combine close events
+- [~] T84 **Review item 11: one email per event, not one per vacuum** — done, uncommitted; one listener per connection, 60 s quiet period per duid; not tried against a real outage
 - [ ] T85 **Review item 12: partial TCP frames dropped** — `isMessageComplete` keeps the rest in the buffer
 - [ ] T86 **Review item 13: import cycles and layer direction** — move `CleanModeSetting`, `AreaInfo`, `SegmentInfo` to `core/`; add a cycle check to CI
 - [ ] T87 **Review item 14: split the service area handler, group per-vacuum state** — `serviceAreaHandler.ts` (638 lines); do with T2
