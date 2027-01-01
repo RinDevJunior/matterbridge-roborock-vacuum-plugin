@@ -152,11 +152,14 @@ export class RoborockService {
 		this.connectionService.setDeviceNotify(callback);
 	}
 
-	/** Start polling device status via local network. */
+	/** Start polling device status, and read it once right away. */
 	public activateDeviceNotify(device: Device): void {
 		this.pollingService.activateDeviceNotifyOverLocal(device);
+		this.pollingService.requestStatusOnUpdate(device.duid).catch((error: unknown) => {
+			this.logger.error('Failed to get device status:', error);
+		});
 		if (this.configManager.isFilterMonitoringEnabled) {
-			this.pollingService.activateConsumablePollingOverLocal(device, (duid, status) => {
+			const onResult = (duid: string, status: ConsumableStatus): void => {
 				void this.deviceNotify?.({
 					type: NotifyMessageTypes.ConsumableUpdate,
 					data: {
@@ -165,7 +168,9 @@ export class RoborockService {
 						filterConditionPercent: status.filterConditionPercent,
 					},
 				});
-			});
+			};
+			this.pollingService.activateConsumablePollingOverLocal(device, onResult);
+			void this.pollingService.requestConsumableStatusOnce(device.duid, onResult);
 		}
 	}
 

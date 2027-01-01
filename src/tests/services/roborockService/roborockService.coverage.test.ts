@@ -80,6 +80,8 @@ describe('RoborockService - Complete Coverage', () => {
 			activateDeviceNotifyOverLocal: vi.fn(),
 			activateConsumablePollingOverLocal: vi.fn(),
 			requestStatusOnce: vi.fn().mockResolvedValue(undefined),
+			requestStatusOnUpdate: vi.fn().mockResolvedValue(undefined),
+			requestConsumableStatusOnce: vi.fn().mockResolvedValue(undefined),
 		};
 
 		mockConnectionService = asPartial<ConnectionService>({

@@ -64,9 +64,9 @@ export class DeviceConfigurator {
 			this.rrHomeId = vacuum.rrHomeId;
 		}
 
-		for (const robot of this.registry.robotsMap.values()) {
-			roborockService.activateDeviceNotify(robot.device);
-		}
+		// Handlers must be active before the first home data request, or its result is dropped.
+		this.log.notice('Activating device notify handlers');
+		this.getPlatformRunner().activateHandlerFunctions();
 
 		try {
 			await this.getPlatformRunner().requestHomeData();
@@ -74,9 +74,10 @@ export class DeviceConfigurator {
 			this.log.error(`requestHomeData (initial) failed: ${error instanceof Error ? error.message : String(error)}`);
 		}
 
-		// During initial configuration, we delay activating handlers until all devices are configured.
-		this.log.notice('Activating device notify handlers');
-		this.getPlatformRunner().activateHandlerFunctions();
+		// Polling starts after home data so the live status arrives last and wins over cloud data.
+		for (const robot of this.registry.robotsMap.values()) {
+			roborockService.activateDeviceNotify(robot.device);
+		}
 
 		// Start periodic area refresh for all configured devices
 		// (initial area resolution is now done in configureDevice, before registration)

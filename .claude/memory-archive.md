@@ -5,9 +5,11 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 ## Common Pitfalls (archived)
 
 - `classifyIslands` (`legacyIslandDetection.ts`) size heuristic (Jul 27, fixed): was gated map-wide via `hasNoWallOrZoneData`; now evaluated per-island as last-resort fallback.
+- `lint:fix(:ci)` with `matterbridge` unlinked auto-deletes valid type assertions (Dec 27, 2026); run `npm link matterbridge` first, and check `git diff` if it already ran.
 
 ## Decisions Made (archived)
 
+- Filter monitoring (Sep 23, 2026 plan): `matterbridge@^3.10.9` already has built-in `MatterbridgeEndpoint.createDefaultHepaFilterMonitoringClusterServer()` (`@matterbridge/core` `matterbridgeEndpoint.js:1270`) — call directly, no `addClusterServer(HepaFilterMonitoringServer.with(...))` needed. Reset hook is `addCommandHandler('HepaFilterMonitoring.resetCondition', ...)` (distinct key from bare `'resetCondition'`), same `configureHandler` pipeline as IDENTIFY/PAUSE/etc.
 - Q10 reconnect race fix (Sep 20, 2026): `AreaManagementService.pendingQ10RoomResolution` cache (30s TTL) filled on silent-failure branches of `resolveAreaFromCleaningInfo`; retried via `deviceConfigurator.ts` `registerAreasListener` callback → `PlatformRunner.updateRobotWithPayload` (single subscriber; see `workspace/q10-room-resolution-race-fix/plan.md`).
 
 ## Architecture Insights (archived)
@@ -269,3 +271,4 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Test Patterns (archived Jan 1, 2027, Section cap)
 
 - **selectAreas same-list no-op tests (Oct 18, 2026):** `spyOnParentSelectAreas(server)` helper; `it.each` objects with `$label`. Mocked super never writes, so no-op guards also need `setProgress`/`trySwitchMap` not-called asserts.
+- **Select-key tests (Dec 31, 2026):** `makeDevice` in deviceDiscovery.test sets `serialNumber` not `sn`; use `Object.assign(makeDevice(...), { sn })`. Configurator no-serial case selects `'mock-serial'` (testUtils `getSerialNumber`).

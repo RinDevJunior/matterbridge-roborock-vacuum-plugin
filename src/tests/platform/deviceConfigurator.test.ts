@@ -252,6 +252,63 @@ describe('DeviceConfigurator', () => {
 			expect(roborockService.activateDeviceNotify).toHaveBeenCalledWith(device);
 		});
 
+		it('should activate handlers, then request home data, then activate notify', async () => {
+			// Arrange
+			const device = makeMockDevice('duid-1');
+			const robot = asPartial<RoborockVacuumCleaner>({ device });
+			const robotsMap = new Map([['duid-1', robot]]);
+			registry = createMockDeviceRegistry({
+				hasDevices: vi.fn().mockReturnValue(true),
+				getAllDevices: vi.fn().mockReturnValue([device]),
+				robotsMap,
+			});
+			configurator = new DeviceConfigurator(
+				platform,
+				configManager,
+				registry,
+				() => platformRunner,
+				snackbarMessage,
+				log,
+			);
+			// Act
+			await configurator.onConfigureDevice(roborockService);
+			// Assert
+			const handlersOrder = vi.mocked(platformRunner.activateHandlerFunctions).mock.invocationCallOrder[0];
+			const homeDataOrder = vi.mocked(platformRunner.requestHomeData).mock.invocationCallOrder[0];
+			const notifyOrder = vi.mocked(roborockService.activateDeviceNotify).mock.invocationCallOrder[0];
+			expect(handlersOrder).toBeLessThan(homeDataOrder);
+			expect(homeDataOrder).toBeLessThan(notifyOrder);
+		});
+
+		it('should still activate notify for each robot when requestHomeData rejects', async () => {
+			// Arrange
+			const device = makeMockDevice('duid-1');
+			const robot = asPartial<RoborockVacuumCleaner>({ device });
+			const robotsMap = new Map([['duid-1', robot]]);
+			registry = createMockDeviceRegistry({
+				hasDevices: vi.fn().mockReturnValue(true),
+				getAllDevices: vi.fn().mockReturnValue([device]),
+				robotsMap,
+			});
+			platformRunner = asPartial<PlatformRunner>({
+				updateRobotWithPayload: vi.fn(),
+				requestHomeData: vi.fn().mockRejectedValue(new Error('Network error')),
+				activateHandlerFunctions: vi.fn(),
+			});
+			configurator = new DeviceConfigurator(
+				platform,
+				configManager,
+				registry,
+				() => platformRunner,
+				snackbarMessage,
+				log,
+			);
+			// Act
+			await configurator.onConfigureDevice(roborockService);
+			// Assert
+			expect(roborockService.activateDeviceNotify).toHaveBeenCalledWith(device);
+		});
+
 		it('should handle requestHomeData failure gracefully', async () => {
 			const device = makeMockDevice('duid-1');
 			registry = createMockDeviceRegistry({

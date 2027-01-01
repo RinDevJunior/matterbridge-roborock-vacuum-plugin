@@ -36,6 +36,8 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T90 **UDP listener not reopened after a UDP error** — discovery stops listening after a UDP socket error until restart. **Why deferred:** needs a reopen design that is not in scope of the fix. **Revisit when:** a real UDP socket error is seen in logs, or discovery is next changed.
 - [ ] T91 **Two `as` casts in new tests** — in the T76/T77 test files; replace with typed fakes. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** those test files are next edited.
 - [ ] T92 **Some fake-timer tests can time out under full-suite load** — seen intermittently in `test:ci`. **Why deferred:** passes on rerun; root cause not yet isolated. **Revisit when:** a timeout failure repeats in CI or `test:ci`, or the timer tests are next edited.
+- [ ] T93 **Apply cloud state at startup** — cloud home data supplies only error, battery and clean mode at startup; the vacuum state comes from the live request (T78). **Why deferred:** user chose to commit T78 as is. **Revisit when:** a real bridge shows old cloud data for a few seconds at startup, or the startup flow is next changed.
+- [ ] T94 **`as` casts in `roborockService.test.ts`** — new T78 tests use casts; replace with typed fakes. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** that test file is next edited.
 - [ ] T75 **debugStringify still runs with debug off** — in `runtimes/handlers`, `areaManagementService`, `mqttClient` and `deviceDiscovery`; cost paid even when nothing is printed. **Why deferred:** out of scope of the log privacy fix. **Revisit when:** FilterLogger is next touched.
 
 ### Proposed, not started
@@ -44,7 +46,7 @@ Source: `workspace/codebase-improvement-review/answer.md` (numbers match its ite
 
 - [~] T76 **Review item 2: local connection not retried after some failures** — `local/localClient.ts`; one reconnect loop with backoff (new `helper/backoffTimer.ts`); failed checkConnection reconnects are now retried; not tried on a real robot; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume)
 - [~] T77 **Review item 3: UDP discovery accepts any robot and leaks connections** — replies matched on `duid`, old clients closed (`clientRouter.ts`); done with T1; not tried on a real robot; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume)
-- [ ] T78 **Review item 4: real status right after startup** — handlers active before first home data request; filter read at start
+- [~] T78 **Review item 4: real status right after startup** — live state and filter read at startup (cloud supplies only error, battery and clean mode); a vacuum that does not answer stays "Docked"; not tried on a real bridge; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T93, T94
 - [ ] T79 **Review item 5: shorten connection waits at startup** — last working protocol first; wait on an event, not polling; parallel vacuum setup
 - [ ] T80 **Review item 6: do not switch maps on every startup** — cache room lists per map; switch only for new maps, and only when idle
 - [~] T81 **Review item 7: less log output and fewer overlapping status requests** — log at `notice` only on change; status requests limited to one per 2.5 s (a robot push is deferred, not dropped); not tried on a real robot; coverage not measured; uncommitted, unmerged (same branch as T83)

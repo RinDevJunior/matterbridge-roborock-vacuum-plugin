@@ -88,6 +88,8 @@ describe('RoborockService - Comprehensive Coverage', () => {
 			activateDeviceNotifyOverLocal: vi.fn(),
 			activateConsumablePollingOverLocal: vi.fn(),
 			requestStatusOnce: vi.fn().mockResolvedValue(undefined),
+			requestStatusOnUpdate: vi.fn().mockResolvedValue(undefined),
+			requestConsumableStatusOnce: vi.fn().mockResolvedValue(undefined),
 			stopPolling: vi.fn(),
 			shutdown: vi.fn(),
 		};
@@ -543,6 +545,63 @@ describe('RoborockService - Comprehensive Coverage', () => {
 			const callCountAfter = vi.mocked(mockPollingService.activateConsumablePollingOverLocal)?.mock.calls.length ?? 0;
 
 			expect(callCountAfter).toBe(callCountBefore);
+		});
+	});
+
+	describe('activateDeviceNotify - startup status read', () => {
+		it('should call requestStatusOnUpdate once with the device duid when activateDeviceNotify runs', () => {
+			const device: Device = { duid: 'test-duid' } as Device;
+
+			service.activateDeviceNotify(device);
+
+			expect(mockPollingService.requestStatusOnUpdate).toHaveBeenCalledTimes(1);
+			expect(mockPollingService.requestStatusOnUpdate).toHaveBeenCalledWith('test-duid');
+		});
+
+		it('should log an error and not throw when requestStatusOnUpdate rejects', async () => {
+			const device: Device = { duid: 'test-duid' } as Device;
+			const error = new Error('status failed');
+			vi.mocked(mockPollingService.requestStatusOnUpdate)?.mockRejectedValueOnce(error);
+
+			expect(() => service.activateDeviceNotify(device)).not.toThrow();
+
+			await vi.waitFor(() => {
+				expect(mockLogger.error).toHaveBeenCalledWith('Failed to get device status:', error);
+			});
+		});
+
+		it('should call requestConsumableStatusOnce once with the duid and the polling callback when filter monitoring is on', () => {
+			const device: Device = { duid: 'test-duid' } as Device;
+
+			service.activateDeviceNotify(device);
+
+			const pollingCallback = vi.mocked(mockPollingService.activateConsumablePollingOverLocal)?.mock.calls[0]?.[1];
+			expect(mockPollingService.requestConsumableStatusOnce).toHaveBeenCalledTimes(1);
+			expect(mockPollingService.requestConsumableStatusOnce).toHaveBeenCalledWith('test-duid', pollingCallback);
+		});
+
+		it('should NOT call requestConsumableStatusOnce when isFilterMonitoringEnabled is false', () => {
+			const device: Device = { duid: 'test-duid-no-monitoring' } as Device;
+			const disabledConfigManager = {
+				...mockConfigManager,
+				isFilterMonitoringEnabled: false,
+			};
+			const serviceWithDisabledFlag = new RoborockService(
+				{
+					refreshInterval: 10,
+					baseUrl: 'https://api.roborock.com',
+					persist: mockPersist as LocalStorage,
+					configManager: asType<PlatformConfigManager>(disabledConfigManager),
+					container: mockContainer as ServiceContainer,
+					toastMessage: vi.fn(),
+				},
+				mockLogger as AnsiLogger,
+				asType<PlatformConfigManager>(disabledConfigManager),
+			);
+
+			serviceWithDisabledFlag.activateDeviceNotify(device);
+
+			expect(mockPollingService.requestConsumableStatusOnce).not.toHaveBeenCalled();
 		});
 	});
 });

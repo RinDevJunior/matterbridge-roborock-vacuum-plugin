@@ -52,14 +52,7 @@ export class PollingService {
 		this.stopConsumablePollingForDevice(device.duid);
 
 		const interval = setInterval(async () => {
-			try {
-				const messageDispatcher = this.messageRoutingService.getMessageDispatcher(device.duid);
-				if (!messageDispatcher.getConsumableStatus) return;
-				const status = await messageDispatcher.getConsumableStatus(device.duid);
-				if (status) onResult(device.duid, status);
-			} catch (error) {
-				this.logger.error('Failed to get consumable status:', error);
-			}
+			await this.requestConsumableStatusOnce(device.duid, onResult);
 		}, CONSUMABLE_STATUS_REFRESH_INTERVAL_MS);
 
 		this.consumableIntervals.set(device.duid, interval);
@@ -76,7 +69,22 @@ export class PollingService {
 		}
 	}
 
-	/** Status request triggered by a robot message: deferred, not dropped, when one was just sent. */
+	/** Read consumable (filter) status once and pass any result to the caller. */
+	async requestConsumableStatusOnce(
+		duid: string,
+		onResult: (duid: string, status: ConsumableStatus) => void,
+	): Promise<void> {
+		try {
+			const messageDispatcher = this.messageRoutingService.getMessageDispatcher(duid);
+			if (!messageDispatcher.getConsumableStatus) return;
+			const status = await messageDispatcher.getConsumableStatus(duid);
+			if (status) onResult(duid, status);
+		} catch (error) {
+			this.logger.error('Failed to get consumable status:', error);
+		}
+	}
+
+	/** Status request for startup or a robot message: deferred, not dropped, when one was just sent. */
 	async requestStatusOnUpdate(duid: string): Promise<void> {
 		if (this.isShutDown || this.deferredStatusTimers.has(duid)) return;
 

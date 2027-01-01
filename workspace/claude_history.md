@@ -4,6 +4,21 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — T78: real status right after startup (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review item 4: the first status after startup should come from the vacuum, not the cloud; filter read at start.
+**Changes:**
+
+- `src/platform/deviceConfigurator.ts` — startup asks each vacuum once for live state and filter status
+- `src/services/pollingService.ts` — startup read ordered before the first poll
+- `src/services/roborockService.ts` — live status and filter request helpers used at startup
+- `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/services/pollingService.test.ts`, `src/tests/services/roborockService.test.ts`, `src/tests/services/roborockService/roborockService.coverage.test.ts` — tests updated
+- `workspace/startup-status/` — task folder (plan, answers)
+
+**Outcome:** Reviewer APPROVE. Gates pass, including `test:ci`. Coverage not measured. Not tried on a real bridge. At startup the cloud data supplies only error, battery and clean mode; the state comes from the live request (user accepted 2027-01-01). A vacuum that does not answer stays "Docked". Uncommitted, unmerged (to_do T78 `[~]`). Deferred follow-ups: T93 (apply cloud state at startup), T94 (`as` casts in `roborockService.test.ts`).
+
+---
+
 ## 2027-01-01 — T76 + T77 + T1: local reconnect with backoff, UDP discovery matching and safe packets (branch fix/shutdown-and-log-volume, uncommitted)
 
 **Task:** Review items 2 and 3 plus the UDP unhandled-rejection bug: retry local connections with backoff, match UDP replies on duid and close old clients, and stop bad UDP packets from causing unhandled rejections.

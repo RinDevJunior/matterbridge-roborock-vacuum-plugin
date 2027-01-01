@@ -500,5 +500,83 @@ describe('PollingService', () => {
 			// Assert
 			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(2);
 		});
+
+		it('should send at once after activateDeviceNotifyOverLocal and send again after one full interval', async () => {
+			// Arrange
+			const GAP_TEST_INTERVAL_MS = TEST_REFRESH_INTERVAL * LOCAL_REFRESH_INTERVAL_MULTIPLIER;
+			service.activateDeviceNotifyOverLocal(mockDevice);
+			// Act
+			await service.requestStatusOnUpdate(mockDevice.duid);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(1);
+			// Act
+			await vi.advanceTimersByTimeAsync(GAP_TEST_INTERVAL_MS);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(2);
+		});
+	});
+
+	describe('requestConsumableStatusOnce', () => {
+		it('should pass the status to onResult once when getConsumableStatus returns a status', async () => {
+			// Arrange
+			const onResult = vi.fn();
+			const mockStatus = { filterWorkTimeSec: 100000 };
+			mockMessageDispatcher.getConsumableStatus = vi.fn().mockResolvedValue(mockStatus);
+			// Act
+			await service.requestConsumableStatusOnce(mockDevice.duid, onResult);
+			// Assert
+			expect(onResult).toHaveBeenCalledTimes(1);
+			expect(onResult).toHaveBeenCalledWith(mockDevice.duid, mockStatus);
+		});
+
+		it('should not call onResult when getConsumableStatus returns undefined', async () => {
+			// Arrange
+			const onResult = vi.fn();
+			mockMessageDispatcher.getConsumableStatus = vi.fn().mockResolvedValue(undefined);
+			// Act
+			await service.requestConsumableStatusOnce(mockDevice.duid, onResult);
+			// Assert
+			expect(onResult).not.toHaveBeenCalled();
+		});
+
+		it('should not call onResult when the dispatcher has no getConsumableStatus', async () => {
+			// Arrange
+			const onResult = vi.fn();
+			vi.mocked(mockMessageRoutingService.getMessageDispatcher).mockReturnValue(
+				asPartial<AbstractMessageDispatcher>({ getDeviceStatus: vi.fn() }),
+			);
+			// Act
+			await service.requestConsumableStatusOnce(mockDevice.duid, onResult);
+			// Assert
+			expect(onResult).not.toHaveBeenCalled();
+		});
+
+		it('should resolve and log the error when getMessageDispatcher throws', async () => {
+			// Arrange
+			const onResult = vi.fn();
+			const testError = new Error('No dispatcher');
+			vi.mocked(mockMessageRoutingService.getMessageDispatcher).mockImplementation(() => {
+				throw testError;
+			});
+			// Act
+			const result = service.requestConsumableStatusOnce(mockDevice.duid, onResult);
+			// Assert
+			await expect(result).resolves.toBeUndefined();
+			expect(mockLogger.error).toHaveBeenCalledWith('Failed to get consumable status:', testError);
+			expect(onResult).not.toHaveBeenCalled();
+		});
+
+		it('should resolve and log the error when getConsumableStatus rejects', async () => {
+			// Arrange
+			const onResult = vi.fn();
+			const testError = new Error('Consumable failed');
+			mockMessageDispatcher.getConsumableStatus = vi.fn().mockRejectedValue(testError);
+			// Act
+			const result = service.requestConsumableStatusOnce(mockDevice.duid, onResult);
+			// Assert
+			await expect(result).resolves.toBeUndefined();
+			expect(mockLogger.error).toHaveBeenCalledWith('Failed to get consumable status:', testError);
+			expect(onResult).not.toHaveBeenCalled();
+		});
 	});
 });
