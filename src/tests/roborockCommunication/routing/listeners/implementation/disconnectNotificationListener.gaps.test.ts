@@ -103,6 +103,26 @@ describe('DisconnectNotificationListener (gap coverage)', () => {
 			expect(emailService.send).toHaveBeenCalledTimes(3);
 		});
 
+		it('should send no second email when the connection closes again within the quiet period', async () => {
+			// Arrange
+			await listener.onOffline(DUID);
+			// Act
+			await listener.onClose(DUID);
+			// Assert
+			expect(emailService.send).toHaveBeenCalledTimes(1);
+			expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('connection closed — same outage'));
+		});
+
+		it('should send an error email when the error is the first failure of an outage', async () => {
+			// Arrange
+			// Act
+			await listener.onError(DUID, 'refused');
+			// Assert
+			expect(emailService.send).toHaveBeenCalledTimes(1);
+			expect(vi.mocked(emailService.send).mock.calls[0][0]).toBe(`[Roborock] MQTT connection error: ${DUID}`);
+			expect(vi.mocked(emailService.send).mock.calls[0][1]).toContain('Error: refused');
+		});
+
 		it('should email each duid separately', async () => {
 			await listener.onDisconnected(DUID, 'gone');
 			await listener.onDisconnected('duid-2', 'gone');
