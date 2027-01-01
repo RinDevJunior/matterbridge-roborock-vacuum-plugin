@@ -12,6 +12,8 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
 - [ ] T4 **Q10 RvcOperationalState badge follow-up (issue #166 residual)** — Q10 raw 101/103 can still show "Error" on the Matter RvcOperationalState badge; may need stateResolver.ts or function.ts
+- [~] T70 **Vacuum checkbox dropdown in settings popup** — "Only use these vacuums" becomes a checkbox dropdown of vacuum names (branch feat/vacuum-dropdown, no PR yet); live-checked on one vacuum; RE-LOGIN, CLEAR STORAGE and two real vacuums not yet checked
+- [~] T71 **README restyle, license and Q10 text** — in open PR #230 (branch docs/restyle-readme); not merged yet
 
 ### Check on real device
 

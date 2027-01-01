@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockedFunction, vi } 
 import { DeviceDiscovery } from '../../platform/deviceDiscovery.js';
 import type { DeviceRegistry } from '../../platform/deviceRegistry.js';
 import type { PlatformConfigManager } from '../../platform/platformConfigManager.js';
+import type { PlatformSchema } from '../../platform/schemaWatcher.js';
 import { DeviceModel } from '../../roborockCommunication/models/deviceModel.js';
 import type { Device, DeviceSpecs } from '../../roborockCommunication/models/index.js';
 import type { WssSendSnackbarMessage } from '../../types/WssSendSnackbarMessage.js';
@@ -297,6 +298,131 @@ describe('DeviceDiscovery', () => {
 			await discovery.discoverDevices();
 			// Assert
 			expect(setSelectDevice).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('vacuum picker publish', () => {
+		let setSchema: MockedFunction<MatterbridgeDynamicPlatform['setSchema']>;
+		let getSchema: MockedFunction<MatterbridgeDynamicPlatform['getSchema']>;
+		let pickerDiscovery: DeviceDiscovery;
+
+		function shippedSchema(): PlatformSchema {
+			return asType<PlatformSchema>({
+				properties: {
+					devices: {
+						description: 'To choose vacuums, log in and restart Matterbridge first.',
+						properties: {
+							whiteList: { type: 'array', items: { type: 'string' }, uniqueItems: true, 'ui:widget': 'hidden' },
+						},
+					},
+				},
+			});
+		}
+
+		function pickerOptionValues(schema: unknown): string[] {
+			const root = asType<{
+				properties: { devices: { properties: { whiteList: { items: { oneOf: { const: string }[] } } } } };
+			}>(schema);
+			return root.properties.devices.properties.whiteList.items.oneOf.map((option) => option.const);
+		}
+
+		function makeSerialDevice(duid: string, name: string, sn: string): Device {
+			return Object.assign(makeDevice(duid, 'roborock.vacuum.s7', name), { sn });
+		}
+
+		beforeEach(() => {
+			getSchema = vi.fn<MatterbridgeDynamicPlatform['getSchema']>().mockResolvedValue(shippedSchema());
+			setSchema = vi.fn<MatterbridgeDynamicPlatform['setSchema']>();
+			const schemaPlatform = asPartial<MatterbridgeDynamicPlatform>({
+				onConfigChanged: vi.fn().mockResolvedValue(undefined),
+				setSelectDevice: vi.fn(),
+				getSchema,
+				setSchema,
+			});
+			Object.defineProperty(configManager, 'whiteList', { get: () => [], configurable: true });
+			pickerDiscovery = new DeviceDiscovery(
+				schemaPlatform,
+				configManager,
+				registry,
+				() => createMockLocalStorage({ getItem: vi.fn().mockResolvedValue('existing-session-id') }),
+				toastMessage,
+				log,
+			);
+		});
+
+		it('should publish the dropdown with every listed supported vacuum when the whitelist rejects them', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([
+				makeSerialDevice('duid-a', 'Alpha', 'SN-A'),
+				makeSerialDevice('duid-b', 'Beta', ''),
+			]);
+			Object.defineProperty(configManager, 'isDeviceAllowed', {
+				value: vi.fn().mockReturnValue(false),
+				configurable: true,
+				writable: true,
+			});
+			// Act
+			await pickerDiscovery.discoverDevices();
+			// Assert
+			expect(setSchema).toHaveBeenCalledTimes(1);
+			expect(pickerOptionValues(setSchema.mock.calls[0][0])).toEqual(['SN-A', 'duid-b']);
+		});
+
+		it('should publish a saved entry that is not in the account as its own option', async () => {
+			// Arrange
+			Object.defineProperty(configManager, 'whiteList', { get: () => ['SN-OLD'], configurable: true });
+			mockListDevices.mockResolvedValue([makeSerialDevice('duid-a', 'Alpha', 'SN-A')]);
+			// Act
+			await pickerDiscovery.discoverDevices();
+			// Assert
+			expect(pickerOptionValues(setSchema.mock.calls[0][0])).toEqual(['SN-A', 'SN-OLD']);
+		});
+
+		it('should still publish the dropdown when discovery then returns false for no device', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([makeSerialDevice('duid-a', 'Alpha', 'SN-A')]);
+			Object.defineProperty(configManager, 'isDeviceAllowed', {
+				value: vi.fn().mockReturnValue(false),
+				configurable: true,
+				writable: true,
+			});
+			// Act
+			const result = await pickerDiscovery.discoverDevices();
+			// Assert
+			expect(result).toBe(false);
+			expect(setSchema).toHaveBeenCalledTimes(1);
+		});
+
+		it('should keep the listed devices on discovery.devices', async () => {
+			// Arrange
+			const listed = [makeSerialDevice('duid-a', 'Alpha', 'SN-A'), makeSerialDevice('duid-b', 'Beta', 'SN-B')];
+			mockListDevices.mockResolvedValue(listed);
+			// Act
+			await pickerDiscovery.discoverDevices();
+			// Assert
+			expect(pickerDiscovery.devices).toEqual(listed);
+		});
+
+		it('should return true and warn once when getSchema rejects on every try', async () => {
+			// Arrange
+			getSchema.mockRejectedValue(new Error('no response'));
+			mockListDevices.mockResolvedValue([makeSerialDevice('duid-a', 'Alpha', 'SN-A')]);
+			// Act
+			const result = await pickerDiscovery.discoverDevices();
+			// Assert
+			expect(result).toBe(true);
+			expect(getSchema).toHaveBeenCalledTimes(3);
+			expect(setSchema).not.toHaveBeenCalled();
+			expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('Could not update the vacuum list'));
+		});
+
+		it('should not call getSchema when the listed vacuums are all unsupported', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([makeDevice('duid-x', 'other.device.model', 'Other')]);
+			// Act
+			await pickerDiscovery.discoverDevices();
+			// Assert
+			expect(getSchema).not.toHaveBeenCalled();
 		});
 	});
 });

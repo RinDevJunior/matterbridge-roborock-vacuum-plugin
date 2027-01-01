@@ -21,6 +21,7 @@ import { CLEAR_STORAGE_ACTION, MaintenanceActionHandler } from './platform/maint
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
 import { watchSchema } from './platform/schemaWatcher.js';
+import { buildVacuumPickerSchema } from './platform/vacuumPickerSchema.js';
 import { PlatformRunner } from './platformRunner.js';
 import { CleaningRunStateStore } from './services/cleaningRunStateStore.js';
 import { RoborockService } from './services/roborockService.js';
@@ -148,7 +149,11 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		this.log.notice('onStart called with reason:', reason ?? 'none');
 
 		this.closeSchemaWatcher?.();
-		this.closeSchemaWatcher = watchSchema((schema) => this.setSchema(schema), this.log);
+		this.closeSchemaWatcher = watchSchema(
+			(schema) =>
+				this.setSchema(buildVacuumPickerSchema(schema, this.discovery.devices, this.config.devices?.whiteList ?? [])),
+			this.log,
+		);
 
 		await this.ready;
 		await this.clearSelect();

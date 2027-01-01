@@ -14,12 +14,14 @@ import { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
 import { DeviceRegistry } from './deviceRegistry.js';
 import { PlatformConfigManager } from './platformConfigManager.js';
 import { getOrCreateSessionId } from './sessionIdStore.js';
+import { publishVacuumPicker } from './vacuumPickerSchema.js';
 
 /**
  * Handles device discovery: authentication, API calls, and device filtering.
  */
 export class DeviceDiscovery {
 	public roborockService: RoborockService | undefined;
+	public devices: Device[] = [];
 
 	public constructor(
 		private readonly platform: MatterbridgeDynamicPlatform,
@@ -74,6 +76,8 @@ export class DeviceDiscovery {
 		this.log.notice('Initializing - devices: ', debugStringify(devices));
 
 		this.registerSelectableDevices(devices);
+		this.devices = devices;
+		await publishVacuumPicker(this.platform, devices, this.configManager.whiteList, this.log);
 
 		this.log.notice('Whitelist entries: ', debugStringify(this.configManager.whiteList));
 

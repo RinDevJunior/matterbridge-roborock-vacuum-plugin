@@ -57,8 +57,8 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 ## Test Patterns
 
-- **Lint-driven test fixes (Dec 26, 2026):** wrap object literals reported as matter structs in `new <NS>.<Class>(...)`; `asPartial<T>` for other classes; `asType<Enum|number>` for enum casts. `StatusChangeMessage` ctor is positional, use `asPartial`.
-- **Command-handler wrapper tests (Oct 18, 2026):** `vi.spyOn(vacuum,'addCommandHandler')` pre-configureHandler, then invoke `mock.calls` handler with `asType<CommandHandlerPayload>`; `describeCommandSender` returns exact strings (no regex on PASE parens).
+- **Picker-schema tests (Jan 1, 2027):** type platform mocks as `MockedFunction<MatterbridgeDynamicPlatform['getSchema']>` (not `ReturnType<typeof vi.fn>`, TS2322).
+- **Saved-config simulation:** replace `platform.config = {...}`, never mutate its sections (the configManager shares them).
 - **selectAreas same-list no-op tests (Oct 18, 2026):** `spyOnParentSelectAreas(server)` helper; `it.each` objects with `$label`. Mocked super never writes, so no-op guards also need `setProgress`/`trySwitchMap` not-called asserts.
 - **Select-key tests (Dec 31, 2026):** `makeDevice` in deviceDiscovery.test sets `serialNumber` not `sn`; use `Object.assign(makeDevice(...), { sn })`. Configurator no-serial case selects `'mock-serial'` (testUtils `getSerialNumber`).
 - **Settings-validation tests (Dec 2026):** schema read via `fs` (ajv not a direct dep, skip). Private `platform['snackbarMessage'] = vi.fn()` (`vi.spyOn` type-fails). No `String()` on string mock args (lint).
@@ -73,7 +73,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- Things to avoid — bugs found, anti-patterns, footguns -->
 
-- Prettier (`format:ci`) rewraps `fn({` into `fn(\n\t{`, so multi-line Edit anchors fail after a format run; re-Read before editing.
+- Picker dropdown tests must set `discovery.devices` first.
 - `lint:fix(:ci)` with `matterbridge` unlinked auto-deletes valid type assertions (Dec 27, 2026); run `npm link matterbridge` first, and check `git diff` if it already ran.
 - `handleCleaningWithoutInfo`'s `selectedAreas[0]` pin (`serviceAreaHandler.ts:311`) reuses last-known `currentArea` first (PR #150) — sole call site of that read; re-verified Aug 3 against real-S8 log (34/34). `AreaManagementService.lastKnownAreaCache` never existed in `src/` — don't rely on it.
 - Picker key is the serial number (`setSelectDevice(sn || duid)`); a duid key makes Matterbridge list the vacuum twice (Dec 31, 2026). `isDeviceAllowed` accepts serial or duid, never empty entries.
@@ -110,6 +110,8 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - Matterbridge loads config+schema for disabled/failed plugins too: a migrated property must have no schema `default` (saving the settings page would fill it before the step runs).
 - Matterbridge settings UI reads `ui:*` only via `properties`/`items`/`allOf` entries, not `then`/`else`/`dependencies`; keys absent from schema are kept on Save.
 - Battery pipeline (Nov 6, 2026, bug investigation — no fix needed): `batteryStateHandler.ts:22` `batPercentRemaining = batteryLevel*2` is spec-correct (Matter half-percent 0-200); confirmed in real log (94%→75%, 20 clean writes, exact math, no errors). Endpoint default is hardcoded 80% in `@matterbridge/core` `roboticVacuumCleaner.js:47`, not 100 — not the "stuck 100%" source. If reported again, suspect Apple Home's own battery-tile client cache, not this plugin; see `workspace/battery-percent-stuck-100-apple-home/answer.md`.
+- Vacuum dropdown (Jan 2027): shipped schema = hidden `whiteList` + login note; `platform/vacuumPickerSchema.ts` sets `items.oneOf` via `getSchema`/`setSchema`.
+  Every saved entry needs one unique `oneOf` const or Save fails. `selectFrom` only works top-level (`whiteList`/`blackList`), never under `devices`.
 
 ## Open Questions
 

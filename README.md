@@ -81,7 +81,7 @@ Requires matterbridge@3.11.8
 1. Open the plugin settings and enter your Roborock account. Choose the **Email code** authentication method.
 2. Press **SEND CODE** to email a 6-digit code to your Roborock account.
 3. Enter the code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
-4. Click **Save** to close the settings, then restart Matterbridge when it asks you to.
+4. Click **Confirm** to close the settings, then restart Matterbridge when it asks you to.
 
 ### Pair with your Home app
 
@@ -104,15 +104,16 @@ More details: [Discussion #264](https://github.com/Luligu/matterbridge/discussio
 
 ### Choose which vacuums to use
 
-You can pick your vacuums by name in the plugin settings. Log in and restart Matterbridge once first, because the list is empty before that.
+You can pick your vacuums by name in the plugin settings. Log in and restart Matterbridge once first. Before that, you see a short note instead of the vacuum list.
 
-1. Open the plugin settings and go to **Only use these vacuums** in **Your vacuums**.
-2. Click the menu button (☰, **Add a device from the list**) and choose the vacuum(s). Do not use the **+** button (**Add a new item**): it adds an empty row to type in.
-3. Click **Save**, then restart Matterbridge.
+1. Open the plugin settings and go to **Your vacuums**.
+2. Open the dropdown and tick the vacuum(s).
+3. To use more than one, also turn on **Add each vacuum as its own Matter device**.
+4. Click **Confirm**, then restart Matterbridge. If the list is not there after a restart, reload the page.
 
-If you choose nothing, the plugin uses all supported vacuums, or only one when **Add each vacuum as its own Matter device** is off.
+If you tick nothing, the plugin uses all supported vacuums, or only one when **Add each vacuum as its own Matter device** is off.
 
-If you already saved a DUID in an older version, it still works.
+Choices saved by an older version still work. A saved vacuum that is no longer in your account is listed as unknown; untick it to remove it.
 
 ### Email notifications
 
