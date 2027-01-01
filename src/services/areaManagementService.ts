@@ -30,25 +30,29 @@ import type { ServiceAreaUpdateMessage } from '../types/index.js';
 import type { MessageRoutingService } from './index.js';
 import type { MapRoomStore, SavedMapRoomsById } from './mapRoomStore.js';
 
+interface VacuumAreaState {
+	supportedAreas?: ServiceArea.Area[];
+	supportedMaps?: ServiceArea.Map[];
+	supportedRoutines?: ServiceArea.Area[];
+	selectedAreas?: number[];
+	progress?: ServiceArea.Progress[];
+	lastActivelyCleaning?: boolean;
+	restoredRunPending?: boolean;
+	areaIndexMap?: RoomIndexMap;
+	areasListener?: (areas: ServiceArea.Area[], maps: ServiceArea.Map[]) => void;
+	refreshTimer?: NodeJS.Timeout;
+	deviceRooms?: RoomDto[];
+	mapInfo?: MapInfo;
+	v1Room?: { segmentId: number; resolvedAtMs: number };
+	v1Pending?: { segmentId: number; consecutiveCount: number };
+	pendingQ10?: { message: ServiceAreaUpdateMessage; cachedAtMs: number };
+	v1MapRequestSentAt?: number;
+}
+
 /** Manages cleaning areas, rooms, maps, and scenes. */
 export class AreaManagementService {
-	private supportedAreas = new Map<string, ServiceArea.Area[]>();
-	private supportedMaps = new Map<string, ServiceArea.Map[]>();
-	private supportedRoutines = new Map<string, ServiceArea.Area[]>();
-	private selectedAreas = new Map<string, number[]>();
-	private progress = new Map<string, ServiceArea.Progress[]>();
-	private lastActivelyCleaningState = new Map<string, boolean>();
-	private restoredRunPending = new Set<string>();
-	private supportedAreaIndexMaps = new Map<string, RoomIndexMap>();
-	private areasListeners = new Map<string, (areas: ServiceArea.Area[], maps: ServiceArea.Map[]) => void>();
-	private refreshIntervals = new Map<string, NodeJS.Timeout>();
-	private deviceRooms = new Map<string, RoomDto[]>();
+	private readonly vacuums = new Map<string, VacuumAreaState>();
 	private iotApi: RoborockIoTApi | undefined;
-	private mapInfoCache = new Map<string, MapInfo>();
-	private v1RoomResolutionCache = new Map<string, { segmentId: number; resolvedAtMs: number }>();
-	private v1PendingResolution = new Map<string, { segmentId: number; consecutiveCount: number }>();
-	private pendingQ10RoomResolution = new Map<string, { message: ServiceAreaUpdateMessage; cachedAtMs: number }>();
-	private v1MapRequestSentAt = new Map<string, number>();
 
 	private static readonly V1_SEGMENT_CONFIRMATION_THRESHOLD = 2;
 	private static readonly PENDING_Q10_RESOLUTION_MAX_AGE_MS = 30_000;
@@ -61,8 +65,17 @@ export class AreaManagementService {
 		private readonly mapRoomStore?: MapRoomStore,
 	) {}
 
+	private state(duid: string): VacuumAreaState {
+		let state = this.vacuums.get(duid);
+		if (!state) {
+			state = {};
+			this.vacuums.set(duid, state);
+		}
+		return state;
+	}
+
 	private getPrimaryMapId(duid: string): number | undefined {
-		return this.mapInfoCache.get(duid)?.maps[0]?.id;
+		return this.vacuums.get(duid)?.mapInfo?.maps[0]?.id;
 	}
 
 	public isMultipleMapEnabled(): boolean {
@@ -74,81 +87,84 @@ export class AreaManagementService {
 	}
 
 	public setDeviceRooms(duid: string, rooms: RoomDto[]): void {
-		this.deviceRooms.set(duid, rooms);
+		this.state(duid).deviceRooms = rooms;
 	}
 
 	public setSelectedAreas(duid: string, selectedAreas: number[]): void {
 		this.logger.debug('AreaManagementService - setSelectedAreas', debugStringify(selectedAreas));
-		this.selectedAreas.set(duid, selectedAreas);
+		this.state(duid).selectedAreas = selectedAreas;
 	}
 
 	public getSelectedAreas(duid: string): number[] {
-		return this.selectedAreas.get(duid) ?? [];
+		return this.vacuums.get(duid)?.selectedAreas ?? [];
 	}
 
 	public setProgress(duid: string, progress: ServiceArea.Progress[]): void {
 		this.logger.debug('AreaManagementService - setProgress', debugStringify(progress));
-		this.progress.set(duid, progress);
+		this.state(duid).progress = progress;
 	}
 
 	public getProgress(duid: string): ServiceArea.Progress[] {
-		return this.progress.get(duid) ?? [];
+		return this.vacuums.get(duid)?.progress ?? [];
 	}
 
 	/** Store the "was actively cleaning" state for a device. */
 	public setLastActivelyCleaningState(duid: string, isActivelyCleaning: boolean): void {
 		this.logger.debug('AreaManagementService - setLastActivelyCleaningState', { duid, isActivelyCleaning });
-		this.lastActivelyCleaningState.set(duid, isActivelyCleaning);
+		this.state(duid).lastActivelyCleaning = isActivelyCleaning;
 	}
 
 	public markRestoredRunPending(duid: string): void {
-		this.restoredRunPending.add(duid);
+		this.state(duid).restoredRunPending = true;
 	}
 
 	public consumeRestoredRunPending(duid: string): boolean {
-		return this.restoredRunPending.delete(duid);
+		const state = this.vacuums.get(duid);
+		const pending = state?.restoredRunPending ?? false;
+		if (state) state.restoredRunPending = false;
+		return pending;
 	}
 
 	/** Retrieve the stored "was actively cleaning" state for a device. */
 	public getLastActivelyCleaningState(duid: string): boolean {
-		return this.lastActivelyCleaningState.get(duid) ?? false;
+		return this.vacuums.get(duid)?.lastActivelyCleaning ?? false;
 	}
 
 	public registerAreasListener(
 		duid: string,
 		callback: (areas: ServiceArea.Area[], maps: ServiceArea.Map[]) => void,
 	): void {
-		this.areasListeners.set(duid, callback);
+		this.state(duid).areasListener = callback;
 	}
 
 	public setSupportedMaps(duid: string, maps: ServiceArea.Map[]): void {
-		this.supportedMaps.set(duid, maps);
+		this.state(duid).supportedMaps = maps;
 	}
 
 	public getSupportedMaps(duid: string): ServiceArea.Map[] {
-		return this.supportedMaps.get(duid) ?? [];
+		return this.vacuums.get(duid)?.supportedMaps ?? [];
 	}
 
 	public setSupportedAreas(duid: string, supportedAreas: ServiceArea.Area[]): void {
-		this.supportedAreas.set(duid, supportedAreas);
-		const maps = this.supportedMaps.get(duid) ?? [];
-		this.areasListeners.get(duid)?.(supportedAreas, maps);
+		const state = this.state(duid);
+		state.supportedAreas = supportedAreas;
+		state.areasListener?.(supportedAreas, state.supportedMaps ?? []);
 	}
 
 	public setSupportedAreaIndexMap(duid: string, indexMap: RoomIndexMap): void {
-		this.supportedAreaIndexMaps.set(duid, indexMap);
+		this.state(duid).areaIndexMap = indexMap;
 	}
 
 	public setSupportedRoutines(duid: string, routineAsRooms: ServiceArea.Area[]): void {
-		this.supportedRoutines.set(duid, routineAsRooms);
+		this.state(duid).supportedRoutines = routineAsRooms;
 	}
 
 	public getSupportedAreas(duid: string): ServiceArea.Area[] {
-		return this.supportedAreas.get(duid) ?? [];
+		return this.vacuums.get(duid)?.supportedAreas ?? [];
 	}
 
 	public getSupportedAreasIndexMap(duid: string): RoomIndexMap | undefined {
-		return this.supportedAreaIndexMaps.get(duid);
+		return this.vacuums.get(duid)?.areaIndexMap;
 	}
 
 	public mergeSupportedAreasForMap(
@@ -171,7 +187,7 @@ export class AreaManagementService {
 	}
 
 	public getSupportedRoutines(duid: string): ServiceArea.Area[] | undefined {
-		return this.supportedRoutines.get(duid);
+		return this.vacuums.get(duid)?.supportedRoutines;
 	}
 
 	private async fetchAndApplyMapInfo(duid: string): Promise<MapInfo | undefined> {
@@ -180,9 +196,9 @@ export class AreaManagementService {
 		}
 
 		const mapInfo = await this.serviceRouting.getMapInfo(duid);
-		this.mapInfoCache.set(duid, mapInfo);
+		this.state(duid).mapInfo = mapInfo;
 		if (mapInfo.hasRooms) {
-			const rooms = this.deviceRooms.get(duid) ?? [];
+			const rooms = this.vacuums.get(duid)?.deviceRooms ?? [];
 			const roomMappings = mapInfo.allRooms.map((dto) => HomeModelMapper.toRoomMapping(dto, rooms));
 			const homeEntity = new HomeEntity(0, '', new RoomMap(roomMappings), mapInfo, 0);
 			this.applyAreasResult(duid, getSupportedAreas(homeEntity, this.logger, this.enableMultipleMap));
@@ -220,7 +236,7 @@ export class AreaManagementService {
 			return undefined;
 		}
 
-		const storedMapInfo = this.mapInfoCache.get(duid) ?? MapInfo.empty();
+		const storedMapInfo = this.vacuums.get(duid)?.mapInfo ?? MapInfo.empty();
 		const resolvedMapId = storedMapInfo.resolveMapIdForRoomData(rawData, expectedMapId);
 
 		if (!this.enableMultipleMap) {
@@ -230,7 +246,7 @@ export class AreaManagementService {
 			}
 		}
 
-		const rooms = this.deviceRooms.get(duid) ?? [];
+		const rooms = this.vacuums.get(duid)?.deviceRooms ?? [];
 		const roomMappings = HomeModelMapper.rawRoomDataToRoomMappings(rawData, resolvedMapId, storedMapInfo, rooms);
 		const homeEntity = new HomeEntity(0, '', new RoomMap(roomMappings), storedMapInfo, 0);
 		this.applyAreasResult(
@@ -486,14 +502,14 @@ export class AreaManagementService {
 				this.logger.error(`AreaManagementService - getMapInfo refresh failed for ${duid}: ${String(err)}`);
 			});
 		}, intervalMs);
-		this.refreshIntervals.set(duid, handle);
+		this.state(duid).refreshTimer = handle;
 	}
 
 	public stopPeriodicRefresh(duid: string): void {
-		const handle = this.refreshIntervals.get(duid);
-		if (handle) {
-			clearInterval(handle);
-			this.refreshIntervals.delete(duid);
+		const state = this.vacuums.get(duid);
+		if (state?.refreshTimer) {
+			clearInterval(state.refreshTimer);
+			state.refreshTimer = undefined;
 		}
 	}
 
@@ -514,20 +530,21 @@ export class AreaManagementService {
 	}
 
 	public setV1ResolvedSegment(duid: string, segmentId: number): void {
-		const pending = this.v1PendingResolution.get(duid);
+		const state = this.state(duid);
+		const pending = state.v1Pending;
 		const consecutiveCount = pending && pending.segmentId === segmentId ? pending.consecutiveCount + 1 : 1;
-		this.v1PendingResolution.set(duid, { segmentId, consecutiveCount });
+		state.v1Pending = { segmentId, consecutiveCount };
 
 		const confirmed = consecutiveCount >= AreaManagementService.V1_SEGMENT_CONFIRMATION_THRESHOLD;
 		this.logger.debug('AreaManagementService - setV1ResolvedSegment', { duid, segmentId, consecutiveCount, confirmed });
 
 		if (confirmed) {
-			this.v1RoomResolutionCache.set(duid, { segmentId, resolvedAtMs: Date.now() });
+			state.v1Room = { segmentId, resolvedAtMs: Date.now() };
 		}
 	}
 
 	public getV1ResolvedSegment(duid: string, maxAgeMs = 30_000): number | undefined {
-		const cached = this.v1RoomResolutionCache.get(duid);
+		const cached = this.vacuums.get(duid)?.v1Room;
 		if (!cached) return undefined;
 		if (Date.now() - cached.resolvedAtMs > maxAgeMs) return undefined;
 		return cached.segmentId;
@@ -535,13 +552,13 @@ export class AreaManagementService {
 
 	/** Cache an unresolved Q10 room resolution so it can be retried once areas update. */
 	public setPendingRoomResolution(duid: string, message: ServiceAreaUpdateMessage): void {
-		this.pendingQ10RoomResolution.set(duid, { message, cachedAtMs: Date.now() });
+		this.state(duid).pendingQ10 = { message, cachedAtMs: Date.now() };
 	}
 
 	/** Consume (get + clear) a cached pending Q10 room resolution if it exists and is still fresh. */
 	public consumePendingRoomResolution(duid: string): ServiceAreaUpdateMessage | undefined {
-		const pending = this.pendingQ10RoomResolution.get(duid);
-		this.pendingQ10RoomResolution.delete(duid);
+		const pending = this.vacuums.get(duid)?.pendingQ10;
+		this.clearPendingRoomResolution(duid);
 		if (!pending) return undefined;
 		if (Date.now() - pending.cachedAtMs > AreaManagementService.PENDING_Q10_RESOLUTION_MAX_AGE_MS) return undefined;
 		return pending.message;
@@ -549,14 +566,15 @@ export class AreaManagementService {
 
 	/** Clear a cached pending Q10 room resolution for a device (no return value). */
 	public clearPendingRoomResolution(duid: string): void {
-		this.pendingQ10RoomResolution.delete(duid);
+		const state = this.vacuums.get(duid);
+		if (state) state.pendingQ10 = undefined;
 	}
 
 	public async requestV1MapRefresh(duid: string): Promise<void> {
 		if (!this.serviceRouting) return;
-		const sentAt = this.v1MapRequestSentAt.get(duid);
+		const sentAt = this.vacuums.get(duid)?.v1MapRequestSentAt;
 		if (sentAt !== undefined && Date.now() - sentAt < V1_MAP_REQUEST_MIN_INTERVAL_MS) return;
-		this.v1MapRequestSentAt.set(duid, Date.now());
+		this.state(duid).v1MapRequestSentAt = Date.now();
 		try {
 			await this.serviceRouting.requestHomeMapPush(duid);
 		} catch (err: unknown) {
@@ -566,24 +584,10 @@ export class AreaManagementService {
 
 	/** Clear all area management data and stop all refresh timers. */
 	public clearAll(): void {
-		for (const duid of this.refreshIntervals.keys()) {
+		for (const duid of this.vacuums.keys()) {
 			this.stopPeriodicRefresh(duid);
 		}
-		this.supportedAreas.clear();
-		this.supportedMaps.clear();
-		this.supportedRoutines.clear();
-		this.selectedAreas.clear();
-		this.progress.clear();
-		this.lastActivelyCleaningState.clear();
-		this.restoredRunPending.clear();
-		this.supportedAreaIndexMaps.clear();
-		this.areasListeners.clear();
-		this.deviceRooms.clear();
-		this.mapInfoCache.clear();
-		this.v1RoomResolutionCache.clear();
-		this.v1PendingResolution.clear();
-		this.pendingQ10RoomResolution.clear();
-		this.v1MapRequestSentAt.clear();
+		this.vacuums.clear();
 		this.logger.debug('AreaManagementService - All data cleared');
 	}
 }

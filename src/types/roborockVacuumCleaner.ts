@@ -10,6 +10,12 @@ import { CommandNames } from '../behaviors/BehaviorDeviceGeneric.js';
 import { baseRunModeConfigs, getRunModeOptions } from '../behaviors/roborock.vacuum/core/runModeConfig.js';
 import { RoborockServiceAreaServer } from '../behaviors/roborockServiceAreaServer.js';
 import { ROUTINE_MAP_ID } from '../constants/ids.js';
+import {
+	buildProgressUpdate,
+	getNextPendingArea,
+	isActivelyCleaningOperationalState,
+	markAreaSkipped,
+} from '../core/application/areaProgress.js';
 import { CleanModeSetting } from '../core/domain/entities/CleanModeSetting.js';
 import { HomeEntity } from '../core/domain/entities/Home.js';
 import { getOperationalStates, getSupportedCleanModes, getSupportedRoutines } from '../initialData/index.js';
@@ -17,12 +23,6 @@ import { DockStationStatus } from '../model/DockStationStatus.js';
 import { PlatformConfigManager } from '../platform/platformConfigManager.js';
 import { Device } from '../roborockCommunication/models/index.js';
 import { isQ10Device, isV1Device } from '../roborockCommunication/protocol/dispatcher/dispatcherFactory.js';
-import {
-	buildProgressUpdate,
-	getNextPendingArea,
-	isActivelyCleaningOperationalState,
-	markAreaSkipped,
-} from '../runtimes/handlers/serviceAreaHandler.js';
 import { RoborockService } from '../services/roborockService.js';
 import { BehaviorFactoryResult } from '../share/behaviorFactory.js';
 import type { RestoredRunSeed } from '../share/cleaningRunSnapshot.js';
