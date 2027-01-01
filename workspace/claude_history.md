@@ -4,6 +4,18 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — Raise runtime and dev dependency versions (branch chore/raise-runtime-deps)
+
+**Task:** Raise runtime minimums past releases with published security advisories, then take the remaining dev dependency upgrades (12 packages).
+**Changes:**
+
+- `package.json`, `package-lock.json` — runtime: axios ^1.23.0, mqtt ^5.18.1, nodemailer ^11.4.1, protobufjs ^8.8.1, semver ^7.8.6 (range strings only)
+- dev: @stylistic/eslint-plugin ^6.1.2, rimraf ^6.1.7, @types/node ^26.6.12, @types/semver ^7.8.0, jscpd ^5.5.0, oxlint 1.100.0, prettier ^3.10.3
+
+**Outcome:** `precommit:ci` passes, `npm audit` finds 0 vulnerabilities, `checkDependencies` lists nothing.
+
+---
+
 ## 2027-01-01 — To-do cleanup, Markdown CI check and README links (branch release/1.3.0-rc01)
 
 **Task:** Clear stale to-do items and close out T5 and T7.

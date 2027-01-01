@@ -8,6 +8,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ### Code to do
 
+- [~] T69 **Raise dependency versions (12 packages)** — 5 runtime minimums and 7 dev dependencies; branch `chore/raise-runtime-deps`, not yet merged
 - [ ] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
