@@ -102,43 +102,17 @@ Requires matterbridge@3.11.8
 
 More details: [Discussion #264](https://github.com/Luligu/matterbridge/discussions/264)
 
-### Choose which vacuums to use (DUID)
+### Choose which vacuums to use
 
-To control which devices are exposed, add their **DUID(s)** to **Only use these vacuums** in **Your vacuums**. If the list is empty, all supported devices are exposed (limited to one unless **Add each vacuum as its own Matter device** is on).
+You can pick your vacuums by name in the plugin settings. Log in and restart Matterbridge once first, because the list is empty before that.
 
-There are three ways to get your DUID.
-
-**Pick from the list in Matterbridge (recommended)**
-
-1. Open the plugin configuration and go to **Only use these vacuums** in **Your vacuums**.
+1. Open the plugin settings and go to **Only use these vacuums** in **Your vacuums**.
 2. Click the **+ / Add a device from the list** button and choose the vacuum(s).
-3. Click **Save**.
+3. Click **Save**, then restart Matterbridge.
 
-The list shows your vacuums after the first successful login and restart.
+If you choose nothing, the plugin uses all supported vacuums, or only one when **Add each vacuum as its own Matter device** is off.
 
-<details>
-<summary>From the Matterbridge logs</summary>
-
-1. **Start Matterbridge** with the plugin enabled.
-2. **Watch the Docker console logs directly** (not the Matterbridge UI logs, as they may be truncated).
-3. Look for the log message that says:
-
-   ```text
-   Initializing - devices: [...]
-   ```
-
-</details>
-
-<details>
-<summary>From the Roborock app</summary>
-
-1. Open the **Roborock app** on your phone.
-2. Go to your **Device**.
-3. Tap **Settings** > **Product Info**.
-4. Find the **DID** field. The value will look like `rr_xxxxxxx`.
-5. **Remove the `rr_` prefix** from the DID value. The remaining string is your DUID.
-
-</details>
+If you already saved a DUID in an older version, it still works.
 
 ### Email notifications
 
