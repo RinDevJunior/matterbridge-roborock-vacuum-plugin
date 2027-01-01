@@ -1,4 +1,4 @@
-import { MapRoomDto } from '../../../roborockCommunication/models/home/index.js';
+import type { MapRoomDto } from '../../../roborockCommunication/models/home/index.js';
 
 /** Application model: Room with full map context */
 export class MapRoom {

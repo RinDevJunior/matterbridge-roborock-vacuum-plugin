@@ -33,6 +33,25 @@ describe('MessageRoutingService (gaps)', () => {
 		service.registerMessageDispatcher(DUID, dispatcher);
 	});
 
+	it('should return the dispatcher map state when getMapState is called', async () => {
+		// Arrange
+		const state = { mapId: 2, isIdle: true };
+		dispatcher.getMapState = vi.fn().mockResolvedValue(state);
+		// Act
+		const result = await service.getMapState(DUID);
+		// Assert
+		expect(result).toBe(state);
+		expect(dispatcher.getMapState).toHaveBeenCalledWith(DUID);
+	});
+
+	it('should return undefined when the dispatcher has no getMapState', async () => {
+		// Arrange
+		// Act
+		const result = await service.getMapState(DUID);
+		// Assert
+		expect(result).toBeUndefined();
+	});
+
 	it('should return the dispatcher map info when getMapInfo is called', async () => {
 		// Arrange
 		const mapInfo = asPartial<MapInfo>({});

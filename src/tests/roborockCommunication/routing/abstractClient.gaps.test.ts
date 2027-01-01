@@ -25,8 +25,9 @@ class StubClient extends AbstractClient {
 		return false;
 	}
 
-	protected sendInternal(duid: string, request: RequestMessage): void {
+	protected sendInternal(duid: string, request: RequestMessage): Promise<void> {
 		this.onSend(duid, request);
+		return Promise.resolve();
 	}
 }
 
@@ -65,5 +66,18 @@ describe('AbstractClient (gap coverage)', () => {
 		// Assert
 		expect(result).toBeUndefined();
 		expect(logger.error).toHaveBeenCalledWith('send failed');
+	});
+
+	it('should reject when sendInternal rejects', async () => {
+		// Arrange
+		const logger = createMockLogger();
+		const context = new MessageContext(mkUser());
+		const broadcaster = new V1ResponseBroadcaster(logger);
+		const client = new StubClient(logger, context, broadcaster, () => undefined);
+		client['sendInternal'] = vi.fn().mockRejectedValue(new Error('publish failed'));
+		const request = asPartial<RequestMessage>({ messageId: 9, method: 'test_method' });
+
+		// Act & Assert
+		await expect(client.send('DUID1', request)).rejects.toThrow('publish failed');
 	});
 });

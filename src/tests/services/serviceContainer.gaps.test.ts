@@ -62,7 +62,7 @@ describe('ServiceContainer (gaps)', () => {
 		// Assert
 		expect(RoborockIoTApi).toHaveBeenCalledWith(userdata, mockLogger);
 		expect(container.getIotApi()).toBeDefined();
-		expect(container.getUserData()).toBe(userdata);
+		expect(container['userdata']).toBe(userdata);
 	});
 
 	it('should use the injected authenticateApiFactory instead of the default when provided', () => {

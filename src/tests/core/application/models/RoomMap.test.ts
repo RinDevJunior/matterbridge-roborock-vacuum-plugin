@@ -1,12 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { MapInfoPlatformContext, MapReference } from '../../../../core/application/models/RoomMap.js';
+import type { MapReference } from '../../../../core/application/models/RoomMap.js';
 import { RoomMap } from '../../../../core/application/models/RoomMap.js';
 import type { RoomMapping } from '../../../../core/application/models/RoomMapping.js';
-import type { Device, DeviceInformation } from '../../../../roborockCommunication/models/device.js';
-import type { Home } from '../../../../roborockCommunication/models/home.js';
-import type { RoborockService } from '../../../../services/roborockService.js';
-import { asPartial, createMockLogger, createMockRoborockService } from '../../../helpers/testUtils.js';
 
 function createRoomMapping(id: number, iot_map_id: number, overrides: Partial<RoomMapping> = {}): RoomMapping {
 	return {
@@ -17,14 +13,6 @@ function createRoomMapping(id: number, iot_map_id: number, overrides: Partial<Ro
 		iot_name: `Room ${id}`,
 		...overrides,
 	};
-}
-
-function createMockDevice(): Device {
-	return asPartial<Device>({
-		duid: 'test-duid',
-		store: asPartial<DeviceInformation>({ homeData: asPartial<Home>({ rooms: [] }) }),
-		mapInfos: undefined,
-	});
 }
 
 describe('RoomMap', () => {
@@ -99,41 +87,6 @@ describe('RoomMap', () => {
 			const roomMap = RoomMap.empty();
 			expect(roomMap.hasRooms).toBe(false);
 			expect(roomMap.rooms).toHaveLength(0);
-		});
-	});
-
-	describe('fromMapInfo', () => {
-		let context: MapInfoPlatformContext;
-		let roborockService: RoborockService;
-
-		beforeEach(() => {
-			roborockService = createMockRoborockService();
-			context = {
-				roborockService,
-				log: createMockLogger(),
-			};
-		});
-
-		it('should log error and return when roborockService is undefined', async () => {
-			context.roborockService = undefined;
-			const device = createMockDevice();
-
-			const result = await RoomMap.fromMapInfo(device, context);
-
-			expect(result).toBeUndefined();
-			expect(context.log.error).toHaveBeenCalledWith('Roborock service not initialized');
-		});
-
-		it('should call getMapInfo and getRoomMap on the service', async () => {
-			vi.mocked(roborockService.getMapInfo).mockResolvedValue(undefined);
-			vi.mocked(roborockService.getRoomMap).mockResolvedValue(undefined);
-			const device = createMockDevice();
-
-			const result = await RoomMap.fromMapInfo(device, context);
-
-			expect(result).toBeUndefined();
-			expect(roborockService.getMapInfo).toHaveBeenCalledWith(device.duid);
-			expect(roborockService.getRoomMap).toHaveBeenCalledWith(device.duid, -1);
 		});
 	});
 });

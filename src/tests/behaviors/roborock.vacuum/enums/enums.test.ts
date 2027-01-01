@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { MopRoute, MopWaterFlow, WaterSlideCode } from '../../../../behaviors/roborock.vacuum/enums/index.js';
-import * as waterSlideCodeModule from '../../../../behaviors/roborock.vacuum/enums/WaterSlideCode.js';
+import { MopRoute, MopWaterFlow, WaterSlideCode } from '../../../../core/domain/enums/index.js';
+import * as waterSlideCodeModule from '../../../../core/domain/enums/WaterSlideCode.js';
 
 const numericValues = <T extends Record<string, string | number>>(enumObject: T): number[] =>
 	Object.values(enumObject).filter((value): value is number => typeof value === 'number');

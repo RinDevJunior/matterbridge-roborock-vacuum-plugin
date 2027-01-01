@@ -1,10 +1,10 @@
 import type { AnsiLogger } from 'matterbridge/logger';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { HandlerContext, ModeHandler } from '../../../../behaviors/roborock.vacuum/core/modeHandler.js';
 import { ModeHandlerRegistry } from '../../../../behaviors/roborock.vacuum/core/modeHandlerRegistry.js';
-import { CleanSequenceType } from '../../../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../../../core/domain/enums/CleanSequenceType.js';
 import { createDefaultCleanModeSettings } from '../../../../model/RoborockPluginPlatformConfig.js';
 import type { RoborockService } from '../../../../services/roborockService.js';
 import { asPartial, createMockLogger } from '../../../helpers/testUtils.js';

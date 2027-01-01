@@ -1,13 +1,13 @@
-import { AnsiLogger } from 'matterbridge/logger';
-import { LocalStorage } from 'node-persist';
+import type { AnsiLogger } from 'matterbridge/logger';
+import type { LocalStorage } from 'node-persist';
 
-import { PlatformConfigManager } from '../platform/platformConfigManager.js';
+import type { PlatformConfigManager } from '../platform/platformConfigManager.js';
 import { RoborockAuthGateway } from '../roborockCommunication/adapters/RoborockAuthGateway.js';
 import { RoborockAuthenticateApi } from '../roborockCommunication/api/authClient.js';
 import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
-import { UserData } from '../roborockCommunication/models/index.js';
+import type { UserData } from '../roborockCommunication/models/index.js';
 import type { Factory } from '../types/index.js';
-import { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
+import type { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
 import { AreaManagementService } from './areaManagementService.js';
 import { AuthenticationCoordinator } from './authentication/AuthenticationCoordinator.js';
 import { AuthenticationStateRepository } from './authentication/AuthenticationStateRepository.js';
@@ -19,6 +19,7 @@ import { AuthenticationService } from './authenticationService.js';
 import ClientManager from './clientManager.js';
 import { ConnectionService } from './connectionService.js';
 import { DeviceManagementService } from './deviceManagementService.js';
+import { MapRoomStore } from './mapRoomStore.js';
 import { MessageRoutingService } from './messageRoutingService.js';
 import { PollingService } from './pollingService.js';
 
@@ -152,6 +153,7 @@ export class ServiceContainer {
 			this.getMessageRoutingService(),
 			this.config.configManager.isLiveMapUpdatesEnabled,
 			this.config.configManager.isMultipleMapEnabled,
+			new MapRoomStore(this.config.persist, this.logger),
 		);
 		return this.areaManagementService;
 	}
@@ -169,13 +171,19 @@ export class ServiceContainer {
 	}
 
 	getConnectionService(): ConnectionService {
-		return (this.connectionService ??= new ConnectionService(
-			this.clientManager,
-			this.logger,
-			this.getMessageRoutingService(),
-			this.config.configManager,
-			this.getAreaManagementService(),
-		));
+		if (!this.connectionService) {
+			const pollingService = this.getPollingService();
+			this.connectionService = new ConnectionService(
+				this.clientManager,
+				this.logger,
+				this.getMessageRoutingService(),
+				this.config.configManager,
+				this.getAreaManagementService(),
+				(duid) => pollingService.requestStatusOnUpdate(duid),
+				this.config.persist,
+			);
+		}
+		return this.connectionService;
 	}
 
 	public synchronizeMessageClients(): void {
@@ -185,23 +193,14 @@ export class ServiceContainer {
 		}
 	}
 
-	/**
-	 * Get all services as a bundle.
-	 * Useful for passing to RoborockService facade.
-	 */
-	getAllServices() {
-		return {
-			authenticationCoordinator: this.getAuthenticationCoordinator(),
-			deviceManagement: this.getDeviceManagementService(),
-			areaManagement: this.getAreaManagementService(),
-			messageRouting: this.getMessageRoutingService(),
-			polling: this.getPollingService(),
-			connection: this.getConnectionService(),
-		};
-	}
-
 	/** Destroy all services and clear cached instances. */
 	async destroy(): Promise<void> {
+		// Stop polling first so nothing is sent while the connections close.
+		if (this.pollingService) {
+			await this.pollingService.shutdown();
+			this.pollingService = undefined;
+		}
+
 		if (this.connectionService) {
 			await this.connectionService.shutdown();
 			this.connectionService = undefined;
@@ -226,11 +225,6 @@ export class ServiceContainer {
 			this.authenticationCoordinator = undefined;
 		}
 
-		if (this.pollingService) {
-			await this.pollingService.shutdown();
-			this.pollingService = undefined;
-		}
-
 		// Clear user data
 		this.userdata = undefined;
 		this.iotApi = undefined;
@@ -241,16 +235,6 @@ export class ServiceContainer {
 	/** Get logger instance. */
 	getLogger(): AnsiLogger {
 		return this.logger;
-	}
-
-	/** Get ClientManager instance. */
-	getClientManager(): ClientManager {
-		return this.clientManager;
-	}
-
-	/** Get current user data (undefined if not authenticated). */
-	getUserData(): UserData | undefined {
-		return this.userdata;
 	}
 
 	/** Get IoT API (undefined if not authenticated). */

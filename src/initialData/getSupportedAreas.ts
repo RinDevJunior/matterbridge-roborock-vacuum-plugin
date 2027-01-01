@@ -1,24 +1,17 @@
 import { randomInt } from 'node:crypto';
 
-import { AnsiLogger, debugStringify } from 'matterbridge/logger';
+import type { AnsiLogger } from 'matterbridge/logger';
+import { debugStringify } from 'matterbridge/logger';
 import { CommonAreaNamespaceTag } from 'matterbridge/matter';
 import { ServiceArea } from 'matterbridge/matter/clusters';
 
 import { DEFAULT_AREA_ID_UNKNOWN, RANDOM_ROOM_MAX, RANDOM_ROOM_MIN } from '../constants/index.js';
-import { MapInfo, RoomIndexMap, RoomMap, RoomMapping } from '../core/application/models/index.js';
+import type { AreaInfo, SegmentInfo } from '../core/application/models/AreaInfo.js';
+import type { MapInfo, RoomMapping } from '../core/application/models/index.js';
+import { RoomIndexMap, RoomMap } from '../core/application/models/index.js';
 import { HomeEntity } from '../core/domain/entities/Home.js';
 
-export interface AreaInfo {
-	mapId: number | null;
-	roomId: number;
-	roomName: string;
-}
-
-export interface SegmentInfo {
-	areaId: number;
-	mapId: number;
-	roomName: string;
-}
+export type { AreaInfo, SegmentInfo } from '../core/application/models/AreaInfo.js';
 
 interface ProcessedData {
 	supportedAreas: ServiceArea.Area[];

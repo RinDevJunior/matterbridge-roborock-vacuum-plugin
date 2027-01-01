@@ -127,7 +127,7 @@ describe('module.ts coverage tests', () => {
 				setDeviceNotify: vi.fn(),
 				activateDeviceNotify: vi.fn(),
 			});
-			platform.registry.devicesMap.clear();
+			platform.registry['devices'].clear();
 
 			// Ensure lifecycle prerequisites are satisfied so onConfigureDevice is executed via onStart
 			Object.defineProperty(platform, 'clearSelect', { value: vi.fn().mockResolvedValue(undefined) });

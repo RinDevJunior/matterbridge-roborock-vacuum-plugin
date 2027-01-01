@@ -2,189 +2,33 @@ import { debugStringify } from 'matterbridge/logger';
 import { RvcOperationalState, ServiceArea } from 'matterbridge/matter/clusters';
 
 import { INVALID_SEGMENT_ID, RUN_START_SEED_GRACE_MS } from '../../constants/index.js';
-import type { RoborockMatterbridgePlatform } from '../../module.js';
-import { OperationStatusCode, ProtocolVersion } from '../../roborockCommunication/enums/index.js';
-import { isB01Q10CleaningState, isB01Q10IdleState, isB01Q10Robot } from '../../share/b01Q10StatusResolver.js';
 import {
-	buildAreaFingerprint,
-	buildCleaningRunSnapshot,
-	isCleaningRunPersistenceSupported,
-} from '../../share/cleaningRunSnapshot.js';
+	buildProgressUpdate,
+	finalizeProgressOnRunEnd,
+	isActivelyCleaningOperationalState,
+	isProgressFinalized,
+} from '../../core/application/areaProgress.js';
+import type { RoborockMatterbridgePlatform } from '../../module.js';
+import { type OperationStatusCode, ProtocolVersion } from '../../roborockCommunication/enums/index.js';
 import { computeAreaEstimatedTime, computeEstimatedEndTimeFromCleanProgress } from '../../share/estimatedEndTime.js';
 import type { ServiceAreaUpdateMessage } from '../../types/MessagePayloads.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
+import { discardRestoredRun, persistCleaningRunState, resolveRestoredRunOnFirstUpdate } from './cleaningRunRestore.js';
 import { resetOperationSessionTimers } from './operationCompletionTracker.js';
+import {
+	isCleaningStateForServiceArea,
+	isIdleStateForServiceArea,
+	isRunEndOperationalState,
+} from './serviceAreaStates.js';
 
-const CLEANING_STATES = new Set<OperationStatusCode | number>([
-	OperationStatusCode.RoomClean,
-	OperationStatusCode.ZoneClean,
-	OperationStatusCode.SpotCleaning,
-	OperationStatusCode.RoomMopping,
-	OperationStatusCode.ZoneMopping,
-	OperationStatusCode.RoomCleanMopCleaning,
-	OperationStatusCode.RoomCleanMopMopping,
-	OperationStatusCode.ZoneCleanMopCleaning,
-	OperationStatusCode.ZoneCleanMopMopping,
-	OperationStatusCode.Paused,
-	OperationStatusCode.Cleaning,
-	OperationStatusCode.Mapping,
-	OperationStatusCode.CleanMopCleaning,
-	OperationStatusCode.CleanMopMopping,
-]);
-
-const ACTIVELY_CLEANING_OPERATIONAL_STATES: ReadonlySet<RvcOperationalState.OperationalState> = new Set([
-	RvcOperationalState.OperationalState.Running,
-	RvcOperationalState.OperationalState.Paused,
-	RvcOperationalState.OperationalState.SeekingCharger,
-	RvcOperationalState.OperationalState.EmptyingDustBin,
-	RvcOperationalState.OperationalState.CleaningMop,
-	RvcOperationalState.OperationalState.FillingWaterTank,
-	RvcOperationalState.OperationalState.UpdatingMaps,
-]);
-
-export function isActivelyCleaningOperationalState(
-	operationalState: RvcOperationalState.OperationalState | undefined,
-): boolean {
-	return operationalState !== undefined && ACTIVELY_CLEANING_OPERATIONAL_STATES.has(operationalState);
-}
-
-function isRunEndOperationalState(operationalState: RvcOperationalState.OperationalState | undefined): boolean {
-	return (
-		operationalState === RvcOperationalState.OperationalState.Docked ||
-		operationalState === RvcOperationalState.OperationalState.Charging
-	);
-}
-
-function isCleaningStateForServiceArea(robot: RoborockVacuumCleaner, state: OperationStatusCode | number): boolean {
-	if (CLEANING_STATES.has(state)) return true;
-	return isB01Q10Robot(robot) && isB01Q10CleaningState(state);
-}
-
-function isIdleStateForServiceArea(robot: RoborockVacuumCleaner, state: OperationStatusCode | number): boolean {
-	if (state === OperationStatusCode.Idle) return true;
-	return isB01Q10Robot(robot) && isB01Q10IdleState(state);
-}
-
-export function buildProgressUpdate(
-	existing: ServiceArea.Progress[],
-	selectedAreas: number[],
-	activeAreaId: number | null,
-	estimatedTimeForActiveArea?: number | null,
-): ServiceArea.Progress[] {
-	const progressMap = new Map<number, ServiceArea.Progress>(existing.map((p) => [p.areaId, p]));
-
-	for (const areaId of selectedAreas) {
-		if (!progressMap.has(areaId)) {
-			const newEntry = new ServiceArea.Progress({
-				areaId,
-				status: ServiceArea.OperationalStatus.Pending,
-			});
-			if (areaId === activeAreaId && estimatedTimeForActiveArea !== undefined) {
-				newEntry.estimatedTime = estimatedTimeForActiveArea ?? null;
-			}
-			progressMap.set(areaId, newEntry);
-		}
-	}
-
-	for (const areaId of progressMap.keys()) {
-		if (!selectedAreas.includes(areaId)) {
-			progressMap.delete(areaId);
-		}
-	}
-
-	if (activeAreaId !== null) {
-		for (const [areaId, progress] of progressMap.entries()) {
-			if (areaId === activeAreaId) {
-				progress.status = ServiceArea.OperationalStatus.Operating;
-			} else if (progress.status === ServiceArea.OperationalStatus.Operating) {
-				progress.status = ServiceArea.OperationalStatus.Completed;
-			}
-		}
-	}
-
-	return Array.from(progressMap.values());
-}
-
-export function finalizeProgressOnRunEnd(existing: ServiceArea.Progress[]): ServiceArea.Progress[] {
-	return existing.map((entry) => {
-		if (entry.status === ServiceArea.OperationalStatus.Operating) {
-			return new ServiceArea.Progress({ ...entry, status: ServiceArea.OperationalStatus.Completed });
-		}
-		if (entry.status === ServiceArea.OperationalStatus.Pending) {
-			return new ServiceArea.Progress({ ...entry, status: ServiceArea.OperationalStatus.Skipped });
-		}
-		return new ServiceArea.Progress(entry);
-	});
-}
-
-export function isProgressFinalized(progress: ServiceArea.Progress[]): boolean {
-	return (
-		progress.length > 0 &&
-		progress.every(
-			(entry) =>
-				entry.status === ServiceArea.OperationalStatus.Completed ||
-				entry.status === ServiceArea.OperationalStatus.Skipped,
-		)
-	);
-}
-
-export function getNextPendingArea(
-	selectedAreas: number[],
-	progress: ServiceArea.Progress[],
-	afterSkippedId: number,
-): number | null {
-	const skippedIndex = selectedAreas.indexOf(afterSkippedId);
-	if (skippedIndex === -1) {
-		return null;
-	}
-
-	const progressMap = new Map(progress.map((entry) => [entry.areaId, entry.status]));
-
-	for (let index = skippedIndex + 1; index < selectedAreas.length; index++) {
-		const areaId = selectedAreas[index];
-		const status = progressMap.get(areaId);
-		if (status === undefined || status === ServiceArea.OperationalStatus.Pending) {
-			return areaId;
-		}
-	}
-
-	return null;
-}
-
-export function markAreaSkipped(
-	progress: ServiceArea.Progress[],
-	selectedAreas: number[],
-	skippedAreaId: number,
-	nextAreaId: number | null,
-): ServiceArea.Progress[] {
-	const progressMap = new Map<number, ServiceArea.Progress>(progress.map((entry) => [entry.areaId, { ...entry }]));
-
-	for (const areaId of selectedAreas) {
-		if (!progressMap.has(areaId)) {
-			progressMap.set(
-				areaId,
-				new ServiceArea.Progress({
-					areaId,
-					status: ServiceArea.OperationalStatus.Pending,
-				}),
-			);
-		}
-	}
-
-	const skippedEntry = progressMap.get(skippedAreaId);
-	if (skippedEntry) {
-		skippedEntry.status = ServiceArea.OperationalStatus.Skipped;
-	}
-
-	if (nextAreaId !== null) {
-		const nextEntry = progressMap.get(nextAreaId);
-		if (nextEntry) {
-			nextEntry.status = ServiceArea.OperationalStatus.Operating;
-		}
-	}
-
-	return Array.from(progressMap.values());
-}
+export {
+	buildProgressUpdate,
+	finalizeProgressOnRunEnd,
+	getNextPendingArea,
+	isActivelyCleaningOperationalState,
+	isProgressFinalized,
+	markAreaSkipped,
+} from '../../core/application/areaProgress.js';
 
 async function updateCurrentAreaAndEstimate(
 	robot: RoborockVacuumCleaner,
@@ -282,93 +126,6 @@ export async function handleServiceAreaUpdate(
 		await handleServiceAreaUpdateCore(robot, message, platform);
 	} finally {
 		await persistCleaningRunState(robot, message, platform);
-	}
-}
-
-async function discardRestoredRun(robot: RoborockVacuumCleaner, platform: RoborockMatterbridgePlatform): Promise<void> {
-	const logger = platform.log;
-	const duid = robot.device.duid;
-	platform.roborockService?.setLastActivelyCleaningState(duid, false);
-	platform.roborockService?.setProgress(duid, []);
-	platform.roborockService?.setSelectedAreas(duid, []);
-	await robot.updateAttribute(ServiceArea.id, 'progress', [], logger);
-	await robot.updateAttribute(ServiceArea.id, 'selectedAreas', [], logger);
-	await robot.updateAttribute(ServiceArea.id, 'currentArea', null, logger);
-	await platform.cleaningRunStateStore?.clear(duid);
-	logger.info(`[${duid}] Restored cleaning run discarded`);
-}
-
-async function resolveRestoredRunOnFirstUpdate(
-	robot: RoborockVacuumCleaner,
-	message: ServiceAreaUpdateMessage,
-	platform: RoborockMatterbridgePlatform,
-	isActivelyCleaningNow: boolean,
-): Promise<boolean> {
-	const confirmed = isActivelyCleaningNow || isCleaningStateForServiceArea(robot, message.state);
-	if (confirmed) {
-		platform.log.debug(`[${robot.device.duid}] Robot is still cleaning, keeping restored run`);
-		return true;
-	}
-	await discardRestoredRun(robot, platform);
-	return false;
-}
-
-async function persistCleaningRunState(
-	robot: RoborockVacuumCleaner,
-	message: ServiceAreaUpdateMessage,
-	platform: RoborockMatterbridgePlatform,
-): Promise<void> {
-	const store = platform.cleaningRunStateStore;
-	const service = platform.roborockService;
-	if (!store || !service || !isCleaningRunPersistenceSupported(robot.device.pv)) return;
-
-	try {
-		const duid = robot.device.duid;
-		const operationalState: RvcOperationalState.OperationalState | undefined = robot.getAttribute(
-			RvcOperationalState.id,
-			'operationalState',
-			platform.log,
-		);
-
-		if (isActivelyCleaningOperationalState(operationalState)) {
-			const fingerprint = buildAreaFingerprint(
-				service.getSupportedAreas(duid),
-				service.getSupportedAreasIndexMap(duid),
-			);
-			if (fingerprint === undefined) return;
-
-			const selectedAreas = robot.getAttribute(ServiceArea.id, 'selectedAreas', platform.log) ?? [];
-			const currentArea = robot.getAttribute(ServiceArea.id, 'currentArea', platform.log) ?? null;
-			const progress = service.getProgress(duid);
-			if (selectedAreas.length === 0 && progress.length === 0) {
-				void store.clear(duid);
-				return;
-			}
-			void store.save(
-				duid,
-				buildCleaningRunSnapshot({
-					duid,
-					nowMs: Date.now(),
-					activeMapId: robot.homeInFo.activeMapId,
-					areaFingerprint: fingerprint,
-					selectedAreas,
-					currentArea,
-					progress,
-				}),
-			);
-			return;
-		}
-
-		if (
-			(isRunEndOperationalState(operationalState) || isIdleStateForServiceArea(robot, message.state)) &&
-			!isCleaningStateForServiceArea(robot, message.state)
-		) {
-			void store.clear(duid);
-		}
-	} catch (error) {
-		platform.log.debug(
-			`[${robot.device.duid}] Failed to persist cleaning state: ${error instanceof Error ? error.message : String(error)}`,
-		);
 	}
 }
 

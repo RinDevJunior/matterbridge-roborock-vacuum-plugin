@@ -1,6 +1,6 @@
-import { CleanSequenceType, MopWaterFlow, VacuumSuctionPower } from '../enums/index.js';
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType, MopWaterFlow, VacuumSuctionPower } from '../../../core/domain/enums/index.js';
 import { CleanModeConfig, CleanModeDisplayLabel, CleanModeLabelInfo } from './cleanModeConfig/index.js';
-import { CleanModeSetting } from './CleanModeSetting.js';
 import { waterSlideToStandardFlow } from './waterSlide.js';
 
 function supportsMode(configs: CleanModeConfig[], mode: number): boolean {

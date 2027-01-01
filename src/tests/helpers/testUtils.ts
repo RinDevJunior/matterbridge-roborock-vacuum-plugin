@@ -48,7 +48,6 @@ export function makeMockClientRouter(overrides: Partial<Record<string, unknown>>
 		registerClient: vi.fn().mockReturnValue(localClient),
 		updateNonce: vi.fn(),
 		destroy: vi.fn(),
-		destroyAll: vi.fn(),
 		// Add common Client methods used by dispatchers
 		send: vi.fn().mockResolvedValue(undefined),
 		get: vi.fn().mockResolvedValue(undefined),
@@ -192,7 +191,6 @@ export function createMockDeviceRegistry(
 	const rmap = robots ?? new Map<string, RoborockVacuumCleaner>();
 	const base: Partial<DeviceRegistry> & Record<string, unknown> = {
 		robotsMap: rmap,
-		devicesMap: new Map<string, Device>(),
 		getRobot: (duid: string) => rmap.get(duid),
 		hasDevices: vi.fn(() => rmap.size > 0),
 		registerRobot: vi.fn((_robot: RoborockVacuumCleaner) => undefined),
@@ -200,7 +198,6 @@ export function createMockDeviceRegistry(
 		registerDevice: vi.fn((_device: Device) => undefined),
 		unregister: vi.fn((_sn: string) => undefined),
 		getDevice: vi.fn((_sn: string) => undefined),
-		getAllRobots: vi.fn(() => Array.from(rmap.values())),
 		getAllDevices: vi.fn(() => []),
 		size: 0,
 		clear: vi.fn(),

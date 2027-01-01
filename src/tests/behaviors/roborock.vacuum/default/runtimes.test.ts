@@ -5,10 +5,10 @@ import {
 	CleanModeDisplayLabel,
 	CleanModeLabelInfo,
 } from '../../../../behaviors/roborock.vacuum/core/cleanModeConfig/index.js';
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { createDefaultModeResolver } from '../../../../behaviors/roborock.vacuum/core/modeResolver.js';
-import { CleanSequenceType } from '../../../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
-import { MopRoute, MopWaterFlow, VacuumSuctionPower } from '../../../../behaviors/roborock.vacuum/enums/index.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../../../core/domain/enums/CleanSequenceType.js';
+import { MopRoute, MopWaterFlow, VacuumSuctionPower } from '../../../../core/domain/enums/index.js';
 import { asType } from '../../../testUtils.js';
 
 const defaultModeResolver = createDefaultModeResolver(baseCleanModeConfigs);

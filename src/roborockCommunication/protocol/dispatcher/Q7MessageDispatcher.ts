@@ -2,9 +2,9 @@ import { randomInt } from 'node:crypto';
 
 import { AnsiLogger } from 'matterbridge/logger';
 
-import { CleanModeSetting } from '../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
-import { CleanSequenceType } from '../../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
 import { MapInfo } from '../../../core/application/models/index.js';
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../../core/domain/enums/CleanSequenceType.js';
 import { MapRoomResponse } from '../../../types/device.js';
 import {
 	Q7CleanType,

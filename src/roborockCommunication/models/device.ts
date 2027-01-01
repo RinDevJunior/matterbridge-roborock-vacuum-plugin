@@ -1,10 +1,10 @@
-import { MapEntry } from '../../core/application/models/index.js';
-import { DeviceCategory } from './deviceCategory.js';
-import { DeviceModel } from './deviceModel.js';
-import { DeviceSchema } from './deviceSchema.js';
-import { Home, NetworkInfoDTO, TimezoneInfo } from './index.js';
-import { Scene } from './scene.js';
-import { UserData } from './userData.js';
+import type { MapEntry } from '../../core/application/models/index.js';
+import type { DeviceCategory } from './deviceCategory.js';
+import type { DeviceModel } from './deviceModel.js';
+import type { DeviceSchema } from './deviceSchema.js';
+import type { Home, NetworkInfoDTO, TimezoneInfo } from './index.js';
+import type { Scene } from './scene.js';
+import type { UserData } from './userData.js';
 
 export interface DeviceSpecs {
 	id: string;

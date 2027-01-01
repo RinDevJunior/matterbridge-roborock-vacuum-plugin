@@ -80,20 +80,27 @@ export async function handleDeviceStatusUpdate(
 	);
 
 	const resolvedState = resolveDeviceState(message);
+	const isStillCharging =
+		currentOperationState === RvcOperationalState.OperationalState.Charging &&
+		resolvedState.runMode === RvcRunMode.ModeTag.Idle &&
+		resolvedState.operationalState === RvcOperationalState.OperationalState.Docked;
+	const hasChanged =
+		!isStillCharging &&
+		(getRunningMode(resolvedState.runMode) !== currentRunMode ||
+			resolvedState.operationalState !== currentOperationState);
 
-	platform.log.notice(
-		`[${robot.device.duid}] [${robot.device.name}] Resolved state:
+	const logMessage = `[${robot.device.duid}] [${robot.device.name}] Resolved state:
       currentRunMode=${getRunModeNameV2(currentRunMode)}, code=${currentRunMode}
       currentOperationState=${getOperationalStateName(currentOperationState)}, code=${currentOperationState}
       newRunMode=${getRunModeName(resolvedState.runMode)}, code=${getRunningMode(resolvedState.runMode)}
-      newOperationalState=${getOperationalStateName(resolvedState.operationalState)}, code=${resolvedState.operationalState}`,
-	);
+      newOperationalState=${getOperationalStateName(resolvedState.operationalState)}, code=${resolvedState.operationalState}`;
+	if (hasChanged) {
+		platform.log.notice(logMessage);
+	} else {
+		platform.log.debug(logMessage);
+	}
 
-	if (
-		currentOperationState === RvcOperationalState.OperationalState.Charging &&
-		resolvedState.runMode === RvcRunMode.ModeTag.Idle &&
-		resolvedState.operationalState === RvcOperationalState.OperationalState.Docked
-	) {
+	if (isStillCharging) {
 		platform.log.debug(`Device is still charging, skipping Docked state update`);
 		return false;
 	}

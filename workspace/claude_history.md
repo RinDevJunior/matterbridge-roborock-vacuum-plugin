@@ -4,6 +4,118 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — PR 235 review fixes: six findings (branch fix/shutdown-and-log-volume, uncommitted, unmerged)
+
+**Task:** Fix the six PR 235 review findings (task folder `workspace/pr235-review-fixes/`): other vacuums still added when one connect fails; extra room read; "Local" email label; discovery restarts; repeated room list not saved; robot moved back after an interrupted floor switch.
+**Changes:**
+
+- `src/constants/timeouts.ts`, `src/platform/deviceConfigurator.ts`, `src/services/connectionService.ts` — connect failure keeps the other vacuums; discovery restart fix
+- `src/roborockCommunication/local/udpClient.ts` — UDP listener reopened after an error
+- `src/roborockCommunication/routing/listeners/implementation/disconnectNotificationListener.ts` — "Local" email label
+- `src/services/areaManagementService.ts` — extra room read removed; robot moved back after an interrupted floor switch
+- `src/services/mapRoomStore.ts` — repeated room list saved
+- `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/roborockCommunication/local/udpClient.gaps.test.ts`, `src/tests/roborockCommunication/routing/listeners/disconnectNotificationListener.test.ts`, `src/tests/services/connectionService.localSetup.test.ts`, `src/tests/services/connectionService.test.ts`, `src/tests/services/areaManagementService.gaps.test.ts`, `src/tests/services/areaManagementService.startupMaps.test.ts`, `src/tests/services/mapRoomStore.test.ts` — tests added/updated
+
+**Outcome:** Reviewer APPROVE. Gates pass, including `test:ci` and build. Not tried on a real robot or a multi-vacuum install. Uncommitted, unmerged. Plan approved by user. to_do T90, T97, T99, T100, T102 set to `[~]` with remaining gaps; T106 added.
+
+---
+
+## 2027-01-01 — T82, T85–T88: review items 9, 12–15 (branch fix/shutdown-and-log-volume, committed locally, unpushed)
+
+**Task:** Review items 9, 12, 13, 14, 15: V1 map request send-only; keep partial TCP frames; break import cycles; split the service area handler and group per-vacuum state; remove dead code and small duplicates.
+**Changes:**
+
+- `694af26` (items 9, 12): `src/services/areaManagementService.ts`, `src/services/messageRoutingService.ts`, `src/constants/timeouts.ts`, `src/roborockCommunication/local/localClient.ts`, `src/roborockCommunication/helper/chunkBuffer.ts`, `src/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.ts`, `src/roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.ts` — send-only map request; partial frame kept in buffer; tests updated
+- `d82fc7e` (item 15): `src/core/**`, `src/platform/deviceRegistry.ts`, `src/services/clientManager.ts`, `src/services/deviceManagementService.ts`, `src/services/serviceContainer.ts`, `src/roborockCommunication/routing/**`, `src/share/helper.ts` — dead code and duplicates removed; matching tests removed or updated
+- `6ce492f` (item 13): `src/core/domain/**` (moved `CleanModeSetting`, `AreaInfo`, enums), `src/core/application/models/**`, `src/behaviors/roborock.vacuum/**`, `src/roborockCommunication/**`, `src/services/**`, `.oxlintrc.json` — import cycles removed; `import/no-cycle` added to lint
+- `306e716` (item 14): `src/runtimes/handlers/serviceAreaHandler.ts`, `src/runtimes/handlers/serviceAreaStates.ts` (new), `src/runtimes/handlers/cleaningRunRestore.ts` (new), `src/core/application/areaProgress.ts` (new), `src/services/areaManagementService.ts`, `src/types/roborockVacuumCleaner.ts`, `src/behaviors/roborockServiceAreaServer.ts` — handler split; per-vacuum state grouped; tests in `src/tests/services/areaManagementService.test.ts`
+- `.claude/memory.md` — memory notes added (see Decisions Made)
+
+**Outcome:** Reviewer approved all phases. Gates pass, including `test:ci` and build. Not tried on a real robot. Committed locally as 694af26, d82fc7e, 6ce492f, 306e716; unpushed, unmerged (to_do T82, T85–T88 `[~]`). Deferred follow-ups: T104, T105.
+
+---
+
+## 2027-01-01 — T80: do not switch maps on every startup (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review item 6: save each floor's room list and switch maps at startup only when idle and the list is unknown or re-saved.
+**Changes:**
+
+- `workspace/startup-maps/` — task folder (plan, answers)
+- `src/services/mapRoomStore.ts` (new) — per-map room list store (`mapRooms-<duid>`, keyed by `add_time`)
+- `src/model/DeviceMapState.ts` (new) — per-device map state model
+- `src/share/mapStatus.ts` (new) — map status helper
+- `src/services/areaManagementService.ts`, `src/services/messageRoutingService.ts`, `src/services/serviceContainer.ts` — startup map switch only when idle and unknown or re-saved; confirm via `map_status` before reading
+- `src/cli/mapListHelpers.ts`, `src/core/application/models/MapInfo.ts`, `src/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.ts`, `src/roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.ts` — supporting changes for the map flow
+- `src/constants/timeouts.ts` — timeout values used by the map flow
+- `src/tests/services/mapRoomStore.test.ts` (new), `src/tests/services/areaManagementService.startupMaps.test.ts` (new) — tests added
+- `src/tests/services/areaManagementService.test.ts`, `src/tests/services/areaManagementService.gaps.test.ts`, `src/tests/services/messageRoutingService.gaps.test.ts`, `src/tests/core/application/models/MapInfo.test.ts`, `src/tests/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.gaps.test.ts` — tests updated
+
+**Outcome:** Reviewer requested changes: the robot could be left on the wrong floor, and a failed load could overwrite saved rooms. Both fixed and tested. Gates pass, including `test:ci`. Not tried on a real robot. A saved list can be old, so a room choice may clean a different area until it is refreshed. Uncommitted, unmerged (to_do T80 `[~]`). Deferred follow-ups: T99–T103.
+
+---
+
+## 2027-01-01 — T79: shorter connection waits at startup (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review item 5: shorten connection waits at startup: remember each vacuum's last working local protocol, wait on an event instead of polling, and connect local vacuums in parallel.
+**Changes:**
+
+- `workspace/startup-waits/` — task folder (plan, answers)
+- `src/constants/timeouts.ts`, `src/platform/deviceConfigurator.ts`, `src/roborockCommunication/local/localClient.ts`, `src/roborockCommunication/routing/clientRouter.ts`, `src/services/connectionService.ts`, `src/services/serviceContainer.ts` — startup connect: protocol hint, event-based waits, parallel local connect
+- `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/roborockCommunication/broadcast/clientRouter.test.ts`, `src/tests/roborockCommunication/local/localNetworkClient.reconnect.test.ts` — tests updated
+- `src/tests/services/connectionService.protocolHint.test.ts` (new) — tests added
+
+**Outcome:** Reviewer APPROVE. Reviewer found a stale-hello hint race; fixed with a `!this.connected` guard (no test for that case yet, T95). Gates pass, including `test:ci` and build. Not tried on a real vacuum. Uncommitted, unmerged (to_do T79 `[~]`). Deferred follow-ups: T95–T98.
+
+---
+
+## 2027-01-01 — T78: real status right after startup (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review item 4: the first status after startup should come from the vacuum, not the cloud; filter read at start.
+**Changes:**
+
+- `src/platform/deviceConfigurator.ts` — startup asks each vacuum once for live state and filter status
+- `src/services/pollingService.ts` — startup read ordered before the first poll
+- `src/services/roborockService.ts` — live status and filter request helpers used at startup
+- `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/services/pollingService.test.ts`, `src/tests/services/roborockService.test.ts`, `src/tests/services/roborockService/roborockService.coverage.test.ts` — tests updated
+- `workspace/startup-status/` — task folder (plan, answers)
+
+**Outcome:** Reviewer APPROVE. Gates pass, including `test:ci`. Coverage not measured. Not tried on a real bridge. At startup the cloud data supplies only error, battery and clean mode; the state comes from the live request (user accepted 2027-01-01). A vacuum that does not answer stays "Docked". Uncommitted, unmerged (to_do T78 `[~]`). Deferred follow-ups: T93 (apply cloud state at startup), T94 (`as` casts in `roborockService.test.ts`).
+
+---
+
+## 2027-01-01 — T76 + T77 + T1: local reconnect with backoff, UDP discovery matching and safe packets (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review items 2 and 3 plus the UDP unhandled-rejection bug: retry local connections with backoff, match UDP replies on duid and close old clients, and stop bad UDP packets from causing unhandled rejections.
+**Changes:**
+
+- `src/roborockCommunication/helper/backoffTimer.ts` (new) — reusable backoff timer for the reconnect loop
+- `src/roborockCommunication/local/localClient.ts` — one reconnect loop with backoff; failed checkConnection reconnects are retried
+- `src/roborockCommunication/local/udpClient.ts` — try/catch around packet handling; bad packets are logged and dropped
+- `src/roborockCommunication/routing/clientRouter.ts` — UDP replies matched on duid; old clients closed
+- `src/services/connectionService.ts`, `src/constants/timeouts.ts` — local setup uses the new backoff values
+- `src/tests/roborockCommunication/helper/backoffTimer.test.ts` (new) — tests added
+- `src/tests/roborockCommunication/broadcast/client/LocalNetworkClient.test.ts`, `src/tests/roborockCommunication/broadcast/client/LocalNetworkUDPClient.test.ts`, `src/tests/roborockCommunication/broadcast/clientRouter.test.ts`, `src/tests/roborockCommunication/local/localNetworkClient.reconnect.test.ts`, `src/tests/services/connectionService.localSetup.test.ts` — tests updated
+
+**Outcome:** Reviewer APPROVE with three warnings; all three fixed and tested afterwards. All gates pass, including `test:ci` (314 files, 4419 tests). Coverage not measured. Not tried on a real robot. Uncommitted, unmerged (to_do T76, T77, T1 `[~]`). Deferred follow-ups recorded in to_do (T89–T92).
+
+---
+
+## 2027-01-01 — T83 + T81: client shutdown, unawaited sends, log volume and status requests (branch fix/shutdown-and-log-volume)
+
+**Task:** Review items 10 and 7: await sends and disconnects, clean up on shutdown, cut repeated log output and overlapping status requests.
+**Changes:**
+
+- `src/roborockCommunication/routing/abstractClient.ts`, `src/roborockCommunication/local/localClient.ts`, `src/roborockCommunication/mqtt/mqttClient.ts` — sends and disconnect awaited; disconnect cleans up when offline; internal send errors reported
+- `src/roborockCommunication/routing/listeners/implementation/connectionStateListener.ts` — pending reconnect cancelled on stop
+- `src/services/serviceContainer.ts`, `src/services/connectionService.ts` — polling stopped first on shutdown; disconnects awaited
+- `src/services/pollingService.ts`, `src/services/connectionService.ts`, `src/constants/timeouts.ts` — status requests limited to one per 2.5 s; a robot push is deferred to the end of the gap, not dropped; clock step-back handled
+- `src/platform/burstPollingManager.ts`, `src/runtimes/handlers/deviceStateHandler.ts`, `src/runtimes/handlers/cleanModeHandler.ts` — three repeating log lines at notice only on change
+- `src/tests/platform/burstPollingManager.test.ts`, `src/tests/roborockCommunication/broadcast/*`, `src/tests/roborockCommunication/routing/abstractClient.gaps.test.ts`, `src/tests/roborockCommunication/routing/listeners/implementation/connectionStateListener.gaps.test.ts`, `src/tests/runtimes/handlers/*`, `src/tests/services/connectionService*.test.ts`, `src/tests/services/pollingService.test.ts`, `src/tests/services/serviceContainer.test.ts` — tests updated
+
+**Outcome:** Reviewer APPROVE. All gates pass, including `test:ci`. Coverage not measured. Not tried on a real robot. Unmerged (to_do T83 and T81 `[~]`). Plan approved as one plan, one PR.
+
+---
+
 ## 2027-01-01 — T84: one disconnect email per outage (branch fix/log-privacy, uncommitted)
 
 **Task:** One email per event, not one per vacuum (review item 11).

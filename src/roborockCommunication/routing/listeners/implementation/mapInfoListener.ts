@@ -1,24 +1,31 @@
-import { AnsiLogger } from 'matterbridge/logger';
+import type { AnsiLogger } from 'matterbridge/logger';
 import { ServiceArea } from 'matterbridge/matter/clusters';
 
 import { MapInfo } from '../../../../core/application/models/MapInfo.js';
 import { RoomMap } from '../../../../core/application/models/RoomMap.js';
 import { HomeEntity } from '../../../../core/domain/entities/Home.js';
+import type { SupportedAreasResult } from '../../../../initialData/getSupportedAreas.js';
 import { getSupportedAreas, roomTypeIdToAreaTag } from '../../../../initialData/getSupportedAreas.js';
 import { ProtocolVersion } from '../../../../roborockCommunication/enums/protocolVersion.js';
 import { B01MapParser } from '../../../../roborockCommunication/map/b01/b01MapParser.js';
 import { LegacyMapParser } from '../../../../roborockCommunication/map/v1/mapParser.js';
 import { decryptAndUnzipV1Map } from '../../../../roborockCommunication/map/v1/v1MapDecryptor.js';
-import { AreaManagementService } from '../../../../services/areaManagementService.js';
 import { Q7RequestCode, Q7RequestMethod } from '../../../enums/Q7RequestCode.js';
 import { Q10RequestCode } from '../../../enums/Q10RequestCode.js';
 import { normalizeB01RoomName } from '../../../map/b01/roomNameNormalizer.js';
-import { HomeModelMapper, RawRoomMappingData } from '../../../models/home/index.js';
-import { MapDataDto } from '../../../models/home/MapDataDto.js';
-import { MultipleMapDto } from '../../../models/home/MultipleMapDto.js';
-import { RoomDto } from '../../../models/home/RoomDto.js';
-import { DpsPayload, Protocol, ResponseMessage } from '../../../models/index.js';
-import { AbstractMessageListener } from '../abstractMessageListener.js';
+import type { RawRoomMappingData } from '../../../models/home/index.js';
+import { HomeModelMapper } from '../../../models/home/index.js';
+import type { MapDataDto } from '../../../models/home/MapDataDto.js';
+import type { MultipleMapDto } from '../../../models/home/MultipleMapDto.js';
+import type { RoomDto } from '../../../models/home/RoomDto.js';
+import type { DpsPayload, ResponseMessage } from '../../../models/index.js';
+import { Protocol } from '../../../models/index.js';
+import type { AbstractMessageListener } from '../abstractMessageListener.js';
+
+export interface SupportedAreaSink {
+	setSupportedMaps(duid: string, maps: ServiceArea.Map[]): void;
+	applySupportedAreasResult(duid: string, result: SupportedAreasResult, mergeMapId?: number): void;
+}
 
 export class MapInfoListener implements AbstractMessageListener {
 	readonly name = 'MapInfoListener';
@@ -31,7 +38,7 @@ export class MapInfoListener implements AbstractMessageListener {
 	constructor(
 		public readonly duid: string,
 		private readonly rooms: RoomDto[],
-		private readonly areaService: AreaManagementService,
+		private readonly areaService: SupportedAreaSink,
 		private readonly logger: AnsiLogger,
 		private readonly deviceModel?: string,
 		private readonly deviceSerial?: string,

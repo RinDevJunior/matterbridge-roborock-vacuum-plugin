@@ -1,5 +1,5 @@
 import decodeComponent from '../../../roborockCommunication/helper/nameDecoder.js';
-import {
+import type {
 	MapDataDto,
 	MapRoomDto,
 	MultipleMapDto,
@@ -10,6 +10,7 @@ export interface MapEntry {
 	id: number;
 	name: string | undefined;
 	rooms: MapRoomDto[];
+	addTime?: number;
 }
 
 /** Application model: Aggregates and processes map information */
@@ -31,6 +32,7 @@ export class MapInfo {
 			id: mapInfo.mapFlag,
 			name: hasName ? decodeComponent(mapInfo.name) : `Default Map ${index + 1}`,
 			rooms: mapInfo.rooms?.map((room) => ({ ...room, iot_map_id: mapInfo.mapFlag }) satisfies MapRoomDto) ?? [],
+			addTime: mapInfo.add_time,
 		};
 	}
 

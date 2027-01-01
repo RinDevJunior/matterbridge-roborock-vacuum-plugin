@@ -1,7 +1,9 @@
 import Path from 'node:path';
 
-import { MatterbridgeDynamicPlatform, PlatformConfig, PlatformMatterbridge } from 'matterbridge';
-import { AnsiLogger, LogLevel } from 'matterbridge/logger';
+import type { PlatformConfig, PlatformMatterbridge } from 'matterbridge';
+import { MatterbridgeDynamicPlatform } from 'matterbridge';
+import type { AnsiLogger } from 'matterbridge/logger';
+import { LogLevel } from 'matterbridge/logger';
 import NodePersist from 'node-persist';
 
 import {
@@ -9,9 +11,10 @@ import {
 	REFRESH_INTERVAL_BUFFER_MS,
 	UNREGISTER_DEVICES_DELAY_MS,
 } from './constants/index.js';
-import { RoborockPluginPlatformConfig } from './model/RoborockPluginPlatformConfig.js';
+import type { RoborockPluginPlatformConfig } from './model/RoborockPluginPlatformConfig.js';
 import { AuthActionHandler } from './platform/authActionHandler.js';
-import { ConfigMigrationResult, mirrorOldSettings, runConfigMigrations } from './platform/configMigration.js';
+import type { ConfigMigrationResult } from './platform/configMigration.js';
+import { mirrorOldSettings, runConfigMigrations } from './platform/configMigration.js';
 import { DeviceConfigurator } from './platform/deviceConfigurator.js';
 import { DeviceDiscovery } from './platform/deviceDiscovery.js';
 // Platform layer imports
@@ -24,12 +27,13 @@ import { watchSchema } from './platform/schemaWatcher.js';
 import { buildVacuumPickerSchema } from './platform/vacuumPickerSchema.js';
 import { PlatformRunner } from './platformRunner.js';
 import { CleaningRunStateStore } from './services/cleaningRunStateStore.js';
-import { RoborockService } from './services/roborockService.js';
+import type { RoborockService } from './services/roborockService.js';
 import { PLUGIN_NAME } from './settings.js';
 import { CLEANING_RUN_KEY_PREFIX } from './share/cleaningRunSnapshot.js';
 import { checkDependencyVersions } from './share/dependency-check.js';
 import { FilterLogger } from './share/filterLogger.js';
-import { getWssSendSnackbarMessage, WssSendSnackbarMessage } from './types/WssSendSnackbarMessage.js';
+import type { WssSendSnackbarMessage } from './types/WssSendSnackbarMessage.js';
+import { getWssSendSnackbarMessage } from './types/WssSendSnackbarMessage.js';
 
 export default function initializePlugin(
 	matterbridge: PlatformMatterbridge,

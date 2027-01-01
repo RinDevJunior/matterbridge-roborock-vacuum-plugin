@@ -2,12 +2,7 @@ import { AnsiLogger } from 'matterbridge/logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BehaviorDeviceGeneric, DeviceCommands } from '../../../../behaviors/BehaviorDeviceGeneric.js';
-import {
-	CleanSequenceType,
-	MopRoute,
-	MopWaterFlow,
-	VacuumSuctionPower,
-} from '../../../../behaviors/roborock.vacuum/enums/index.js';
+import { CleanSequenceType, MopRoute, MopWaterFlow, VacuumSuctionPower } from '../../../../core/domain/enums/index.js';
 import { CleanModeSettings } from '../../../../model/RoborockPluginPlatformConfig.js';
 import { DeviceModel } from '../../../../roborockCommunication/models/deviceModel.js';
 import { RoborockService } from '../../../../services/roborockService.js';

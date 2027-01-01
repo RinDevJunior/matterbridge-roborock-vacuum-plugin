@@ -6,13 +6,9 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
-### In progress, not merged
-
-- [~] T72 **Log privacy: secrets out of the log at every level** — `workspace/log-privacy/`; code changed, uncommitted, not tried on a real robot, coverage not measured; reviewer APPROVE (2027-01-01)
-
 ### Code to do
 
-- [ ] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
+- [~] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` now has try/catch; bad packets logged and dropped; not tried on a real robot; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume, with T76 and T77). Follow-up: T91, T92
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
 - [ ] T4 **Q10 RvcOperationalState badge follow-up (issue #166 residual)** — Q10 raw 101/103 can still show "Error" on the Matter RvcOperationalState badge; may need stateResolver.ts or function.ts
@@ -36,28 +32,47 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T17 **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed. **Why deferred:** only to be applied if needed; no condition recorded. **Revisit when:** room names are missing on the push path.
 - [ ] T73 **Log redactor gaps** — `share/logSafety.ts` misses `accessToken`, `refreshToken`, `code` keys, escaped nested JSON, and values with spaces or quotes; `Error` cause/metadata and `Map` are not walked; `redactSecrets` can throw on getters. **Why deferred:** not reachable from current call sites; new shapes are redacted at the call site. **Revisit when:** FilterLogger or logSafety is next touched, or a call site logs one of these shapes.
 - [ ] T74 **filterSensitive logs redacted objects as `[object Object]` when sanitize is on** — pre-existing. **Why deferred:** out of scope of the log privacy fix. **Revisit when:** FilterLogger or logSafety is next touched.
+- [ ] T89 **Retry timeouts still log at error on every retry** — local reconnect logs each failed attempt at error level. **Why deferred:** found in review; log level change is not part of the connection fix. **Revisit when:** log volume from reconnects is reported, or the log-volume work (T81) is next touched.
+- [~] T90 **UDP listener not reopened after a UDP error** — discovery restarts now reopen the listener after a UDP error (PR 235 review fix); not tried on a real robot; unmerged (branch fix/shutdown-and-log-volume). **Remaining:** no real UDP socket error seen yet to confirm the reopen. **Revisit when:** a real UDP socket error is seen in logs, or discovery is next changed.
+- [ ] T91 **Two `as` casts in new tests** — in the T76/T77 test files; replace with typed fakes. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** those test files are next edited.
+- [ ] T92 **Some fake-timer tests can time out under full-suite load** — seen intermittently in `test:ci`. **Why deferred:** passes on rerun; root cause not yet isolated. **Revisit when:** a timeout failure repeats in CI or `test:ci`, or the timer tests are next edited.
+- [ ] T93 **Apply cloud state at startup** — cloud home data supplies only error, battery and clean mode at startup; the vacuum state comes from the live request (T78). **Why deferred:** user chose to commit T78 as is. **Revisit when:** a real bridge shows old cloud data for a few seconds at startup, or the startup flow is next changed.
+- [ ] T94 **`as` casts in `roborockService.test.ts`** — new T78 tests use casts; replace with typed fakes. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** that test file is next edited.
+- [ ] T95 **No test for the stale hello-hint case** — a hint arriving after connect must not change state; the `!this.connected` guard has no test. **Why deferred:** found in review, fix is in place and covered by the other tests; test-only gap. **Revisit when:** the connection service or its hint logic is next edited.
+- [ ] T96 **Persist wiring in `serviceContainer.ts` untested** — protocol hint persistence is not covered by a test. **Why deferred:** test-only gap; the path is simple wiring. **Revisit when:** the protocol hint storage changes or `serviceContainer.ts` is next edited.
+- [~] T97 **One connect rejection registers no vacuum at startup** — other vacuums are now kept when one connect fails (PR 235 review fix); not tried on a real multi-vacuum install; unmerged (branch fix/shutdown-and-log-volume). **Remaining:** real multi-vacuum check. **Revisit when:** a real multi-vacuum install is tested, or startup connect is next changed.
+- [ ] T98 **Switched-off vacuum can delay later vacuums about 20 s** — the room lookup runs sequentially, so one unreachable vacuum holds up the next. **Why deferred:** needs the room lookup made parallel; not tried with several vacuums. **Revisit when:** a multi-vacuum real-bridge test is done or startup delay is reported.
+- [~] T99 **Shutdown mid-switch can leave the robot on the other floor** — the next start now moves the robot back when it is idle, still on a floor visited in that run and less than 24 hours passed (PR 235 review fix). Not tried on a real robot; unmerged (branch fix/shutdown-and-log-volume). **Remaining:** it is not moved back during shutdown itself. **Revisit when:** a shutdown during a switch is seen in logs.
+- [ ] T100 **Current floor can lose rooms when map state is unknown** — with unknown map state the saved or listed areas of another floor suppress the current floor read. **Why deferred:** found in review; PR 235 only added a retry for a failed read when the current floor is known. **Revisit when:** a floor is seen without rooms after startup.
+- [ ] T101 **Map id reuse detected only by `add_time`** — a reused map id is caught only when the `add_time` differs. **Why deferred:** no real robot has shown a reused id; the check is the only signal available. **Revisit when:** a wrong room list is reported after a map is recreated.
+- [~] T102 **Room list read right after a switch may be wrong and gets saved** — a list matching the previous floor is now read again and never saved (PR 235 review fix). Not tried on a real robot; unmerged (branch fix/shutdown-and-log-volume). **Remaining:** the check cannot work if the previous floor was not read; needs a real-robot timing check. **Revisit when:** a saved list does not match its floor.
+- [ ] T103 **`switchFirst` option has no production caller** — the option exists only for tests. **Why deferred:** no caller needed yet; removing or wiring it is a separate choice. **Revisit when:** the map switch flow is next changed, or the option is needed.
+- [ ] T104 **Handlers still take the whole platform after the T87 split** — the service area handlers get the full platform; the edges are type-only. **Why deferred:** the full handler-context refactor was judged high churn with no behaviour gain (see memory). **Revisit when:** a handler needs a new dependency, or the handler context is next refactored.
+- [ ] T105 **MapInfo/MapRoom still use cloud data types and `nameDecoder` from the communication layer** — `core/application/models` depends on cloud shapes. **Why deferred:** moving them needs a new core model and mapper; no bug or cycle remains. **Revisit when:** a core model is next changed, or a second transport needs these types.
 - [ ] T75 **debugStringify still runs with debug off** — in `runtimes/handlers`, `areaManagementService`, `mqttClient` and `deviceDiscovery`; cost paid even when nothing is printed. **Why deferred:** out of scope of the log privacy fix. **Revisit when:** FilterLogger is next touched.
 
 ### Proposed, not started
 
 Source: `workspace/codebase-improvement-review/answer.md` (numbers match its items). Items 1 and 8 are covered by T72. **Why deferred:** proposals only; the user has not picked the order. **Revisit when:** the user picks the next flow (the review suggests connection and transport first).
 
-- [ ] T76 **Review item 2: local connection not retried after some failures** — `local/localClient.ts`; one reconnect loop with backoff
-- [ ] T77 **Review item 3: UDP discovery accepts any robot and leaks connections** — match on `duid`, close old clients; do with T1
-- [ ] T78 **Review item 4: real status right after startup** — handlers active before first home data request; filter read at start
-- [ ] T79 **Review item 5: shorten connection waits at startup** — last working protocol first; wait on an event, not polling; parallel vacuum setup
-- [ ] T80 **Review item 6: do not switch maps on every startup** — cache room lists per map; switch only for new maps, and only when idle
-- [ ] T81 **Review item 7: less log output and fewer overlapping status requests** — log at `notice` only on change; skip a poll if one was sent in the last 2-3 s
-- [ ] T82 **Review item 9: V1 map request waits for a filtered-out reply** — send-only map request; one open request per vacuum
-- [ ] T83 **Review item 10: client shutdown and unawaited sends** — await `sendInternal`; clean up in `disconnect()`; stop polling first
-- [~] T84 **Review item 11: one email per event, not one per vacuum** — done, uncommitted; one listener per connection, 60 s quiet period per duid; not tried against a real outage
-- [ ] T85 **Review item 12: partial TCP frames dropped** — `isMessageComplete` keeps the rest in the buffer
-- [ ] T86 **Review item 13: import cycles and layer direction** — move `CleanModeSetting`, `AreaInfo`, `SegmentInfo` to `core/`; add a cycle check to CI
-- [ ] T87 **Review item 14: split the service area handler, group per-vacuum state** — `serviceAreaHandler.ts` (638 lines); do with T2
-- [ ] T88 **Review item 15: dead code and small duplicates** — remove unused members and their tests; search each name first
+- [~] T76 **Review item 2: local connection not retried after some failures** — `local/localClient.ts`; one reconnect loop with backoff (new `helper/backoffTimer.ts`); failed checkConnection reconnects are now retried; not tried on a real robot; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume)
+- [~] T77 **Review item 3: UDP discovery accepts any robot and leaks connections** — replies matched on `duid`, old clients closed (`clientRouter.ts`); done with T1; not tried on a real robot; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume)
+- [~] T78 **Review item 4: real status right after startup** — live state and filter read at startup (cloud supplies only error, battery and clean mode); a vacuum that does not answer stays "Docked"; not tried on a real bridge; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T93, T94
+- [~] T79 **Review item 5: shorten connection waits at startup** — last working protocol first; wait on an event, not polling; parallel vacuum setup; not tried on a real vacuum; uncommitted, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T95–T98
+- [~] T80 **Review item 6: do not switch maps on every startup** — room lists saved per map (`mapRooms-<duid>`); switch only when idle and the list is unknown or re-saved, confirmed via `map_status`; not tried on a real robot; uncommitted, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T99–T103
+- [~] T81 **Review item 7: less log output and fewer overlapping status requests** — log at `notice` only on change; status requests limited to one per 2.5 s (a robot push is deferred, not dropped); not tried on a real robot; coverage not measured; uncommitted, unmerged (same branch as T83)
+- [~] T82 **Review item 9: V1 map request waits for a filtered-out reply** — send-only map request; one open request per vacuum; not tried on a real robot; committed locally as 694af26, unpushed, unmerged (branch fix/shutdown-and-log-volume)
+- [~] T83 **Review item 10: client shutdown and unawaited sends** — sends and disconnects awaited; disconnect cleans up when offline; pending reconnect cancelled and polling stopped first; not tried on a real robot; uncommitted, unmerged (same branch as T81)
+- [~] T85 **Review item 12: partial TCP frames dropped** — `isMessageComplete` keeps the rest in the buffer; committed locally as 694af26, unpushed, unmerged (branch fix/shutdown-and-log-volume)
+- [~] T86 **Review item 13: import cycles and layer direction** — types moved to `core/`; `import/no-cycle` added to lint; committed locally as 6ce492f, unpushed, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T105
+- [~] T87 **Review item 14: split the service area handler, group per-vacuum state** — committed locally as 306e716, unpushed, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T104
+- [~] T88 **Review item 15: dead code and small duplicates** — unused members and tests removed; committed locally as d82fc7e, unpushed, unmerged (branch fix/shutdown-and-log-volume)
+- [~] T106 **PR 235 review fixes (six findings)** — other vacuums kept when one connect fails; current floor read once more; repeated room list not saved; discovery restarts; robot moved back after an interrupted floor switch; "Local" email label. Reviewer APPROVE; gates pass incl. `test:ci` and build; not tried on a robot; unmerged (branch fix/shutdown-and-log-volume). Follow-ups: T90, T97, T99, T100, T102
 
 ### Finished, not yet archived
 
+- [x] T72 **Log privacy: secrets out of the log at every level** — not tried on a real robot — merged in PR #233
+- [x] T84 **Review item 11: one email per event, not one per vacuum** — one listener per connection, 60 s quiet period per duid; not tried against a real outage — merged in PR #234
 - [x] T5 **CI skip: Markdown is not format-checked on skipped PRs** — `build.yml` checks changed `.md` files on the Node 24.x Ubuntu job; not yet seen running on GitHub (2027-01-01) — merged in PR #226
 - [x] T7 **README screenshots are no longer in the npm package** — the six links are now absolute `raw.githubusercontent.com` URLs on `main` — merged in PR #226
 - [x] T19 **wiki/ submodule** — wiki pushed (5a2d397..1.3.0-rc01) and pointer updated (2027-01-01) — merged in PR #226

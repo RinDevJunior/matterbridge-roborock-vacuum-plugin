@@ -36,8 +36,13 @@ function createV10Buffer(networkInfo: {
 	bssid: string;
 	rssi: number;
 }): Buffer {
-	const plaintext = JSON.stringify(networkInfo);
+	return createV10RawBuffer(JSON.stringify(networkInfo));
+}
 
+/**
+ * Create a V10 protocol buffer with an arbitrary plaintext payload
+ */
+function createV10RawBuffer(plaintext: string): Buffer {
 	// Pad to 16-byte boundary
 	const paddingLength = 16 - (plaintext.length % 16);
 	const paddedPlaintext = plaintext + String.fromCharCode(paddingLength).repeat(paddingLength);
@@ -300,34 +305,56 @@ describe('LocalNetworkUDPClient', () => {
 	});
 
 	describe('deserializeMessage error handling', () => {
-		it('should throw error for unsupported protocol version', async () => {
-			client.connect();
-
-			// Create a buffer with unsupported version
-			const unsupportedBuffer = Buffer.from('XYZ0000000000000', 'latin1');
-
-			// We need to catch the error from the async handler
-			const originalEmit = mockSocket.emit.bind(mockSocket);
-			let caughtError: Error | undefined;
-
-			mockSocket.emit = (event: string, ...args: unknown[]) => {
-				if (event === 'message') {
-					// Wrap the call to catch async errors
-					client['onMessage'](args[0] as Buffer).catch((e: unknown) => {
-						caughtError = e instanceof Error ? e : new Error(String(e));
-					});
-					return true;
-				}
-				return originalEmit(event, ...args);
+		it('should ignore the packet and log when the protocol version is unsupported', async () => {
+			// Arrange
+			const mockListener: AbstractUDPMessageListener = {
+				onMessage: vi.fn().mockResolvedValue(undefined),
 			};
+			client.registerListener(mockListener);
+			const unsupportedBuffer = Buffer.from('XYZ0000000000000', 'latin1');
+			// Act & Assert
+			await expect(client['onMessage'](unsupportedBuffer)).resolves.toBeUndefined();
+			expect(mockListener.onMessage).not.toHaveBeenCalled();
+			expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('Unsupported protocol version'));
+		});
 
-			mockSocket.emit('message', unsupportedBuffer);
+		it('should ignore the packet and log when the CRC32 is wrong', async () => {
+			// Arrange
+			const mockListener: AbstractUDPMessageListener = {
+				onMessage: vi.fn().mockResolvedValue(undefined),
+			};
+			client.registerListener(mockListener);
+			const buffer = createV10Buffer(testNetworkInfo);
+			buffer[buffer.length - 1] = buffer[buffer.length - 1] ^ 0xff;
+			// Act & Assert
+			await expect(client['onMessage'](buffer)).resolves.toBeUndefined();
+			expect(mockListener.onMessage).not.toHaveBeenCalled();
+			expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('Ignored a UDP packet'));
+		});
 
-			// Wait for async handler
-			await new Promise((resolve) => setTimeout(resolve, 50));
+		it('should ignore the packet and log when a valid packet carries invalid JSON', async () => {
+			// Arrange
+			const mockListener: AbstractUDPMessageListener = {
+				onMessage: vi.fn().mockResolvedValue(undefined),
+			};
+			client.registerListener(mockListener);
+			const buffer = createV10RawBuffer('{not json');
+			// Act & Assert
+			await expect(client['onMessage'](buffer)).resolves.toBeUndefined();
+			expect(mockListener.onMessage).not.toHaveBeenCalled();
+			expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('Ignored a UDP packet'));
+		});
 
-			expect(caughtError).toBeDefined();
-			expect(caughtError?.message).toContain('Unsupported protocol version');
+		it('should resolve and log when a listener rejects', async () => {
+			// Arrange
+			const mockListener: AbstractUDPMessageListener = {
+				onMessage: vi.fn().mockRejectedValue(new Error('listener failed')),
+			};
+			client.registerListener(mockListener);
+			const buffer = createV10Buffer(testNetworkInfo);
+			// Act & Assert
+			await expect(client['onMessage'](buffer)).resolves.toBeUndefined();
+			expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('listener failed'));
 		});
 
 		it('should throw error for invalid V10 CRC32', async () => {
@@ -423,6 +450,17 @@ describe('LocalNetworkUDPClient', () => {
 			expect(mockListener.onMessage).toHaveBeenCalledWith('duid-1', '192.168.1.1');
 			expect(mockListener.onMessage).toHaveBeenCalledWith('duid-2', '192.168.1.2');
 			expect(mockListener.onMessage).toHaveBeenCalledWith('duid-3', '192.168.1.3');
+		});
+	});
+
+	describe('non-Error listener failure', () => {
+		it('should log the raw value when a listener rejects with a string', async () => {
+			// Arrange
+			client.registerListener({ onMessage: vi.fn().mockRejectedValue('listener broke') });
+			// Act
+			await client['onMessage'](createV10Buffer(testNetworkInfo));
+			// Assert
+			expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('Ignored a UDP packet: listener broke'));
 		});
 	});
 });

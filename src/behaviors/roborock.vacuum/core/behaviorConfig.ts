@@ -1,3 +1,4 @@
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
 import { DeviceModel } from '../../../roborockCommunication/models/index.js';
 import { CleaningModeHandler } from '../handlers/cleaningModeHandler.js';
 import { CustomCleanModeHandler } from '../handlers/customCleanModeHandler.js';
@@ -12,7 +13,6 @@ import {
 	getModeDisplayMap,
 	getModeSettingsMap,
 } from './cleanModeConfig/index.js';
-import { CleanModeSetting } from './CleanModeSetting.js';
 import { getAllModesForDevice, hasSmartPlan } from './deviceCapabilityRegistry.js';
 import { ModeHandlerRegistry } from './modeHandlerRegistry.js';
 import { baseRunModeConfigs, RunModeConfig } from './runModeConfig.js';

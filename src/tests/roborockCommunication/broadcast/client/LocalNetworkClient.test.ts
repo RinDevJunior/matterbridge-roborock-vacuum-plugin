@@ -8,6 +8,7 @@ declare global {
 }
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { HELLO_RESPONSE_TIMEOUT_MS } from '../../../../constants/index.js';
 import { ProtocolVersion } from '../../../../roborockCommunication/enums/protocolVersion.js';
 import { ChunkBuffer } from '../../../../roborockCommunication/helper/chunkBuffer.js';
 import { LocalNetworkClient } from '../../../../roborockCommunication/local/localClient.js';
@@ -228,27 +229,29 @@ describe('LocalNetworkClient', () => {
 		client['socket'] = mockSocket;
 		// Compose a buffer with a single segment of length 3 (after 4 bytes)
 		const payload = Buffer.from([0, 0, 0, 3, 10, 20, 30]);
-		client['isMessageComplete'] = vi.fn().mockReturnValue(true);
 		client['buffer'] = asPartial<ChunkBuffer>({
 			append: vi.fn(),
 			get: vi.fn().mockReturnValue(payload),
-			reset: vi.fn(),
+			consume: vi.fn(),
 		});
 		await client['onMessage'](payload);
 		expect(client['deserializer'].deserialize).toHaveBeenCalled();
 		expect(client['responseBroadcaster'].onMessage).toHaveBeenCalled(); // toHaveBeenCalledWith('deserialized');
 	});
 
-	it('isMessageComplete() should return true for complete buffer', () => {
-		// 4 bytes length + 3 bytes payload
-		const buf = Buffer.from([0, 0, 0, 3, 1, 2, 3]);
-		expect(client['isMessageComplete'](buf)).toBe(true);
-	});
-
-	it('isMessageComplete() should return false for incomplete buffer', () => {
-		// 4 bytes length + only 2 bytes payload
-		const buf = Buffer.from([0, 0, 0, 3, 1, 2]);
-		expect(client['isMessageComplete'](buf)).toBe(false);
+	it('onMessage() should keep an incomplete frame buffered when no whole frame is present', async () => {
+		client['socket'] = mockSocket;
+		// 4 bytes length (3) + only 2 bytes payload
+		const partial = Buffer.from([0, 0, 0, 3, 1, 2]);
+		const consume = vi.fn();
+		client['buffer'] = asPartial<ChunkBuffer>({
+			append: vi.fn(),
+			get: vi.fn().mockReturnValue(partial),
+			consume,
+		});
+		await client['onMessage'](partial);
+		expect(consume).not.toHaveBeenCalled();
+		expect(client['deserializer'].deserialize).not.toHaveBeenCalled();
 	});
 
 	it('wrapWithLengthData() should prepend length', () => {
@@ -336,11 +339,10 @@ describe('LocalNetworkClient', () => {
 	it('onMessage() should handle deserialization error', async () => {
 		client['socket'] = mockSocket;
 		const payload = Buffer.from([0, 0, 0, 3, 10, 20, 30]);
-		client['isMessageComplete'] = vi.fn().mockReturnValue(true);
 		client['buffer'] = asPartial<ChunkBuffer>({
 			append: vi.fn(),
 			get: vi.fn().mockReturnValue(payload),
-			reset: vi.fn(),
+			consume: vi.fn(),
 		});
 		Object.defineProperty(client, 'deserializer', {
 			value: asPartial({
@@ -362,7 +364,7 @@ describe('LocalNetworkClient', () => {
 				throw new Error('Buffer append failed');
 			}),
 			get: vi.fn(),
-			reset: vi.fn(),
+			consume: vi.fn(),
 		});
 		await client['onMessage'](payload);
 		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('read socket buffer error'));
@@ -518,16 +520,26 @@ describe('LocalNetworkClient', () => {
 		expect(mockContext.updateNonce).not.toHaveBeenCalled();
 	});
 
-	it('checkConnection() should reconnect when no ping response for 15s', async () => {
+	it('checkConnection() should destroy the socket, clear the interval, and retry after 5 s when no ping response for 15s', async () => {
+		// Arrange
+		vi.useFakeTimers();
 		client['connected'] = true;
+		client['socket'] = mockSocket;
+		client['checkConnectionInterval'] = setInterval(() => {}, 1000);
 		client['pingResponseListener'].lastPingResponse = Date.now() - 20000;
 		const disconnectSpy = vi.spyOn(client, 'disconnect').mockResolvedValue(undefined);
 		const connectSpy = vi.spyOn(client, 'connect').mockImplementation(() => {});
-
+		// Act
 		await client['checkConnection']();
-
-		expect(disconnectSpy).toHaveBeenCalled();
-		expect(connectSpy).toHaveBeenCalled();
+		// Assert
+		expect(mockSocket.destroy).toHaveBeenCalled();
+		expect(client['checkConnectionInterval']).toBeUndefined();
+		expect(disconnectSpy).not.toHaveBeenCalled();
+		expect(connectSpy).not.toHaveBeenCalled();
+		// Act
+		await vi.advanceTimersByTimeAsync(5000);
+		// Assert
+		expect(connectSpy).toHaveBeenCalledOnce();
 	});
 
 	it('checkConnection() should send ping when ping response is recent', async () => {
@@ -568,11 +580,10 @@ describe('LocalNetworkClient', () => {
 		const seg2 = Buffer.from([0, 0, 0, 2, 40, 50]);
 		const combined = Buffer.concat([seg1, seg2]);
 
-		client['isMessageComplete'] = vi.fn().mockReturnValue(true);
 		client['buffer'] = asPartial<ChunkBuffer>({
 			append: vi.fn(),
 			get: vi.fn().mockReturnValue(combined),
-			reset: vi.fn(),
+			consume: vi.fn(),
 		});
 		await client['onMessage'](combined);
 		expect(client['deserializer'].deserialize).toHaveBeenCalledTimes(2);
@@ -623,5 +634,60 @@ describe('LocalNetworkClient', () => {
 		await new Promise((r) => setTimeout(r, 10));
 		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('unhandled error'));
 		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('string error'));
+	});
+
+	it('disconnect() should clear checkConnectionInterval and mark reconnecting when there is no socket', async () => {
+		// Arrange
+		client['socket'] = undefined;
+		client['checkConnectionInterval'] = setInterval(() => {}, 1000);
+		// Act
+		await client.disconnect();
+		// Assert
+		expect(client['checkConnectionInterval']).toBeUndefined();
+		expect(client.isReconnecting()).toBe(true);
+	});
+
+	it('checkConnection() should clear the interval and retry after 5 s without disconnecting when ping is stale and there is no socket', async () => {
+		// Arrange
+		vi.useFakeTimers();
+		client['connected'] = true;
+		client['socket'] = undefined;
+		client['pingResponseListener'].lastPingResponse = Date.now() - 20000;
+		client['checkConnectionInterval'] = setInterval(() => {}, 1000);
+		const disconnectSpy = vi.spyOn(client, 'disconnect').mockResolvedValue(undefined);
+		const connectSpy = vi.spyOn(client, 'connect').mockImplementation(() => {});
+		// Act
+		await client['checkConnection']();
+		// Assert
+		expect(disconnectSpy).not.toHaveBeenCalled();
+		expect(client['checkConnectionInterval']).toBeUndefined();
+		expect(connectSpy).not.toHaveBeenCalled();
+		// Act
+		await vi.advanceTimersByTimeAsync(5000);
+		// Assert
+		expect(connectSpy).toHaveBeenCalledOnce();
+	});
+
+	it('checkConnection() should resolve, log the error, and reset checkingConnection when the ping send rejects', async () => {
+		// Arrange
+		client['connected'] = true;
+		client['pingResponseListener'].lastPingResponse = Date.now();
+		client['sendPingRequest'] = vi.fn().mockRejectedValue(new Error('ping send failed'));
+		// Act & Assert
+		await expect(client['checkConnection']()).resolves.toBeUndefined();
+		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('connection check failed'));
+		expect(client['checkingConnection']).toBe(false);
+	});
+
+	it('sendHelloMessage() should return false and raise no unhandled rejection when the hello send rejects', async () => {
+		// Arrange
+		vi.useFakeTimers();
+		vi.spyOn(client, 'send').mockRejectedValue(new Error('hello send failed'));
+		// Act
+		const result = await client['sendHelloMessage'](ProtocolVersion.V1);
+		await vi.advanceTimersByTimeAsync(HELLO_RESPONSE_TIMEOUT_MS + 1000);
+		// Assert
+		expect(result).toBe(false);
+		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('failed to receive hello response'));
 	});
 });

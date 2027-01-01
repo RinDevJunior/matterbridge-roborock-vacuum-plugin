@@ -55,13 +55,6 @@ export class DeviceRegistry {
 	}
 
 	/**
-	 * Get all registered robots.
-	 */
-	public getAllRobots(): RoborockVacuumCleaner[] {
-		return Array.from(this.robots.values());
-	}
-
-	/**
 	 * Get all registered devices.
 	 */
 	public getAllDevices(): Device[] {
@@ -90,26 +83,8 @@ export class DeviceRegistry {
 		this.robots.clear();
 	}
 
-	/**
-	 * Iterate over all robot entries.
-	 */
-	public *robotEntries(): IterableIterator<[string, RoborockVacuumCleaner]> {
-		yield* this.robots.entries();
-	}
-
-	/**
-	 * Iterate over all device entries.
-	 */
-	public *deviceEntries(): IterableIterator<[string, Device]> {
-		yield* this.devices.entries();
-	}
-
 	// Expose maps for backward compatibility
 	public get robotsMap(): Map<string, RoborockVacuumCleaner> {
 		return this.robots;
-	}
-
-	public get devicesMap(): Map<string, Device> {
-		return this.devices;
 	}
 }

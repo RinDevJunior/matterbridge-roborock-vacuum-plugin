@@ -1,8 +1,8 @@
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../../core/domain/enums/CleanSequenceType.js';
+import { MopRoute, MopWaterFlow, VacuumSuctionPower } from '../../../core/domain/enums/index.js';
 import { CleanModeSettings } from '../../../model/RoborockPluginPlatformConfig.js';
-import { CleanSequenceType } from '../enums/CleanSequenceType.js';
-import { MopRoute, MopWaterFlow, VacuumSuctionPower } from '../enums/index.js';
 import { CleanModeDisplayLabel } from './cleanModeConfig/index.js';
-import { CleanModeSetting } from './CleanModeSetting.js';
 
 const DISTANCE_OFF_BASE = 210;
 const DISTANCE_OFF_MULTIPLIER = 5;

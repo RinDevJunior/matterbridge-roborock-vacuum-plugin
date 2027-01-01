@@ -238,6 +238,88 @@ describe('LocalNetworkClient (gap coverage)', () => {
 			// Assert
 			expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('read socket buffer error: boom'));
 		});
+
+		describe('frame splitting across chunks', () => {
+			it('should deliver one message at once and keep 2 trailing bytes buffered', async () => {
+				// Arrange
+				client.connect();
+				const deserializeSpy = vi.spyOn(client['deserializer'], 'deserialize');
+
+				// Act: a 2-byte frame (aa bb) followed by 2 bytes of a length header
+				client['socket']?.emit('data', Buffer.from([0, 0, 0, 2, 0xaa, 0xbb, 0xcc, 0xdd]));
+				await wait(0);
+
+				// Assert
+				expect(deserializeSpy).toHaveBeenCalledTimes(1);
+				expect(deserializeSpy).toHaveBeenNthCalledWith(1, DUID, Buffer.from([0xaa, 0xbb]), 'LocalNetworkClient');
+				expect(client['buffer'].get()).toEqual(Buffer.from([0xcc, 0xdd]));
+			});
+
+			it('should deliver the next frame intact when its header is completed by the next chunk', async () => {
+				// Arrange
+				client.connect();
+				const deserializeSpy = vi.spyOn(client['deserializer'], 'deserialize');
+				client['socket']?.emit('data', Buffer.from([0, 0, 0, 2, 0xaa, 0xbb, 0, 0]));
+				await wait(0);
+
+				// Act
+				client['socket']?.emit('data', Buffer.from([0, 2, 0xcc, 0xdd]));
+				await wait(0);
+
+				// Assert
+				expect(deserializeSpy).toHaveBeenCalledTimes(2);
+				expect(deserializeSpy).toHaveBeenNthCalledWith(2, DUID, Buffer.from([0xcc, 0xdd]), 'LocalNetworkClient');
+			});
+
+			it('should deliver two frames from one chunk in order', async () => {
+				// Arrange
+				client.connect();
+				const deserializeSpy = vi.spyOn(client['deserializer'], 'deserialize');
+
+				// Act
+				client['socket']?.emit('data', Buffer.from([0, 0, 0, 1, 0xaa, 0, 0, 0, 1, 0xbb]));
+				await wait(0);
+
+				// Assert
+				expect(deserializeSpy).toHaveBeenNthCalledWith(1, DUID, Buffer.from([0xaa]), 'LocalNetworkClient');
+				expect(deserializeSpy).toHaveBeenNthCalledWith(2, DUID, Buffer.from([0xbb]), 'LocalNetworkClient');
+			});
+
+			it('should deliver the first frame at once when a half frame follows it', async () => {
+				// Arrange
+				client.connect();
+				const deserializeSpy = vi.spyOn(client['deserializer'], 'deserialize');
+
+				// Act
+				client['socket']?.emit('data', Buffer.from([0, 0, 0, 1, 0xaa, 0, 0, 0, 5, 0xcc]));
+				await wait(0);
+
+				// Assert
+				expect(deserializeSpy).toHaveBeenCalledTimes(1);
+				expect(deserializeSpy).toHaveBeenCalledWith(DUID, Buffer.from([0xaa]), 'LocalNetworkClient');
+				expect(client['buffer'].get()).toEqual(Buffer.from([0, 0, 0, 5, 0xcc]));
+			});
+
+			it('should deliver one frame split over three chunks exactly once', async () => {
+				// Arrange
+				client.connect();
+				const deserializeSpy = vi.spyOn(client['deserializer'], 'deserialize');
+
+				// Act & Assert
+				client['socket']?.emit('data', Buffer.from([0, 0, 0, 4, 1, 2]));
+				await wait(0);
+				expect(deserializeSpy).not.toHaveBeenCalled();
+
+				client['socket']?.emit('data', Buffer.from([3]));
+				await wait(0);
+				expect(deserializeSpy).not.toHaveBeenCalled();
+
+				client['socket']?.emit('data', Buffer.from([4]));
+				await wait(0);
+				expect(deserializeSpy).toHaveBeenCalledTimes(1);
+				expect(deserializeSpy).toHaveBeenCalledWith(DUID, Buffer.from([1, 2, 3, 4]), 'LocalNetworkClient');
+			});
+		});
 	});
 
 	describe('socket event listener rejection', () => {
@@ -255,6 +337,20 @@ describe('LocalNetworkClient (gap coverage)', () => {
 			// Assert
 			expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('unhandled error in'));
 			expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('boom'));
+		});
+	});
+
+	describe('connection check failure', () => {
+		it('should log the raw value when the ping request rejects with a string', async () => {
+			// Arrange
+			client['pingResponseListener'].resetLastPingResponse();
+			client['sendPingRequest'] = vi.fn().mockRejectedValue('ping broke');
+			// Act
+			await client['checkConnection']();
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith(
+				`[LocalNetworkClient]: connection check failed for ${DUID}: ping broke`,
+			);
 		});
 	});
 });

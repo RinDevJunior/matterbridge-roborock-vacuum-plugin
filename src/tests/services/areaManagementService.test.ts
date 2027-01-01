@@ -35,6 +35,7 @@ describe('AreaManagementService', () => {
 		mockLogger = createMockLogger() as Partial<AnsiLogger> as AnsiLogger;
 		mockIotApi = createMockIotApi() as Partial<RoborockIoTApi> as RoborockIoTApi;
 		mockMessageRoutingService = {
+			getMapState: vi.fn(),
 			getRoomMap: vi.fn(),
 			getMapInfo: vi.fn(),
 		} satisfies Partial<MessageRoutingService>;
@@ -1475,6 +1476,80 @@ describe('AreaManagementService', () => {
 			await expect(serviceNoRouting.requestV1MapRefresh('any-duid')).resolves.toBeUndefined();
 		});
 
+		describe('requestV1MapRefresh throttle', () => {
+			const duid = 'v1-device';
+
+			beforeEach(() => {
+				mockMessageRoutingService.requestHomeMapPush = vi.fn().mockResolvedValue(undefined);
+			});
+
+			it('should send one request when two refreshes run at the same time', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+
+				// Act
+				await Promise.all([areaService.requestV1MapRefresh(duid), areaService.requestV1MapRefresh(duid)]);
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(1);
+			});
+
+			it('should send a second request after 10 000 ms', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+				await areaService.requestV1MapRefresh(duid);
+
+				// Act
+				vi.advanceTimersByTime(9_999);
+				await areaService.requestV1MapRefresh(duid);
+				vi.advanceTimersByTime(1);
+				await areaService.requestV1MapRefresh(duid);
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(2);
+			});
+
+			it('should not block a second vacuum while the first is throttled', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+
+				// Act
+				await areaService.requestV1MapRefresh('vacuum-a');
+				await areaService.requestV1MapRefresh('vacuum-b');
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(2);
+				expect(requestSpy).toHaveBeenNthCalledWith(2, 'vacuum-b');
+			});
+
+			it('should still block for 10 s and log debug when the send rejects', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+				vi.mocked(requestSpy).mockRejectedValue(new Error('send failed'));
+				await areaService.requestV1MapRefresh(duid);
+
+				// Act
+				await areaService.requestV1MapRefresh(duid);
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(1);
+				expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('requestV1MapRefresh failed'));
+			});
+
+			it('should send again after clearAll()', async () => {
+				// Arrange
+				const requestSpy = mockMessageRoutingService.requestHomeMapPush;
+				await areaService.requestV1MapRefresh(duid);
+
+				// Act
+				areaService.clearAll();
+				await areaService.requestV1MapRefresh(duid);
+
+				// Assert
+				expect(requestSpy).toHaveBeenCalledTimes(2);
+			});
+		});
+
 		it('should clear V1 cache in clearAll()', () => {
 			// Arrange
 			const duid = 'v1-device';
@@ -1767,6 +1842,67 @@ describe('AreaManagementService', () => {
 			// Assert
 			expect(resultA).toEqual(messageA);
 			expect(resultB).toEqual(messageB);
+		});
+	});
+
+	describe('per-vacuum state', () => {
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it('should not leak state to another vacuum when one vacuum is updated', () => {
+			// Arrange
+			const otherDeviceId = 'test-device-2';
+
+			// Act
+			areaService.setSupportedAreas(mockDeviceId, mockAreas);
+			areaService.setSelectedAreas(mockDeviceId, [1]);
+			areaService.setProgress(mockDeviceId, [
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+			]);
+			areaService.setLastActivelyCleaningState(mockDeviceId, true);
+			areaService.markRestoredRunPending(mockDeviceId);
+
+			// Assert
+			expect(areaService.getSupportedAreas(otherDeviceId)).toEqual([]);
+			expect(areaService.getSelectedAreas(otherDeviceId)).toEqual([]);
+			expect(areaService.getProgress(otherDeviceId)).toEqual([]);
+			expect(areaService.getLastActivelyCleaningState(otherDeviceId)).toBe(false);
+			expect(areaService.consumeRestoredRunPending(otherDeviceId)).toBe(false);
+		});
+
+		it('should empty areas, selection and progress and stop the refresh timer when clearAll is called', () => {
+			// Arrange
+			vi.useFakeTimers();
+			areaService.setSupportedAreas(mockDeviceId, mockAreas);
+			areaService.setSelectedAreas(mockDeviceId, [1]);
+			areaService.setProgress(mockDeviceId, [
+				new ServiceArea.Progress({ areaId: 1, status: ServiceArea.OperationalStatus.Operating }),
+			]);
+			areaService.startPeriodicRefresh(mockDeviceId);
+			expect(vi.getTimerCount()).toBe(1);
+
+			// Act
+			areaService.clearAll();
+
+			// Assert
+			expect(areaService.getSupportedAreas(mockDeviceId)).toEqual([]);
+			expect(areaService.getSelectedAreas(mockDeviceId)).toEqual([]);
+			expect(areaService.getProgress(mockDeviceId)).toEqual([]);
+			expect(vi.getTimerCount()).toBe(0);
+		});
+
+		it('should read the restored-run flag as true once when it was marked pending', () => {
+			// Arrange
+			areaService.markRestoredRunPending(mockDeviceId);
+
+			// Act
+			const first = areaService.consumeRestoredRunPending(mockDeviceId);
+			const second = areaService.consumeRestoredRunPending(mockDeviceId);
+
+			// Assert
+			expect(first).toBe(true);
+			expect(second).toBe(false);
 		});
 	});
 });
