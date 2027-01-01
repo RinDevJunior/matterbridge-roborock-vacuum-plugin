@@ -1,8 +1,8 @@
-import type { MqttClient as MqttLibClient } from 'mqtt';
+import type { ISubscriptionGrant, MqttClient as MqttLibClient } from 'mqtt';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AUTH_ERROR_BACKOFF_MS, MQTT_FORCE_RECONNECT_INTERVAL_MS } from '../../../constants/timeouts.js';
-import type { MessageContext, UserData } from '../../../roborockCommunication/models/index.js';
+import type { MessageContext, RequestMessage, UserData } from '../../../roborockCommunication/models/index.js';
 import { MQTTClient } from '../../../roborockCommunication/mqtt/mqttClient.js';
 import type { ResponseBroadcaster } from '../../../roborockCommunication/routing/listeners/responseBroadcaster.js';
 import { asType, createMockLogger } from '../../helpers/testUtils.js';
@@ -169,6 +169,52 @@ describe('MQTTClient (gap coverage)', () => {
 
 			// Assert
 			expect(mockLogger.info).toHaveBeenCalledWith(expect.stringContaining('Connection subscribed: unknown'));
+		});
+	});
+
+	describe('topic log safety', () => {
+		it('should log the outgoing topic with the user segments redacted and publish the real topic', async () => {
+			// Arrange
+			client['mqttClient'] = libStub;
+			client['connected'] = true;
+			vi.spyOn(client['serializer'], 'serialize').mockReturnValue(
+				asType<ReturnType<(typeof client)['serializer']['serialize']>>({ buffer: Buffer.from([1]) }),
+			);
+			const request = asType<RequestMessage>({
+				toMqttRequest: vi.fn(() => ({ method: 'get_status', params: [], version: '1.0' })),
+			});
+
+			// Act
+			await client['sendInternal']('duid-1', request);
+
+			// Assert
+			const debugText = vi
+				.mocked(mockLogger.debug)
+				.mock.calls.map((call) => call.join(' '))
+				.join('\n');
+			expect(debugText).toContain('sending message to rr/m/i/[REDACTED]/[REDACTED]/duid-1');
+			expect(debugText).not.toContain('uid/');
+			expect(libStub.publish).toHaveBeenCalledWith(
+				expect.stringMatching(/^rr\/m\/i\/uid\/.+\/duid-1$/),
+				expect.anything(),
+				{ qos: 1 },
+			);
+		});
+
+		it('should log the subscription without the user segments of the topic', async () => {
+			// Arrange
+			const subscription = asType<ISubscriptionGrant[]>([{ topic: 'rr/m/o/uid/mqtt-user/#', qos: 1 }]);
+
+			// Act
+			await client['onSubscribe'](null, subscription);
+
+			// Assert
+			const infoText = vi
+				.mocked(mockLogger.info)
+				.mock.calls.map((call) => call.join(' '))
+				.join('\n');
+			expect(infoText).toContain('[REDACTED]');
+			expect(infoText).not.toContain('uid/mqtt-user');
 		});
 	});
 

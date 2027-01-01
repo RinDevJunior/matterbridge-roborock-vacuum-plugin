@@ -10,6 +10,7 @@ import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
 import type { Device } from '../roborockCommunication/models/index.js';
 import { RoborockService } from '../services/roborockService.js';
 import { isSupportedDevice } from '../share/helper.js';
+import { redactSecrets, summarizeDevice } from '../share/logSafety.js';
 import { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
 import { DeviceRegistry } from './deviceRegistry.js';
 import { PlatformConfigManager } from './platformConfigManager.js';
@@ -71,9 +72,9 @@ export class DeviceDiscovery {
 			return false;
 		}
 
-		this.log.debug('Initializing - userData:', debugStringify(userData));
+		this.log.debug('Initializing - userData:', debugStringify(redactSecrets(userData)));
 		const devices = await this.roborockService.listDevices();
-		this.log.notice('Initializing - devices: ', debugStringify(devices));
+		this.log.notice('Initializing - devices: ', devices.map((d) => summarizeDevice(d)).join('; '));
 
 		this.registerSelectableDevices(devices);
 		this.devices = devices;

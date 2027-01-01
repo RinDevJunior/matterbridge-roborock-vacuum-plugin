@@ -223,6 +223,60 @@ describe('DeviceDiscovery (gaps)', () => {
 		});
 	});
 
+	describe('log safety', () => {
+		it('should log no secret from the user data or the devices during initialization', async () => {
+			// Arrange
+			const secretDevice = {
+				...createDevice('duid-1'),
+				localKey: 'FAKE-LOCAL-KEY',
+				pv: '1.0',
+				fv: '02.00.00',
+				store: asPartial<Device['store']>({
+					userData: asPartial<UserData>({
+						token: 'FAKE-TOKEN',
+						rriot: asType<UserData['rriot']>({
+							u: 'FAKE-U',
+							s: 'FAKE-S',
+							h: 'FAKE-H',
+							k: 'FAKE-K',
+							r: { a: 'https://api.example' },
+						}),
+					}),
+				}),
+			};
+			mockAuthenticate.mockResolvedValue({
+				userData: asPartial<UserData>({
+					token: 'FAKE-TOKEN',
+					rriot: asType<UserData['rriot']>({
+						u: 'FAKE-U',
+						s: 'FAKE-S',
+						h: 'FAKE-H',
+						k: 'FAKE-K',
+						r: { a: 'https://api.example' },
+					}),
+				}),
+				shouldContinue: true,
+				isSuccess: false,
+			});
+			mockListDevices.mockResolvedValue([secretDevice]);
+
+			// Act
+			await discovery.discoverDevices();
+
+			// Assert
+			const allLogText = [log.debug, log.notice, log.info, log.warn, log.error, log.log]
+				.flatMap((logFn) => vi.mocked(logFn).mock.calls.map((call) => call.join(' ')))
+				.join('\n');
+			for (const secret of ['FAKE-LOCAL-KEY', 'FAKE-TOKEN', 'FAKE-U', 'FAKE-S', 'FAKE-H', 'FAKE-K']) {
+				expect(allLogText).not.toContain(secret);
+			}
+			expect(log.notice).toHaveBeenCalledWith(
+				'Initializing - devices: ',
+				expect.stringContaining(`Vac duid-1 (model: ${SUPPORTED_MODEL}, protocol: 1.0, firmware: 02.00.00)`),
+			);
+		});
+	});
+
 	describe('server mode device selection', () => {
 		it('should initialize and register only the first vacuum when server mode is disabled', async () => {
 			// Arrange

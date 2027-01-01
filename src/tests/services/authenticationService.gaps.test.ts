@@ -27,6 +27,34 @@ describe('AuthenticationService (gaps)', () => {
 		service = new AuthenticationService(authGateway, logger);
 	});
 
+	it('should log the HTTP error summary without the request headers or password when verification code login fails', async () => {
+		// Arrange
+		const httpError = Object.assign(new Error('Request failed with status code 500'), {
+			code: 'ERR_BAD_RESPONSE',
+			config: {
+				method: 'post',
+				url: 'api/v4/auth/email/login/code',
+				headers: { Authorization: 'Hawk id="FAKE-U",s="FAKE-S"' },
+				data: { password: 'FAKE-PASSWORD' },
+			},
+			response: { status: 500 },
+		});
+		vi.mocked(authGateway.authenticate2FA).mockRejectedValue(httpError);
+		// Act
+		const promise = service.loginWithVerificationCode('user@example.com', '123456');
+		// Assert
+		await expect(promise).rejects.toThrow();
+		const errorText = vi
+			.mocked(logger.error)
+			.mock.calls.map((call) => call.join(' '))
+			.join('\n');
+		expect(errorText).toContain('code=ERR_BAD_RESPONSE');
+		expect(errorText).toContain('status=500');
+		expect(errorText).toContain('url=POST api/v4/auth/email/login/code');
+		expect(errorText).not.toContain('FAKE-U');
+		expect(errorText).not.toContain('FAKE-PASSWORD');
+	});
+
 	it('should wrap a plain string rejection in AuthenticationError when verification code login fails', async () => {
 		// Arrange
 		vi.mocked(authGateway.authenticate2FA).mockRejectedValue('boom');

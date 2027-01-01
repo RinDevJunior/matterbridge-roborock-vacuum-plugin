@@ -1,6 +1,24 @@
 import { AnsiLogger, LogLevel } from 'matterbridge/logger';
 
 import { sensitiveDataRegexReplacements } from '../constants/sensitiveDataRegexReplacements.js';
+import { redactSecrets } from './logSafety.js';
+
+const SENSITIVE_PATTERNS = Object.entries(sensitiveDataRegexReplacements).map(
+	([pattern, replacement]) => [new RegExp(pattern, 'g'), replacement] as const,
+);
+const LEVEL_ORDER: string[] = [
+	LogLevel.DEBUG,
+	LogLevel.INFO,
+	LogLevel.NOTICE,
+	LogLevel.WARN,
+	LogLevel.ERROR,
+	LogLevel.FATAL,
+];
+
+function passes(level: LogLevel, threshold: LogLevel | undefined): boolean {
+	const required = LEVEL_ORDER.indexOf(threshold ?? '');
+	return required >= 0 && LEVEL_ORDER.indexOf(level) >= required;
+}
 
 export class FilterLogger extends AnsiLogger {
 	constructor(
@@ -28,15 +46,30 @@ export class FilterLogger extends AnsiLogger {
 		this.delegate.logName = logName;
 	}
 
+	public isLevelEnabled(level: LogLevel): boolean {
+		const configured = this.delegate.logLevel;
+		// Matterbridge's web log and log file listen at their own level; the plugin logger has no `extLog`.
+		return (
+			configured === undefined ||
+			passes(level, configured) ||
+			(AnsiLogger.getGlobalCallback() !== undefined && passes(level, AnsiLogger.getGlobalCallbackLevel())) ||
+			(AnsiLogger.getGlobalLogfile() !== undefined && passes(level, AnsiLogger.getGlobalLogfileLevel()))
+		);
+	}
+
 	public override log(level: LogLevel, message: string, ...parameters: unknown[]): void {
+		if (!this.isLevelEnabled(level)) return;
+
+		const safeMessage = redactSecrets(message) as string;
+		const safeParameters = parameters.map((p) => redactSecrets(p));
 		if (!this.sanitizeSensitiveLogs) {
-			this.delegate.log(level, message, ...parameters);
+			this.delegate.log(level, safeMessage, ...safeParameters);
 			return;
 		}
 
 		// Filter the log message and parameters
-		const filteredMessage = this.filterSensitive(message);
-		const filteredParameters = parameters.map((p) => this.filterSensitive(p));
+		const filteredMessage = this.filterSensitive(safeMessage);
+		const filteredParameters = safeParameters.map((p) => this.filterSensitive(p));
 
 		// Call the delegate directly (not super.log) to avoid double-logging
 		this.delegate.log(level, filteredMessage, ...filteredParameters);
@@ -57,10 +90,13 @@ export class FilterLogger extends AnsiLogger {
 
 	private filterString(value: string): string {
 		let filtered = value;
-		for (const [pattern, replacement] of Object.entries(sensitiveDataRegexReplacements)) {
-			const regex = new RegExp(pattern, 'g');
+		for (const [regex, replacement] of SENSITIVE_PATTERNS) {
 			filtered = filtered.replace(regex, replacement);
 		}
 		return filtered;
 	}
+}
+
+export function isLogEnabled(logger: AnsiLogger, level: LogLevel): boolean {
+	return !(logger instanceof FilterLogger) || logger.isLevelEnabled(level);
 }

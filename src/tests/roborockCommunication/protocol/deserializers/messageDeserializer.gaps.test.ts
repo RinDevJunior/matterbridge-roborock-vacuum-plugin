@@ -1,10 +1,12 @@
 import CRC32 from 'crc-32';
+import { LogLevel } from 'matterbridge/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProtocolVersion } from '../../../../roborockCommunication/enums/index.js';
 import { MessageContext, Protocol } from '../../../../roborockCommunication/models/index.js';
 import { MessageDeserializer } from '../../../../roborockCommunication/protocol/deserializers/messageDeserializer.js';
 import { MessageSerializerFactory } from '../../../../roborockCommunication/protocol/serializers/messageSerializerFactory.js';
+import { FilterLogger } from '../../../../share/filterLogger.js';
 import { asType, createMockLogger } from '../../../helpers/testUtils.js';
 
 const DUID = 'duid-1';
@@ -50,6 +52,45 @@ describe('MessageDeserializer (gap coverage)', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
+	});
+
+	describe('debug logging guard', () => {
+		beforeEach(() => {
+			vi.spyOn(MessageSerializerFactory.prototype, 'getMessageSerializer').mockReturnValue(
+				asType<ReturnType<MessageSerializerFactory['getMessageSerializer']>>({
+					decode: (payload: Buffer) => payload,
+				}),
+			);
+		});
+
+		it('should build no debug output and return the same map response when the level is INFO', () => {
+			// Arrange
+			mockLogger.logLevel = LogLevel.INFO;
+			const filtered = new FilterLogger(mockLogger);
+			deserializer = new MessageDeserializer(mockContext, filtered);
+			const payload = Buffer.from([1, 2, 3]);
+			const frame = buildFrame(ProtocolVersion.A01, Protocol.map_response, payload);
+
+			// Act
+			const response = deserializer.deserialize(DUID, frame, 'Test');
+
+			// Assert
+			expect(response.get(Protocol.map_response)).toEqual(payload);
+			expect(mockLogger.debug).not.toHaveBeenCalled();
+			expect(mockLogger.log).not.toHaveBeenCalled();
+		});
+
+		it('should log the map response when the debug level is on', () => {
+			// Arrange
+			mockLogger.logLevel = LogLevel.DEBUG;
+			const frame = buildFrame(ProtocolVersion.A01, Protocol.map_response, Buffer.from([1, 2, 3]));
+
+			// Act
+			deserializer.deserialize(DUID, frame, 'Test');
+
+			// Assert
+			expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('deserialized message for map_response'));
+		});
 	});
 
 	describe('deserialize unknown protocol version', () => {

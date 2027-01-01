@@ -20,6 +20,7 @@ import {
 	type RestoredRunSeed,
 	validateSnapshotForRestore,
 } from '../share/cleaningRunSnapshot.js';
+import { summarizeDevice } from '../share/logSafety.js';
 import { NotifyMessageTypes } from '../types/notifyMessageTypes.js';
 import { RoborockVacuumCleaner } from '../types/roborockVacuumCleaner.js';
 import { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
@@ -174,7 +175,7 @@ export class DeviceConfigurator {
 
 		robot.configureHandler(behaviorHandler);
 
-		this.log.info('vacuum:', debugStringify(vacuum));
+		this.log.info('vacuum:', summarizeDevice(vacuum));
 		if (this.platform.validateDevice(robot.deviceName ?? '')) {
 			await this.addDevice(robot);
 		}

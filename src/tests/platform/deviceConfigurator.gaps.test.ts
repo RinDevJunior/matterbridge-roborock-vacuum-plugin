@@ -7,7 +7,7 @@ import { DeviceConfigurator } from '../../platform/deviceConfigurator.js';
 import type { DeviceRegistry } from '../../platform/deviceRegistry.js';
 import type { PlatformConfigManager } from '../../platform/platformConfigManager.js';
 import type { PlatformRunner } from '../../platformRunner.js';
-import { type Device, DeviceModel, DeviceSpecs } from '../../roborockCommunication/models/index.js';
+import { type Device, DeviceModel, DeviceSpecs, type UserData } from '../../roborockCommunication/models/index.js';
 import type { RoborockService } from '../../services/roborockService.js';
 import { configureBehavior } from '../../share/behaviorFactory.js';
 import { NotifyMessageTypes } from '../../types/notifyMessageTypes.js';
@@ -262,6 +262,33 @@ describe('DeviceConfigurator gap coverage', () => {
 	});
 
 	describe('configureDevice', () => {
+		it('should log only a device summary without the local key or user token', async () => {
+			// Arrange
+			const configurator = buildConfigurator([]);
+			const device = makeDevice(DUID, {
+				localKey: 'FAKE-LOCAL-KEY',
+				store: asPartial<Device['store']>({
+					userData: asPartial<UserData>({ token: 'FAKE-TOKEN' }),
+					homeData: { id: 1, name: 'Home', rooms: [], products: [], devices: [], receivedDevices: [] },
+				}),
+			});
+
+			// Act
+			await configurator['configureDevice'](device, roborockService);
+
+			// Assert
+			expect(log.info).toHaveBeenCalledWith(
+				'vacuum:',
+				expect.stringContaining(`Vacuum-${DUID} (model: ${DeviceModel.S7}`),
+			);
+			const infoText = vi
+				.mocked(log.info)
+				.mock.calls.map((call) => call.join(' '))
+				.join('\n');
+			expect(infoText).not.toContain('FAKE-LOCAL-KEY');
+			expect(infoText).not.toContain('FAKE-TOKEN');
+		});
+
 		it('should warn and skip registration when the robot has no deviceName', async () => {
 			const configurator = buildConfigurator([]);
 
@@ -322,7 +349,7 @@ describe('DeviceConfigurator gap coverage', () => {
 			});
 			const rvc = makeRvc(basicOptions, { device });
 
-			const result = await configurator['addDevice'](rvc);
+			await configurator['addDevice'](rvc);
 
 			expect(basicOptions.hardwareVersion).toBe(1);
 			expect(basicOptions.hardwareVersionString).toBe('abc');

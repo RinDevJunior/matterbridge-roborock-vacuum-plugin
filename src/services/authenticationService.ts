@@ -9,6 +9,7 @@ import {
 } from '../errors/index.js';
 import { RoborockAuthGateway } from '../roborockCommunication/adapters/RoborockAuthGateway.js';
 import type { UserData } from '../roborockCommunication/models/index.js';
+import { describeError } from '../share/logSafety.js';
 
 /** Core authentication service handling low-level login operations. */
 export class AuthenticationService {
@@ -25,7 +26,9 @@ export class AuthenticationService {
 			this.logger.notice('Successfully authenticated with verification code');
 			return userdata;
 		} catch (error) {
-			this.logger.error(`Failed to login with verification code: ${debugStringify({ email, error })}`);
+			this.logger.error(
+				`Failed to login with verification code: ${debugStringify({ email, error: describeError(error) })}`,
+			);
 
 			const errorMessage = error instanceof Error ? error.message : String(error);
 			// authClient maps API code 2018 to "Invalid verification code..."; that is a wrong code, not an expiry.

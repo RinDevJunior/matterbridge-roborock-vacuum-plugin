@@ -4,8 +4,10 @@ import https from 'node:https';
 import { AxiosError, AxiosInstance, AxiosStatic, default as axios } from 'axios';
 import * as AxiosLogger from 'axios-logger';
 import axiosRetry from 'axios-retry';
-import { AnsiLogger, debugStringify } from 'matterbridge/logger';
+import { AnsiLogger, LogLevel } from 'matterbridge/logger';
 
+import { isLogEnabled } from '../../share/filterLogger.js';
+import { describeError, redactSecrets } from '../../share/logSafety.js';
 import { ApiResponse, Home, Scene, UserData } from '../models/index.js';
 
 export class RoborockIoTApi {
@@ -39,12 +41,12 @@ export class RoborockIoTApi {
 				},
 				onRetry: (retryCount: number, error: unknown, _requestConfig: unknown) => {
 					this.logger.warn(
-						`Retrying request, attempt #${retryCount} due to error: ${error ? debugStringify(error) : 'unknown'}`,
+						`Retrying request, attempt #${retryCount} due to error: ${error ? describeError(error) : 'unknown'}`,
 					);
 				},
 			});
 		} catch (err: unknown) {
-			this.logger.error(`Failed to configure axios-retry: ${err ? debugStringify(err) : 'unknown'}`);
+			this.logger.error(`Failed to configure axios-retry: ${err ? describeError(err) : 'unknown'}`);
 		}
 
 		this.api.interceptors.request.use((config) => {
@@ -52,37 +54,54 @@ export class RoborockIoTApi {
 				const url = this.api ? new URL(this.api.getUri(config)).pathname : '';
 				config.headers.Authorization = this.getHawkAuthentication(userdata.rriot, url);
 			} catch (error) {
-				this.logger.error(`Failed to initialize RESTAPI ${error ? debugStringify(error) : 'undefined'}`);
+				this.logger.error(`Failed to initialize RESTAPI ${error ? describeError(error) : 'undefined'}`);
 			}
 			return config;
 		});
 
-		this.api.interceptors.request.use((request) => {
-			return AxiosLogger.requestLogger(request, {
-				prefixText: 'Roborock IoT API',
-				dateFormat: 'HH:MM:ss',
-				headers: true,
-				data: true,
-				method: true,
-				url: true,
-				params: true,
-				logger: this.logger.debug.bind(this.logger),
-			});
-		}, AxiosLogger.errorLogger);
+		this.api.interceptors.request.use(
+			(request) => {
+				if (isLogEnabled(this.logger, LogLevel.DEBUG)) {
+					AxiosLogger.requestLogger(
+						{ ...request, data: redactSecrets(request.data), params: redactSecrets(request.params) },
+						{
+							prefixText: 'Roborock IoT API',
+							dateFormat: 'HH:MM:ss',
+							headers: false,
+							data: true,
+							method: true,
+							url: true,
+							params: true,
+							logger: this.logger.debug.bind(this.logger),
+						},
+					);
+				}
+				return request;
+			},
+			(error: unknown) => AxiosLogger.errorLogger(error as never, { data: false }),
+		);
 
-		this.api.interceptors.response.use((response) => {
-			AxiosLogger.responseLogger(response, {
-				prefixText: 'Roborock IoT API',
-				dateFormat: 'HH:MM:ss',
-				headers: true,
-				data: true,
-				status: true,
-				statusText: true,
-				params: true,
-				logger: this.logger.debug.bind(this.logger),
-			});
-			return response;
-		}, AxiosLogger.errorLogger);
+		this.api.interceptors.response.use(
+			(response) => {
+				if (isLogEnabled(this.logger, LogLevel.DEBUG)) {
+					AxiosLogger.responseLogger(
+						{ ...response, data: redactSecrets(response.data) },
+						{
+							prefixText: 'Roborock IoT API',
+							dateFormat: 'HH:MM:ss',
+							headers: false,
+							data: true,
+							status: true,
+							statusText: true,
+							params: true,
+							logger: this.logger.debug.bind(this.logger),
+						},
+					);
+				}
+				return response;
+			},
+			(error: unknown) => AxiosLogger.errorLogger(error as never, { data: false }),
+		);
 	}
 
 	public async getHomeWithProducts(homeId: number): Promise<Home | undefined> {
@@ -147,7 +166,7 @@ export class RoborockIoTApi {
 			this.logger.error('[getHome] Failed to retrieve the home data');
 			return undefined;
 		} catch (error) {
-			this.logger.error(`[getHome] Failed: ${error ? debugStringify(error) : 'unknown'}`);
+			this.logger.error(`[getHome] Failed: ${error ? describeError(error) : 'unknown'}`);
 			return undefined;
 		}
 	}
@@ -162,7 +181,7 @@ export class RoborockIoTApi {
 			this.logger.error('[getHomev2] Failed to retrieve the home data');
 			return undefined;
 		} catch (error) {
-			this.logger.error(`[getHomev2] Failed: ${error ? debugStringify(error) : 'unknown'}`);
+			this.logger.error(`[getHomev2] Failed: ${error ? describeError(error) : 'unknown'}`);
 			return undefined;
 		}
 	}
@@ -177,7 +196,7 @@ export class RoborockIoTApi {
 			this.logger.error('[getHomev3] Failed to retrieve the home data');
 			return undefined;
 		} catch (error) {
-			this.logger.error(`[getHomev3] Failed: ${error ? debugStringify(error) : 'unknown'}`);
+			this.logger.error(`[getHomev3] Failed: ${error ? describeError(error) : 'unknown'}`);
 			return undefined;
 		}
 	}
@@ -192,7 +211,7 @@ export class RoborockIoTApi {
 			this.logger.error('[getScenes] Failed to retrieve scenes');
 			return undefined;
 		} catch (error) {
-			this.logger.error(`[getScenes] Failed: ${error ? debugStringify(error) : 'unknown'}`);
+			this.logger.error(`[getScenes] Failed: ${error ? describeError(error) : 'unknown'}`);
 			return undefined;
 		}
 	}
@@ -207,7 +226,7 @@ export class RoborockIoTApi {
 			this.logger.error('[startScene] Failed to execute scene');
 			return undefined;
 		} catch (error) {
-			this.logger.error(`[startScene] Failed: ${error ? debugStringify(error) : 'unknown'}`);
+			this.logger.error(`[startScene] Failed: ${error ? describeError(error) : 'unknown'}`);
 			return undefined;
 		}
 	}
@@ -222,7 +241,7 @@ export class RoborockIoTApi {
 			this.logger.error('[getCustom] Failed to execute custom request');
 			return undefined;
 		} catch (error) {
-			this.logger.error(`[getCustom] Failed: ${error ? debugStringify(error) : 'unknown'}`);
+			this.logger.error(`[getCustom] Failed: ${error ? describeError(error) : 'unknown'}`);
 			return undefined;
 		}
 	}

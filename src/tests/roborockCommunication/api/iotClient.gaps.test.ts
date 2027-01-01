@@ -1,11 +1,13 @@
 import crypto from 'node:crypto';
 
-import axios, { AxiosInstance, AxiosStatic, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosInstance, AxiosResponse, AxiosStatic, InternalAxiosRequestConfig } from 'axios';
 import axiosRetry, { IAxiosRetryConfig } from 'axios-retry';
+import { AnsiLogger, LogLevel } from 'matterbridge/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoborockIoTApi } from '../../../roborockCommunication/api/iotClient.js';
 import { UserData } from '../../../roborockCommunication/models/index.js';
+import { FilterLogger } from '../../../share/filterLogger.js';
 import { asType, createMockLogger } from '../../helpers/testUtils.js';
 
 vi.mock('axios-retry', () => {
@@ -18,8 +20,11 @@ vi.mock('axios-retry', () => {
 
 type RequestInterceptor = (config: InternalAxiosRequestConfig) => InternalAxiosRequestConfig;
 
+type ResponseInterceptor = (response: AxiosResponse) => AxiosResponse;
+
 function createAxiosStub(url = 'https://api.example/user/homes/1') {
 	const requestInterceptors: RequestInterceptor[] = [];
+	const responseInterceptors: ResponseInterceptor[] = [];
 	const get = vi.fn();
 	const post = vi.fn();
 	const getUri = vi.fn(() => url);
@@ -34,10 +39,15 @@ function createAxiosStub(url = 'https://api.example/user/homes/1') {
 					return requestInterceptors.length - 1;
 				}),
 			},
-			response: { use: vi.fn() },
+			response: {
+				use: vi.fn((fn: ResponseInterceptor) => {
+					responseInterceptors.push(fn);
+					return responseInterceptors.length - 1;
+				}),
+			},
 		},
 	});
-	return { instance, get, post, getUri, requestInterceptors };
+	return { instance, get, post, getUri, requestInterceptors, responseInterceptors };
 }
 
 function createUserData(): UserData {
@@ -226,6 +236,101 @@ describe('RoborockIoTApi (gap coverage)', () => {
 			// Assert
 			expect(result).toBeUndefined();
 			expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('Failed: unknown'));
+		});
+	});
+
+	describe('log safety', () => {
+		function debugText(logger: AnsiLogger): string {
+			return vi
+				.mocked(logger.debug)
+				.mock.calls.map((call) => call.join(' '))
+				.join('\n');
+		}
+
+		it('should log no secret from the request body, params and headers when debug is on', () => {
+			// Arrange
+			const data = { password: 'FAKE-PW', token: 'FAKE-TOKEN' };
+			const params = { localKey: 'FAKE-LOCAL-KEY' };
+			const config = asType<InternalAxiosRequestConfig>({
+				method: 'post',
+				url: 'user/login',
+				headers: {},
+				data,
+				params,
+			});
+			new RoborockIoTApi(createUserData(), mockLogger, factory);
+
+			// Act
+			const result = stub.requestInterceptors[1](config);
+
+			// Assert
+			expect(result).toBe(config);
+			expect(data.password).toBe('FAKE-PW');
+			expect(mockLogger.debug).toHaveBeenCalled();
+			const text = debugText(mockLogger);
+			expect(text).not.toContain('FAKE-PW');
+			expect(text).not.toContain('FAKE-TOKEN');
+			expect(text).not.toContain('FAKE-LOCAL-KEY');
+		});
+
+		it('should return the original response and log a redacted localKey when debug is on', () => {
+			// Arrange
+			const payload = { result: { localKey: 'FAKE-LOCAL-KEY', name: 'kept' } };
+			const response = asType<AxiosResponse>({
+				status: 200,
+				statusText: 'OK',
+				headers: {},
+				config: asType<InternalAxiosRequestConfig>({ method: 'get', url: 'user/homes/1', headers: {} }),
+				data: payload,
+			});
+			new RoborockIoTApi(createUserData(), mockLogger, factory);
+
+			// Act
+			const result = stub.responseInterceptors[0](response);
+
+			// Assert
+			expect(result).toBe(response);
+			expect(payload.result.localKey).toBe('FAKE-LOCAL-KEY');
+			const text = debugText(mockLogger);
+			expect(text).not.toContain('FAKE-LOCAL-KEY');
+			expect(text).toContain('[REDACTED]');
+		});
+
+		it('should not call the HTTP logger when the delegate level is INFO', () => {
+			// Arrange
+			mockLogger.logLevel = LogLevel.INFO;
+			const filtered = new FilterLogger(mockLogger);
+			const config = asType<InternalAxiosRequestConfig>({ method: 'get', url: 'user/homes/1', headers: {} });
+			new RoborockIoTApi(createUserData(), filtered, factory);
+
+			// Act
+			stub.requestInterceptors[1](config);
+			stub.responseInterceptors[0](asType<AxiosResponse>({ data: {}, config, headers: {} }));
+
+			// Assert
+			expect(mockLogger.log).not.toHaveBeenCalled();
+			expect(mockLogger.debug).not.toHaveBeenCalled();
+		});
+
+		it('should log the error without the Authorization header when getHome rejects with an HTTP error', async () => {
+			// Arrange
+			const error = Object.assign(new Error('Request failed with status code 500'), {
+				code: 'ERR_BAD_RESPONSE',
+				config: { method: 'get', url: 'user/homes/1', headers: { Authorization: 'Hawk id="FAKE-U",s="FAKE-S"' } },
+				response: { status: 500 },
+			});
+			stub.get.mockRejectedValue(error);
+			const api = new RoborockIoTApi(createUserData(), mockLogger, factory);
+
+			// Act
+			const result = await api.getHome(1);
+
+			// Assert
+			expect(result).toBeUndefined();
+			expect(mockLogger.error).toHaveBeenCalledWith(
+				'[getHome] Failed: Request failed with status code 500 code=ERR_BAD_RESPONSE status=500 url=GET user/homes/1',
+			);
+			expect(JSON.stringify(vi.mocked(mockLogger.error).mock.calls)).not.toContain('FAKE-U');
 		});
 	});
 
