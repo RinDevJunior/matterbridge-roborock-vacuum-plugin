@@ -8,10 +8,6 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ### Code to do
 
-- [~] T7 **README screenshots are no longer in the npm package** — the six links are now absolute `raw.githubusercontent.com` URLs on `main` — committed, not merged into dev
-- [~] T5 **CI skip: Markdown is not format-checked on skipped PRs** — `build.yml` checks changed `.md` files on the Node 24.x Ubuntu job; not yet run on GitHub (2027-01-01) — committed, not merged into dev
-- [~] T20 **`.github/instructions` files say TypeScript 7** — updated both files (2027-01-01) — committed, not merged into dev
-- [~] T19 **wiki/ submodule** — wiki pushed (5a2d397..1.3.0-rc01) and pointer committed as 3262c85, not pushed (2027-01-01) — pointer committed, not merged into dev
 - [ ] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
@@ -21,7 +17,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ### Waiting for your decision
 
-- [ ] T8 **Settings restructure: changes made while downgraded** — not migrated again; decide whether to handle or document
+- [x] T8 **Settings restructure: changes made while downgraded** — closed: not migrated again by design; documented in CHANGELOG.md
 - [ ] T9 **Known limitation: Idle-code status between Start and first active status** — can clear Pending seed
 - [ ] T10 **Known limitation: mid-run recharge resume and plugin restart mid-run** — decide whether to persist/restore
 
@@ -37,6 +33,10 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ### Finished, not yet archived
 
+- [x] T5 **CI skip: Markdown is not format-checked on skipped PRs** — `build.yml` checks changed `.md` files on the Node 24.x Ubuntu job; not yet seen running on GitHub (2027-01-01) — merged in PR #226
+- [x] T7 **README screenshots are no longer in the npm package** — the six links are now absolute `raw.githubusercontent.com` URLs on `main` — merged in PR #226
+- [x] T19 **wiki/ submodule** — wiki pushed (5a2d397..1.3.0-rc01) and pointer updated (2027-01-01) — merged in PR #226
+- [x] T20 **`.github/instructions` files say TypeScript 7** — updated both files (2027-01-01) — merged in PR #226
 - [x] T6 **Old `.npmignore` let `.cli-session.json` into local packs** — manual publishes ended before the CLI existed, later ones came from CI, and no local tarball was shared (user, 2027-01-01)
 - [x] T18 **buildCleanCommand room collapse (Bug B)** — closed as intended behaviour: selecting all rooms starts a whole-home clean (user decision 2027-01-01)
 - [x] T21 **Duplicate vacuum row fix** — logic and tests merged (PR #212); closed on user report 2027-01-01
