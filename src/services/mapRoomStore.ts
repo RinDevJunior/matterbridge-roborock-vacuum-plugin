@@ -10,7 +10,16 @@ export interface SavedMapRooms {
 
 export type SavedMapRoomsById = Record<string, SavedMapRooms>;
 
+/** Written before a floor switch and removed after the switch back, so an interrupted run can restore the floor. */
+export interface MapRestoreMarker {
+	restoreMapId: number;
+	/** Every floor visited in the run so far, the robot may be on any of them when the run stopped. */
+	targetMapIds: number[];
+	savedAt: number;
+}
+
 const KEY_PREFIX = 'mapRooms-';
+const RESTORE_KEY_PREFIX = 'mapRestore-';
 
 function isRoomMappingData(value: unknown): value is RawRoomMappingData {
 	return (
@@ -61,6 +70,48 @@ export class MapRoomStore {
 			await this.persist.setItem(`${KEY_PREFIX}${duid}`, maps);
 		} catch (error) {
 			this.log.warn(`[${duid}] Failed to save map rooms: ${error instanceof Error ? error.message : String(error)}`);
+		}
+	}
+
+	public async loadRestoreMarker(duid: string): Promise<MapRestoreMarker | undefined> {
+		try {
+			const raw: unknown = await this.persist.getItem(`${RESTORE_KEY_PREFIX}${duid}`);
+			if (!raw || typeof raw !== 'object') return undefined;
+			if (!('restoreMapId' in raw) || !('targetMapIds' in raw) || !('savedAt' in raw)) return undefined;
+			if (
+				typeof raw.restoreMapId !== 'number' ||
+				!Array.isArray(raw.targetMapIds) ||
+				!raw.targetMapIds.every((id: unknown) => typeof id === 'number') ||
+				typeof raw.savedAt !== 'number'
+			) {
+				return undefined;
+			}
+			return { restoreMapId: raw.restoreMapId, targetMapIds: raw.targetMapIds, savedAt: raw.savedAt };
+		} catch (error) {
+			this.log.warn(
+				`[${duid}] Failed to load map restore marker: ${error instanceof Error ? error.message : String(error)}`,
+			);
+			return undefined;
+		}
+	}
+
+	public async saveRestoreMarker(duid: string, marker: MapRestoreMarker): Promise<void> {
+		try {
+			await this.persist.setItem(`${RESTORE_KEY_PREFIX}${duid}`, marker);
+		} catch (error) {
+			this.log.warn(
+				`[${duid}] Failed to save map restore marker: ${error instanceof Error ? error.message : String(error)}`,
+			);
+		}
+	}
+
+	public async clearRestoreMarker(duid: string): Promise<void> {
+		try {
+			await this.persist.removeItem(`${RESTORE_KEY_PREFIX}${duid}`);
+		} catch (error) {
+			this.log.warn(
+				`[${duid}] Failed to clear map restore marker: ${error instanceof Error ? error.message : String(error)}`,
+			);
 		}
 	}
 }

@@ -46,6 +46,8 @@ export class ConnectionService {
 	private readonly localAttempts = new Map<string, { ip: string; client: Client }>();
 	/** Retry timers for vacuums whose IP was not yet reported by the robot. */
 	private readonly ipLookupRetries = new Map<string, BackoffTimer>();
+	/** Delay before reopening the shared UDP listener after it failed. */
+	private readonly udpReopen = new BackoffTimer(LOCAL_RECONNECT_MIN_DELAY_MS, LOCAL_RECONNECT_MAX_DELAY_MS);
 	private emailService: EmailNotificationService | undefined;
 	/** Routers that already have the email listener; all vacuums of one account share a router. */
 	private notifiedRouters = new WeakSet<ClientRouter>();
@@ -120,7 +122,10 @@ export class ConnectionService {
 			if (emailService && !this.notifiedRouters.has(this.clientRouter)) {
 				this.notifiedRouters.add(this.clientRouter);
 				this.clientRouter.registerConnectionListener(
-					new DisconnectNotificationListener(emailService, this.logger, 'MQTT'),
+					// One listener for the shared router: MQTT events are sent as `mqtt-<user>`, local ones as the duid
+					new DisconnectNotificationListener(emailService, this.logger, (source) =>
+						source.startsWith('mqtt-') ? 'MQTT' : 'Local',
+					),
 				);
 			}
 
@@ -376,17 +381,33 @@ export class ConnectionService {
 		if (!this.clientRouter) return;
 
 		this.broadcastTargets.set(device.duid, device);
-		if (this.udpClient) return;
+		this.openUdpListener();
+	}
 
-		const udpClient = new LocalNetworkUDPClient(this.logger);
+	/** Helper: Open the shared UDP listener if a vacuum still waits for a broadcast. */
+	private openUdpListener(): void {
+		if (!this.clientRouter || this.udpClient || this.broadcastTargets.size === 0) return;
+
+		const udpClient: LocalNetworkUDPClient = new LocalNetworkUDPClient(this.logger, () =>
+			this.onUdpListenerFailed(udpClient),
+		);
 		udpClient.registerListener({
 			onMessage: (duid: string, ip: string): Promise<void> => this.onBroadcast(duid, ip),
 		});
-		udpClient.connect();
+		// Set before connect(), which can report a failure at once
 		this.udpClient = udpClient;
+		udpClient.connect();
+	}
+
+	private onUdpListenerFailed(udpClient: LocalNetworkUDPClient): void {
+		if (this.udpClient !== udpClient) return;
+		this.udpClient = undefined;
+		if (!this.clientRouter || this.broadcastTargets.size === 0) return;
+		this.udpReopen.schedule(() => this.openUdpListener());
 	}
 
 	private async onBroadcast(duid: string, ip: string): Promise<void> {
+		this.udpReopen.reset();
 		if (!ip) return;
 		const device = this.broadcastTargets.get(duid);
 		if (!device) return;
@@ -412,6 +433,7 @@ export class ConnectionService {
 	}
 
 	private async closeUdpListener(): Promise<void> {
+		this.udpReopen.reset();
 		const udpClient = this.udpClient;
 		if (!udpClient) return;
 

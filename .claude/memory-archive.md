@@ -297,3 +297,15 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Common Pitfalls (archived Jan 1, 2027, Section cap)
 
 - `updateFromHomeData` sends Error/Battery first, which sets `lastUpdateAt`; `isStale` is then false and cloud state is skipped for connected vacuums (Jan 1, 2027).
+
+## Test Patterns (archived Jan 1, 2027, Section cap)
+
+- **Legacy-key migration tests (Dec 2026, settings-actions):** `migrateLegacySwitches` deletes keys, so assert with `Object.hasOwn(x ?? {}, key)` — `not.toHaveProperty` throws on undefined parents. Module tests mutate `platform.config` via `asType<RoborockPluginPlatformConfig>`.
+
+## Common Pitfalls (archived Jan 1, 2027, PR 235 cap)
+
+- `HelloResponseListener` holds one handler/timer; a superseded waitFor still rejects 10 s later, so stale hello attempts must not mutate shared state once connected.
+
+## Known Patterns (archived Jan 1, 2027, PR 235 cap)
+
+- **Subagent toolsets (macOS, Jul 10 2026):** native `Glob`/`Grep` absent from Task subagents — use `mcp__glob-grep__*`. `LSP` only reachable via deferred ToolSearch in wildcard-tools subagents — don't rely on it in agent definitions.

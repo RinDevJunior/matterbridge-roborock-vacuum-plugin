@@ -4,6 +4,22 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — PR 235 review fixes: six findings (branch fix/shutdown-and-log-volume, uncommitted, unmerged)
+
+**Task:** Fix the six PR 235 review findings (task folder `workspace/pr235-review-fixes/`): other vacuums still added when one connect fails; extra room read; "Local" email label; discovery restarts; repeated room list not saved; robot moved back after an interrupted floor switch.
+**Changes:**
+
+- `src/constants/timeouts.ts`, `src/platform/deviceConfigurator.ts`, `src/services/connectionService.ts` — connect failure keeps the other vacuums; discovery restart fix
+- `src/roborockCommunication/local/udpClient.ts` — UDP listener reopened after an error
+- `src/roborockCommunication/routing/listeners/implementation/disconnectNotificationListener.ts` — "Local" email label
+- `src/services/areaManagementService.ts` — extra room read removed; robot moved back after an interrupted floor switch
+- `src/services/mapRoomStore.ts` — repeated room list saved
+- `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/roborockCommunication/local/udpClient.gaps.test.ts`, `src/tests/roborockCommunication/routing/listeners/disconnectNotificationListener.test.ts`, `src/tests/services/connectionService.localSetup.test.ts`, `src/tests/services/connectionService.test.ts`, `src/tests/services/areaManagementService.gaps.test.ts`, `src/tests/services/areaManagementService.startupMaps.test.ts`, `src/tests/services/mapRoomStore.test.ts` — tests added/updated
+
+**Outcome:** Reviewer APPROVE. Gates pass, including `test:ci` and build. Not tried on a real robot or a multi-vacuum install. Uncommitted, unmerged. Plan approved by user. to_do T90, T97, T99, T100, T102 set to `[~]` with remaining gaps; T106 added.
+
+---
+
 ## 2027-01-01 — T82, T85–T88: review items 9, 12–15 (branch fix/shutdown-and-log-volume, committed locally, unpushed)
 
 **Task:** Review items 9, 12, 13, 14, 15: V1 map request send-only; keep partial TCP frames; break import cycles; split the service area handler and group per-vacuum state; remove dead code and small duplicates.

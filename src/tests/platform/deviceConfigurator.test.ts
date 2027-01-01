@@ -1316,4 +1316,62 @@ describe('DeviceConfigurator', () => {
 			expect(platform.registerDevice).toHaveBeenCalledTimes(2);
 		});
 	});
+
+	describe('vacuum that fails to connect', () => {
+		function createConfiguratorWithConnects(connects: (() => Promise<boolean>)[]): Device[] {
+			const devices = connects.map((_, index) => makeMockDevice(`duid-${index + 1}`));
+			registry = createMockDeviceRegistry({
+				hasDevices: vi.fn().mockReturnValue(true),
+				getAllDevices: vi.fn().mockReturnValue(devices),
+				robotsMap: new Map(),
+			});
+			const connect = vi.mocked(roborockService.initializeMessageClientForLocal);
+			connects.forEach((result) => connect.mockImplementationOnce(result));
+			configurator = new DeviceConfigurator(
+				platform,
+				configManager,
+				registry,
+				() => platformRunner,
+				snackbarMessage,
+				log,
+			);
+			return devices;
+		}
+
+		it.each([
+			{ label: 'an Error', reason: new Error('unreachable') },
+			{ label: 'a string', reason: 'unreachable' },
+		])('should register the other vacuums in order when one rejects with $label', async ({ reason }) => {
+			// Arrange
+			const devices = createConfiguratorWithConnects([
+				() => Promise.resolve(true),
+				vi.fn<() => Promise<boolean>>().mockRejectedValue(reason),
+				() => Promise.resolve(true),
+			]);
+			// Act
+			await configurator.onConfigureDevice(roborockService);
+			// Assert
+			expect(vi.mocked(roborockService.setDeviceRooms).mock.calls.map((call) => call[0])).toEqual([
+				devices[0]?.duid,
+				devices[2]?.duid,
+			]);
+			expect(platform.registerDevice).toHaveBeenCalledTimes(2);
+			expect(log.error).toHaveBeenCalledWith(
+				'Device Vacuum-duid-2 (duid-2) was not added, connecting failed: unreachable',
+			);
+			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining('Vacuum-duid-2'), 5000, 'error');
+			expect(platformRunner.activateHandlerFunctions).toHaveBeenCalled();
+		});
+
+		it('should reject with the first reason and register nothing when every vacuum fails', async () => {
+			// Arrange
+			const first = new Error('first');
+			createConfiguratorWithConnects([() => Promise.reject(first), () => Promise.reject(new Error('second'))]);
+			// Act
+			const run = configurator.onConfigureDevice(roborockService);
+			// Assert
+			await expect(run).rejects.toBe(first);
+			expect(platform.registerDevice).not.toHaveBeenCalled();
+		});
+	});
 });

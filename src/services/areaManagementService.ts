@@ -1,9 +1,12 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import type { AnsiLogger } from 'matterbridge/logger';
 import { debugStringify } from 'matterbridge/logger';
 import { ServiceArea } from 'matterbridge/matter/clusters';
 
 import { ROUTINE_MAP_ID } from '../constants/ids.js';
 import {
+	MAP_RESTORE_MARKER_MAX_AGE_MS,
 	MAP_SWITCH_CONFIRM_ATTEMPTS,
 	MAP_SWITCH_CONFIRM_INTERVAL_MS,
 	MAP_SWITCH_SETTLE_DELAY_MS,
@@ -332,11 +335,12 @@ export class AreaManagementService {
 		this.logger.debug('AreaManagementService - resolveInitialAreas', duid);
 
 		try {
+			const canSwitch = await this.restoreInterruptedSwitch(duid);
 			const mapInfo = await this.fetchAndApplyMapInfo(duid);
 			const maps = mapInfo?.maps.filter((map) => this.isPhysicalMapId(map.id)) ?? [];
 
 			if (this.enableMultipleMap && this.serviceRouting && maps.length > 1) {
-				await this.resolveMultiMapAreas(duid, maps);
+				await this.resolveMultiMapAreas(duid, maps, canSwitch);
 			} else {
 				await this.fetchAndApplyRoomMap(duid, -1);
 			}
@@ -354,8 +358,33 @@ export class AreaManagementService {
 		return { supportedAreas, supportedMaps };
 	}
 
+	/** Switch back to the floor an earlier run left, when that run stopped while reading floors. */
+	private async restoreInterruptedSwitch(duid: string): Promise<boolean> {
+		const marker = await this.mapRoomStore?.loadRestoreMarker(duid);
+		if (!marker) return true;
+
+		const state = await this.readMapState(duid);
+		if (state?.mapId === undefined) return false;
+
+		// Only act when the robot is still exactly where the plugin left it
+		if (marker.targetMapIds.includes(state.mapId) && Date.now() - marker.savedAt <= MAP_RESTORE_MARKER_MAX_AGE_MS) {
+			if (!state.isIdle || !(await this.switchAndConfirm(duid, marker.restoreMapId))) {
+				this.logger.warn(
+					`[${duid}] Could not switch back to map ${marker.restoreMapId} yet, trying again at a later restart`,
+				);
+				return false;
+			}
+			this.logger.info(`[${duid}] Switched back to map ${marker.restoreMapId} after an interrupted map read`);
+			// Rooms may still describe the floor just left
+			await this.delay(MAP_SWITCH_SETTLE_DELAY_MS);
+		}
+
+		await this.mapRoomStore?.clearRestoreMarker(duid);
+		return true;
+	}
+
 	/** Several maps: read the current one, reuse saved rooms, switch only for unknown or re-saved maps. */
-	private async resolveMultiMapAreas(duid: string, maps: MapEntry[]): Promise<void> {
+	private async resolveMultiMapAreas(duid: string, maps: MapEntry[], canSwitch: boolean): Promise<void> {
 		const state = await this.readMapState(duid);
 		const currentMap = maps.find((map) => map.id === state?.mapId);
 		const saved = (await this.mapRoomStore?.load(duid)) ?? {};
@@ -374,12 +403,17 @@ export class AreaManagementService {
 			if (map !== currentMap && (!entry || entry.addTime !== map.addTime)) pending.push(map);
 		}
 
+		// One more try, otherwise the floor the robot is on stays without rooms
+		if (currentMap && !currentWasRead && !this.hasAreasForMap(duid, currentMap.id)) {
+			await this.readMapRooms(duid, currentMap, next);
+		}
+
 		if (!currentMap && this.getSupportedAreas(duid).length === 0) {
 			// Current map unknown: show what the robot returns, never save it
 			await this.fetchAndApplyRoomMap(duid, -1);
 		}
 
-		if (currentMap && pending.length > 0) {
+		if (canSwitch && currentMap && pending.length > 0) {
 			await this.readMapsBySwitching(duid, pending, currentMap.id, next);
 		}
 
@@ -395,14 +429,31 @@ export class AreaManagementService {
 		}
 	}
 
-	private async readMapRooms(duid: string, map: MapEntry, next: SavedMapRoomsById): Promise<boolean> {
+	/** `previousRooms`: list of the floor the robot just left, to catch an answer that still describes it. */
+	private async readMapRooms(
+		duid: string,
+		map: MapEntry,
+		next: SavedMapRoomsById,
+		previousRooms?: RawRoomMappingData,
+	): Promise<boolean> {
 		if (!this.serviceRouting) return false;
 		try {
-			const rooms = await this.serviceRouting.getRoomMap(duid, map.id);
+			let rooms = await this.serviceRouting.getRoomMap(duid, map.id);
+			if (previousRooms && isDeepStrictEqual(rooms, previousRooms)) {
+				await this.delay(MAP_SWITCH_SETTLE_DELAY_MS);
+				rooms = await this.serviceRouting.getRoomMap(duid, map.id);
+			}
 			// An empty answer can also mean a timeout, so it is never saved
 			if (!rooms || rooms.length === 0) return false;
+			const sameAsPrevious = previousRooms !== undefined && isDeepStrictEqual(rooms, previousRooms);
+			// A saved list of this floor is safer than one that may belong to the previous floor
+			if (sameAsPrevious && next[map.id]) return false;
 			this.applyRoomMapData(duid, rooms, map.id);
-			next[map.id] = { addTime: map.addTime, rooms };
+			if (sameAsPrevious) {
+				this.logger.info(`[${duid}] Map ${map.id} reports the same rooms as the previous floor, not saving them`);
+			} else {
+				next[map.id] = { addTime: map.addTime, rooms };
+			}
 			return true;
 		} catch (err) {
 			this.logger.error(`AreaManagementService - reading rooms of map ${map.id} failed for ${duid}: ${String(err)}`);
@@ -418,6 +469,8 @@ export class AreaManagementService {
 	): Promise<void> {
 		let switched = false;
 		let unconfirmed = false;
+		let previousRooms = next[currentMapId]?.rooms;
+		const targetMapIds: number[] = [];
 		for (const map of maps) {
 			const state = await this.readMapState(duid);
 			if (!state?.isIdle) {
@@ -425,25 +478,40 @@ export class AreaManagementService {
 				break;
 			}
 			switched = true;
+			targetMapIds.push(map.id);
+			await this.mapRoomStore?.saveRestoreMarker(duid, {
+				restoreMapId: currentMapId,
+				targetMapIds: [...targetMapIds],
+				savedAt: Date.now(),
+			});
 			if (!(await this.switchAndConfirm(duid, map.id))) {
 				this.logger.warn(`[${duid}] Map ${map.id} did not load, remaining maps will be read at a later restart`);
 				unconfirmed = true;
 				break;
 			}
-			await this.readMapRooms(duid, map, next);
+			// Only an accepted read replaces the list of the floor just left
+			if (await this.readMapRooms(duid, map, next, previousRooms)) {
+				previousRooms = next[map.id]?.rooms ?? previousRooms;
+			}
 		}
 
 		if (!switched) return;
 		if (unconfirmed) {
-			await new Promise<void>((resolve) => setTimeout(resolve, MAP_SWITCH_SETTLE_DELAY_MS));
+			await this.delay(MAP_SWITCH_SETTLE_DELAY_MS);
 		}
-		if (!(await this.switchAndConfirm(duid, currentMapId))) {
-			this.logger.warn(
-				unconfirmed
-					? `[${duid}] Could not confirm switch back to map ${currentMapId}, the robot may be on a different floor`
-					: `[${duid}] Could not switch back to map ${currentMapId}, please select it in the Roborock app`,
-			);
+		if (await this.switchAndConfirm(duid, currentMapId)) {
+			await this.mapRoomStore?.clearRestoreMarker(duid);
+			return;
 		}
+		this.logger.warn(
+			unconfirmed
+				? `[${duid}] Could not confirm switch back to map ${currentMapId}, the robot may be on a different floor`
+				: `[${duid}] Could not switch back to map ${currentMapId}, please select it in the Roborock app`,
+		);
+	}
+
+	private delay(ms: number): Promise<void> {
+		return new Promise<void>((resolve) => setTimeout(resolve, ms));
 	}
 
 	/** `switchMap` does not wait for the robot, so poll until it reports the target map. Never throws. */
@@ -455,7 +523,7 @@ export class AreaManagementService {
 			return false;
 		}
 		for (let attempt = 0; attempt < MAP_SWITCH_CONFIRM_ATTEMPTS; attempt++) {
-			await new Promise<void>((resolve) => setTimeout(resolve, MAP_SWITCH_CONFIRM_INTERVAL_MS));
+			await this.delay(MAP_SWITCH_CONFIRM_INTERVAL_MS);
 			if ((await this.readMapState(duid))?.mapId === mapId) return true;
 		}
 		return false;

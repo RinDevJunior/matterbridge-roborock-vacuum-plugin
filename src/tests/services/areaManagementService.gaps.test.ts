@@ -314,7 +314,7 @@ describe('AreaManagementService gap coverage', () => {
 			vi.mocked(routing.switchMap).mockImplementation(async (_duid, mapId) => {
 				activeMap = mapId;
 			});
-			vi.mocked(routing.getRoomMap).mockResolvedValueOnce(STARTUP_RAW).mockResolvedValueOnce(STARTUP_RAW);
+			vi.mocked(routing.getRoomMap).mockResolvedValue(STARTUP_RAW);
 
 			const pending = service.resolveInitialAreas(mockDeviceId);
 			await vi.runAllTimersAsync();

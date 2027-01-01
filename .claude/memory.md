@@ -29,7 +29,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Config mirror (`configMigration.ts`, Dec 26):** `mirrorOldSettings` copies new values back to old paths (`SETTINGS_MIRRORS`); hidden `oldSettingsCopied` marker stops step 2 re-running.
 - Conditional settings use `dependencies` + `if/then` inside their schema section (`cleanModes`, `email`, ...); there is no master "advanced" switch.
 - **Agent frontmatter:** `effort`/`maxTurns` after `color`, before `tools`; `tools` MUST be a comma-separated string — YAML block lists silently fail and the subagent falls back to Read/Write/Edit/Bash only.
-- **Subagent toolsets (macOS, Jul 10 2026):** native `Glob`/`Grep` absent from Task subagents — use `mcp__glob-grep__*`. `LSP` only reachable via deferred ToolSearch in wildcard-tools subagents — don't rely on it in agent definitions.
+- Connection listener events carry `mqtt-<user>` for MQTT and the duid for local.
 - **Mode enum name lookup (Oct 18, 2026):** `cleanModeUtils.ts` resolves `MopWaterFlow[str]`/`MopRoute[str]` by member NAME, so new members (Min/Max/Extreme/SmartWater/DeepPlusCn) now accept those config strings instead of falling back.
 - **format:ci rewrites files:** it reflows edited code (e.g. `(x) =>` arrows, wrapped args); re-Read the file before any further edit.
 - **Subagent task tracking:** `TaskCreate`/`TaskUpdate`/`TodoWrite` never reach Task subagents (Jul 10 2026) — don't list in frontmatter; EM tracks steps in main session, subagents report plain text.
@@ -58,7 +58,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 ## Test Patterns
 
-- **Legacy-key migration tests (Dec 2026, settings-actions):** `migrateLegacySwitches` deletes keys, so assert with `Object.hasOwn(x ?? {}, key)` — `not.toHaveProperty` throws on undefined parents. Module tests mutate `platform.config` via `asType<RoborockPluginPlatformConfig>`.
 - **Factory-built platform tests (config migration):** use `initializePlugin` + `setReadOnlyProperty(p,'log',…)`, stub `saveConfig` (BroadcastChannel). Legacy keys must be set BEFORE construction.
 
 - **Schema-shape tests (Dec 2026):** `schemaShapeLock.test.ts` walks properties/items/dependencies then/else/allOf/$ref (skips `if`) and compares sorted `path: type` lines.
@@ -71,11 +70,13 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 - **Phase 1 frame/throttle tests (Jan 1, 2027):** `consume` mock on ChunkBuffer; `vi.advanceTimersByTime(9_999)` then `1` proves the 10 s gap; `delete mock.method` tests the optional-method path.
 
+- **Shared-stub identity (Jan 1, 2027):** `udpStub` is one object per `new`; stale-client guards need `mockImplementationOnce` returning a distinct client. Floor mocks need different rooms per map id.
+
 ## Common Pitfalls
 
 <!-- Things to avoid — bugs found, anti-patterns, footguns -->
 
-- HelloResponseListener holds one handler/timer; a superseded waitFor still rejects 10 s later, so stale hello attempts must not mutate shared state once connected.
+- A single-target restore marker overwritten per switch loses the floor when a run stops between switches.
 - CI skip (`scripts/detect-ci-changes.mjs`) masks only listed version fields; a bump that writes a version to a new place runs full CI until added.
 - Confirming a switch back by `map_status` proves nothing if the first switch was never confirmed.
 - `container.destroy()` does not cancel a running `resolveInitialAreas`; restore steps are lost on shutdown.

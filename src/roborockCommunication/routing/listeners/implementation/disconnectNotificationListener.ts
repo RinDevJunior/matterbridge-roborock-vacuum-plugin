@@ -16,29 +16,29 @@ export class DisconnectNotificationListener implements AbstractConnectionListene
 	public constructor(
 		private readonly emailService: NotificationSender,
 		private readonly logger: AnsiLogger,
-		private readonly connectionType: ConnectionType,
+		private readonly connectionType: ConnectionType | ((source: string) => ConnectionType),
 	) {}
 
 	public async onDisconnected(duid: string, message: string): Promise<void> {
 		if (this.isSameOutage(duid, 'disconnected')) return;
 
 		this.logger.warn(
-			`[DisconnectNotificationListener] ${duid} ${this.connectionType} disconnected — sending email notification`,
+			`[DisconnectNotificationListener] ${duid} ${this.typeOf(duid)} disconnected — sending email notification`,
 		);
 		await this.emailService.send(
-			`[Roborock] ${this.connectionType} connection dropped: ${duid}`,
-			`Device ${duid} lost its ${this.connectionType} connection.\n\nReason: ${message}\nTime: ${new Date().toISOString()}`,
+			`[Roborock] ${this.typeOf(duid)} connection dropped: ${duid}`,
+			`Device ${duid} lost its ${this.typeOf(duid)} connection.\n\nReason: ${message}\nTime: ${new Date().toISOString()}`,
 		);
 	}
 
 	public async onConnected(duid: string): Promise<void> {
 		this.lastFailureAt.delete(duid);
 		this.logger.info(
-			`[DisconnectNotificationListener] ${duid} ${this.connectionType} connected — sending email notification`,
+			`[DisconnectNotificationListener] ${duid} ${this.typeOf(duid)} connected — sending email notification`,
 		);
 		await this.emailService.send(
-			`[Roborock] ${this.connectionType} connection established: ${duid}`,
-			`Device ${duid} successfully connected via ${this.connectionType}.\n\nTime: ${new Date().toISOString()}`,
+			`[Roborock] ${this.typeOf(duid)} connection established: ${duid}`,
+			`Device ${duid} successfully connected via ${this.typeOf(duid)}.\n\nTime: ${new Date().toISOString()}`,
 		);
 	}
 
@@ -46,11 +46,11 @@ export class DisconnectNotificationListener implements AbstractConnectionListene
 		if (this.isSameOutage(duid, 'error')) return;
 
 		this.logger.warn(
-			`[DisconnectNotificationListener] ${duid} ${this.connectionType} error — sending email notification`,
+			`[DisconnectNotificationListener] ${duid} ${this.typeOf(duid)} error — sending email notification`,
 		);
 		await this.emailService.send(
-			`[Roborock] ${this.connectionType} connection error: ${duid}`,
-			`Device ${duid} encountered a ${this.connectionType} connection error.\n\nError: ${message}\nTime: ${new Date().toISOString()}`,
+			`[Roborock] ${this.typeOf(duid)} connection error: ${duid}`,
+			`Device ${duid} encountered a ${this.typeOf(duid)} connection error.\n\nError: ${message}\nTime: ${new Date().toISOString()}`,
 		);
 	}
 
@@ -58,11 +58,11 @@ export class DisconnectNotificationListener implements AbstractConnectionListene
 		if (this.isSameOutage(duid, 'went offline')) return;
 
 		this.logger.warn(
-			`[DisconnectNotificationListener] ${duid} ${this.connectionType} went offline — sending email notification`,
+			`[DisconnectNotificationListener] ${duid} ${this.typeOf(duid)} went offline — sending email notification`,
 		);
 		await this.emailService.send(
-			`[Roborock] ${this.connectionType} connection offline: ${duid}`,
-			`Device ${duid} lost network connectivity on ${this.connectionType}.\n\nTime: ${new Date().toISOString()}`,
+			`[Roborock] ${this.typeOf(duid)} connection offline: ${duid}`,
+			`Device ${duid} lost network connectivity on ${this.typeOf(duid)}.\n\nTime: ${new Date().toISOString()}`,
 		);
 	}
 
@@ -70,11 +70,11 @@ export class DisconnectNotificationListener implements AbstractConnectionListene
 		if (this.isSameOutage(duid, 'connection closed')) return;
 
 		this.logger.warn(
-			`[DisconnectNotificationListener] ${duid} ${this.connectionType} connection closed — sending email notification`,
+			`[DisconnectNotificationListener] ${duid} ${this.typeOf(duid)} connection closed — sending email notification`,
 		);
 		await this.emailService.send(
-			`[Roborock] ${this.connectionType} connection closed: ${duid}`,
-			`Device ${duid} ${this.connectionType} connection was closed.\n\nTime: ${new Date().toISOString()}`,
+			`[Roborock] ${this.typeOf(duid)} connection closed: ${duid}`,
+			`Device ${duid} ${this.typeOf(duid)} connection was closed.\n\nTime: ${new Date().toISOString()}`,
 		);
 	}
 
@@ -91,8 +91,12 @@ export class DisconnectNotificationListener implements AbstractConnectionListene
 		if (previous === undefined || now - previous >= OUTAGE_EMAIL_QUIET_PERIOD_MS) return false;
 
 		this.logger.debug(
-			`[DisconnectNotificationListener] ${duid} ${this.connectionType} ${event} — same outage, no new email`,
+			`[DisconnectNotificationListener] ${duid} ${this.typeOf(duid)} ${event} — same outage, no new email`,
 		);
 		return true;
+	}
+
+	private typeOf(source: string): ConnectionType {
+		return typeof this.connectionType === 'function' ? this.connectionType(source) : this.connectionType;
 	}
 }

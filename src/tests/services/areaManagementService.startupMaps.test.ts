@@ -2,6 +2,7 @@ import type { AnsiLogger } from 'matterbridge/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+	MAP_RESTORE_MARKER_MAX_AGE_MS,
 	MAP_SWITCH_CONFIRM_ATTEMPTS,
 	MAP_SWITCH_CONFIRM_INTERVAL_MS,
 	MAP_SWITCH_SETTLE_DELAY_MS,
@@ -50,6 +51,13 @@ function createMapInfo(specs: MapSpec[]): MapInfo {
 			rooms: spec.withRooms === true ? LIST_ROOMS : [],
 		})),
 	} satisfies MultipleMapDto);
+}
+
+function twoMaps(): MapInfo {
+	return createMapInfo([
+		{ id: 0, addTime: 100 },
+		{ id: 2, addTime: 100 },
+	]);
 }
 
 function createMockRoutingService() {
@@ -105,6 +113,10 @@ describe('AreaManagementService startup with several maps', () => {
 				items.set(key, value);
 				return {};
 			}),
+		});
+		vi.mocked(persist.removeItem).mockImplementation(async (key) => {
+			items.delete(key);
+			return asPartial<Awaited<ReturnType<typeof persist.removeItem>>>({});
 		});
 		store = new MapRoomStore(persist, logger);
 		service = new AreaManagementService(logger, routing, false, true, store);
@@ -634,6 +646,254 @@ describe('AreaManagementService startup with several maps', () => {
 			const result = await unrouted['readMapRooms'](DUID, createMapInfo([{ id: 0, addTime: 100 }]).maps[0], {});
 			// Assert
 			expect(result).toBe(false);
+		});
+	});
+
+	describe('current floor read', () => {
+		beforeEach(() => {
+			vi.mocked(routing.getMapInfo).mockResolvedValue(twoMaps());
+		});
+
+		function readsOf(mapId: number): number {
+			return vi.mocked(routing.getRoomMap).mock.calls.filter((call) => call[1] === mapId).length;
+		}
+
+		it('should read the current floor again and save it when the first answer is empty', async () => {
+			// Arrange
+			simulateRobot(0, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_2 });
+			vi.mocked(routing.getRoomMap).mockResolvedValueOnce([]);
+			// Act
+			const result = await startService();
+			// Assert
+			expect(result.supportedAreas.some((area) => area.mapId === 0)).toBe(true);
+			expect(savedAfterStart()).toMatchObject({ '0': { addTime: 100, rooms: ROOMS_MAP_0 } });
+		});
+
+		it('should read the current floor exactly twice and still read other floors when both answers are empty', async () => {
+			// Arrange
+			simulateRobot(0, { 0: [], 2: ROOMS_MAP_2 });
+			// Act
+			await startService();
+			// Assert
+			expect(readsOf(0)).toBe(2);
+			expect(readsOf(2)).toBe(1);
+			expect(savedAfterStart()).toEqual({ '2': { addTime: 100, rooms: ROOMS_MAP_2 } });
+		});
+
+		it('should not read the current floor again when saved rooms exist', async () => {
+			// Arrange
+			seedStore({ '0': { addTime: 100, rooms: ROOMS_MAP_0 }, '2': { addTime: 100, rooms: ROOMS_MAP_2 } });
+			simulateRobot(0, { 0: [] });
+			// Act
+			await startService();
+			// Assert
+			expect(readsOf(0)).toBe(1);
+		});
+	});
+
+	describe('rooms still describing the previous floor', () => {
+		beforeEach(() => {
+			vi.mocked(routing.getMapInfo).mockResolvedValue(twoMaps());
+			simulateRobot(0, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_0 });
+		});
+
+		it('should save the second answer when only the first one matches the previous floor', async () => {
+			// Arrange
+			vi.mocked(routing.getRoomMap)
+				.mockResolvedValueOnce(ROOMS_MAP_0)
+				.mockResolvedValueOnce(ROOMS_MAP_0)
+				.mockResolvedValueOnce(ROOMS_MAP_2);
+			// Act
+			const result = await startService();
+			// Assert
+			expect(savedAfterStart()).toMatchObject({ '2': { addTime: 100, rooms: ROOMS_MAP_2 } });
+			expect(result.supportedAreas.filter((area) => area.mapId === 2)).toHaveLength(ROOMS_MAP_2.length);
+		});
+
+		it('should show but not save rooms that still match the previous floor when nothing is saved', async () => {
+			// Act
+			const result = await startService();
+			// Assert
+			expect(result.supportedAreas.some((area) => area.mapId === 2)).toBe(true);
+			expect(savedAfterStart()).not.toHaveProperty('2');
+			expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('same rooms as the previous floor'));
+		});
+
+		it('should keep comparing with the last accepted list when a repeated list is rejected', async () => {
+			// Arrange
+			vi.mocked(routing.getMapInfo).mockResolvedValue(
+				createMapInfo([
+					{ id: 0, addTime: 100 },
+					{ id: 2, addTime: 100 },
+					{ id: 3, addTime: 100 },
+				]),
+			);
+			seedStore({ '2': { addTime: 50, rooms: ROOMS_OLD } });
+			simulateRobot(0, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_0, 3: ROOMS_MAP_0 });
+			// Act
+			await startService();
+			// Assert
+			expect(savedAfterStart()).toMatchObject({ '2': { addTime: 50, rooms: ROOMS_OLD } });
+			expect(savedAfterStart()).not.toHaveProperty('3');
+		});
+
+		it('should keep the saved entry when both answers match the previous floor', async () => {
+			// Arrange
+			seedStore({ '2': { addTime: 50, rooms: ROOMS_OLD } });
+			// Act
+			const result = await startService();
+			// Assert
+			expect(savedAfterStart()).toMatchObject({ '2': { addTime: 50, rooms: ROOMS_OLD } });
+			expect(result.supportedAreas.filter((area) => area.mapId === 2)).toHaveLength(ROOMS_OLD.length);
+		});
+	});
+
+	describe('interrupted floor switch', () => {
+		const MARKER_KEY = `mapRestore-${DUID}`;
+
+		function seedMarker(ageMs = 0): void {
+			items.set(MARKER_KEY, { restoreMapId: 0, targetMapIds: [2], savedAt: Date.now() - ageMs });
+		}
+
+		function seedBothFloors(): void {
+			seedStore({ '0': { addTime: 100, rooms: ROOMS_MAP_0 }, '2': { addTime: 100, rooms: ROOMS_MAP_2 } });
+		}
+
+		beforeEach(() => {
+			vi.mocked(routing.getMapInfo).mockResolvedValue(twoMaps());
+		});
+
+		it('should keep a marker while switching and remove it after the switch back is confirmed', async () => {
+			// Arrange
+			simulateRobot(0, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_2 });
+			const markers: unknown[] = [];
+			let active = 0;
+			vi.mocked(routing.switchMap).mockImplementation(async (_duid, mapId) => {
+				markers.push(items.get(MARKER_KEY));
+				active = mapId;
+			});
+			vi.mocked(routing.getMapState).mockImplementation(async () => ({ mapId: active, isIdle: true }));
+			// Act
+			await startService();
+			// Assert
+			expect(markers[0]).toMatchObject({ restoreMapId: 0, targetMapIds: [2] });
+			expect(items.has(MARKER_KEY)).toBe(false);
+		});
+
+		it('should keep the marker when the switch back is not confirmed', async () => {
+			// Arrange
+			simulateRobot(0, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_2 });
+			let active = 0;
+			vi.mocked(routing.switchMap).mockImplementation(async (_duid, mapId) => {
+				if (mapId === 2) active = 2;
+			});
+			vi.mocked(routing.getMapState).mockImplementation(async () => ({ mapId: active, isIdle: true }));
+			// Act
+			await startService();
+			// Assert
+			expect(items.get(MARKER_KEY)).toMatchObject({ restoreMapId: 0, targetMapIds: [2] });
+		});
+
+		it.each([0, MAP_RESTORE_MARKER_MAX_AGE_MS])(
+			'should switch back first and clear a marker aged %i ms when the robot is idle on the target floor',
+			async (age) => {
+				// Arrange
+				seedMarker(age);
+				seedBothFloors();
+				simulateRobot(2, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_2 });
+				// Act
+				await startService();
+				// Assert
+				expect(vi.mocked(routing.switchMap).mock.calls).toEqual([[DUID, 0]]);
+				expect(vi.mocked(routing.switchMap).mock.invocationCallOrder[0]).toBeLessThan(
+					vi.mocked(routing.getMapInfo).mock.invocationCallOrder[0] ?? 0,
+				);
+				expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('Switched back to map 0'));
+				expect(items.has(MARKER_KEY)).toBe(false);
+			},
+		);
+
+		it.each([
+			{ label: 'the robot is on another floor', activeMap: 0, age: 0 },
+			{ label: 'the marker is too old', activeMap: 2, age: MAP_RESTORE_MARKER_MAX_AGE_MS + 1 },
+		])('should clear the marker without switching when $label', async ({ activeMap, age }) => {
+			// Arrange
+			seedMarker(age);
+			seedBothFloors();
+			simulateRobot(activeMap, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_2 });
+			// Act
+			await startService();
+			// Assert
+			expect(routing.switchMap).not.toHaveBeenCalled();
+			expect(items.has(MARKER_KEY)).toBe(false);
+		});
+
+		it.each([
+			{ label: 'the robot is busy', firstState: { mapId: 2, isIdle: false } },
+			{ label: 'the robot state is unknown', firstState: undefined },
+		])('should keep the marker and not switch floors in this run when $label', async ({ firstState }) => {
+			// Arrange
+			seedMarker();
+			simulateRobot(2, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_2 });
+			vi.mocked(routing.getMapState).mockResolvedValueOnce(firstState);
+			// Act
+			await startService();
+			// Assert
+			expect(routing.switchMap).not.toHaveBeenCalled();
+			expect(items.has(MARKER_KEY)).toBe(true);
+		});
+
+		it('should keep the marker and switch no further when the restoring switch is not confirmed', async () => {
+			// Arrange
+			seedMarker();
+			simulateRobot(2, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_2 });
+			vi.mocked(routing.switchMap).mockResolvedValue(undefined);
+			// Act
+			await startService();
+			// Assert
+			expect(vi.mocked(routing.switchMap).mock.calls).toEqual([[DUID, 0]]);
+			expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Could not switch back to map 0 yet'));
+			expect(items.has(MARKER_KEY)).toBe(true);
+		});
+
+		it('should restore the floor at the next start when a run stopped on an earlier target floor', async () => {
+			// Arrange
+			vi.mocked(routing.getMapInfo).mockResolvedValue(
+				createMapInfo([
+					{ id: 0, addTime: 100 },
+					{ id: 2, addTime: 100 },
+					{ id: 3, addTime: 100 },
+				]),
+			);
+			simulateRobot(0, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_2, 3: ROOMS_OLD });
+			let active = 0;
+			vi.mocked(routing.switchMap).mockImplementation(async (_duid, mapId) => {
+				if (mapId === 2) active = 2;
+			});
+			vi.mocked(routing.getMapState).mockImplementation(async () => ({ mapId: active, isIdle: true }));
+			await startService();
+			const leftMarker = items.get(MARKER_KEY);
+			vi.mocked(routing.switchMap).mockClear();
+			vi.mocked(routing.switchMap).mockImplementation(async (_duid, mapId) => {
+				active = mapId;
+			});
+			// Act
+			await startService(new AreaManagementService(logger, routing, false, true, store));
+			// Assert
+			expect(leftMarker).toMatchObject({ restoreMapId: 0, targetMapIds: [2, 3] });
+			expect(vi.mocked(routing.switchMap).mock.calls[0]).toEqual([DUID, 0]);
+			expect(active).toBe(0);
+			expect(items.has(MARKER_KEY)).toBe(false);
+		});
+
+		it('should still switch floors and back when there is no room store', async () => {
+			// Arrange
+			simulateRobot(0, { 0: ROOMS_MAP_0, 2: ROOMS_MAP_2 });
+			const storeless = new AreaManagementService(logger, routing, false, true);
+			// Act
+			await startService(storeless);
+			// Assert
+			expect(vi.mocked(routing.switchMap).mock.calls.map((call) => call[1])).toEqual([2, 0]);
 		});
 	});
 });

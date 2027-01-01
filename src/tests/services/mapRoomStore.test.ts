@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RawRoomMappingData } from '../../roborockCommunication/models/index.js';
 import { MapRoomStore, type SavedMapRoomsById } from '../../services/mapRoomStore.js';
-import { createMockLocalStorage, createMockLogger } from '../helpers/testUtils.js';
+import { asPartial, createMockLocalStorage, createMockLogger } from '../helpers/testUtils.js';
 
 const DUID = 'duid-1';
 const ROOMS: RawRoomMappingData = [
@@ -159,6 +159,71 @@ describe('MapRoomStore', () => {
 				// Assert
 				expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining(`Failed to ${action}`));
 				expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('disk gone'));
+			},
+		);
+	});
+
+	describe('restore marker', () => {
+		const MARKER_KEY = `mapRestore-${DUID}`;
+		const MARKER = { restoreMapId: 0, targetMapIds: [2, 3], savedAt: 1000 };
+
+		it('should return the marker after save and undefined after clear', async () => {
+			// Arrange
+			vi.mocked(persist.removeItem).mockImplementation(async (key) => {
+				items.delete(key);
+				return asPartial<Awaited<ReturnType<typeof persist.removeItem>>>({});
+			});
+			// Act
+			await store.saveRestoreMarker(DUID, MARKER);
+			const saved = await store.loadRestoreMarker(DUID);
+			await store.clearRestoreMarker(DUID);
+			const cleared = await store.loadRestoreMarker(DUID);
+			// Assert
+			expect(saved).toEqual(MARKER);
+			expect(persist.removeItem).toHaveBeenCalledWith(MARKER_KEY);
+			expect(cleared).toBeUndefined();
+		});
+
+		it.each([
+			'garbage',
+			{},
+			{ restoreMapId: 0 },
+			{ restoreMapId: 0, targetMapIds: [2] },
+			{ ...MARKER, restoreMapId: '0' },
+			{ ...MARKER, targetMapIds: 2 },
+			{ ...MARKER, targetMapIds: ['2'] },
+			{ ...MARKER, targetMapIds: [2, null] },
+			{ ...MARKER, savedAt: '1000' },
+		])('should return undefined when the stored marker is %j', async (value) => {
+			// Arrange
+			items.set(MARKER_KEY, value);
+			// Act
+			const loaded = await store.loadRestoreMarker(DUID);
+			// Assert
+			expect(loaded).toBeUndefined();
+		});
+
+		it.each([new Error('disk gone'), 'disk gone'])(
+			'should warn and never reject when storage fails with %s',
+			async (failure) => {
+				// Arrange
+				const failing = createMockLocalStorage({
+					getItem: vi.fn().mockRejectedValue(failure),
+					setItem: vi.fn().mockRejectedValue(failure),
+				});
+				vi.mocked(failing.removeItem).mockRejectedValue(failure);
+				const failingStore = new MapRoomStore(failing, logger);
+				// Act
+				const loaded = await failingStore.loadRestoreMarker(DUID);
+				await failingStore.saveRestoreMarker(DUID, MARKER);
+				await failingStore.clearRestoreMarker(DUID);
+				// Assert
+				expect(loaded).toBeUndefined();
+				for (const action of ['load', 'save', 'clear']) {
+					expect(logger.warn).toHaveBeenCalledWith(
+						expect.stringMatching(new RegExp(`Failed to ${action} map restore marker: .*disk gone`)),
+					);
+				}
 			},
 		);
 	});

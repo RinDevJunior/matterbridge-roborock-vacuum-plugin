@@ -32,6 +32,7 @@ import type { Client } from '../../roborockCommunication/routing/client.js';
 import { ClientRouter } from '../../roborockCommunication/routing/clientRouter.js';
 import ClientManager from '../../services/clientManager.js';
 import { ConnectionService } from '../../services/connectionService.js';
+import { EmailNotificationService } from '../../services/emailNotificationService.js';
 import { MessageRoutingService } from '../../services/messageRoutingService.js';
 import { asPartial, asType, makeLocalClientStub, makeLogger, makeMockClientRouter } from '../testUtils.js';
 
@@ -436,6 +437,34 @@ describe('ConnectionService', () => {
 			await service.initializeMessageClient(mockDevice, mockUserData);
 
 			expect(mockClientRouter.isReady).toHaveBeenCalled();
+		});
+	});
+
+	describe('email notification connection type', () => {
+		it.each([
+			{ source: 'test-duid-123', expected: 'Local' },
+			{ source: 'mqtt-user-id-123', expected: 'MQTT' },
+		])('should label an event from $source as $expected', async ({ source, expected }) => {
+			// Arrange
+			const send = vi.spyOn(EmailNotificationService.prototype, 'send').mockResolvedValue(undefined);
+			vi.spyOn(mockClientRouter, 'isReady').mockReturnValue(true);
+			vi.spyOn(mockClientRouter, 'isConnected').mockReturnValue(true);
+			const serviceWithEmail = new ConnectionService(
+				asPartial<ClientManager>(mockClientManager),
+				asPartial<AnsiLogger>(mockLogger),
+				asPartial<MessageRoutingService>(mockMessageRoutingService),
+				asPartial<PlatformConfigManager>({
+					isEmailNotificationEnabled: true,
+					emailNotificationSettings: asPartial<EmailNotificationSettings>({ smtpHost: 'smtp.example.com' }),
+				}),
+			);
+			await serviceWithEmail.initializeMessageClient(mockDevice, mockUserData);
+			const listener = vi.mocked(mockClientRouter.registerConnectionListener).mock.calls[0]?.[0];
+			// Act
+			await listener?.onDisconnected?.(source, 'gone');
+			// Assert
+			expect(send).toHaveBeenCalledWith(`[Roborock] ${expected} connection dropped: ${source}`, expect.any(String));
+			send.mockRestore();
 		});
 	});
 });

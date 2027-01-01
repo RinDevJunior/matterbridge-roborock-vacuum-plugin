@@ -62,10 +62,26 @@ export class DeviceConfigurator {
 		const vacuums = this.registry.getAllDevices();
 
 		// Connect all at once, so one unreachable vacuum does not hold back the others
-		await Promise.all(vacuums.map((vacuum) => this.connectDevice(vacuum, roborockService)));
+		const connections = await Promise.allSettled(vacuums.map((vacuum) => this.connectDevice(vacuum, roborockService)));
+
+		const failures = connections.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+		// Nothing connected: fail the start, as a single failed vacuum always did
+		const [firstFailure] = failures;
+		if (firstFailure && failures.length === vacuums.length) throw firstFailure.reason;
 
 		// Set up and register one by one to keep the Matter order
-		for (const vacuum of vacuums) {
+		for (const [index, vacuum] of vacuums.entries()) {
+			const connection = connections[index];
+			if (connection?.status === 'rejected') {
+				const reason = connection.reason instanceof Error ? connection.reason.message : String(connection.reason);
+				this.log.error(`Device ${vacuum.name} (${vacuum.duid}) was not added, connecting failed: ${reason}`);
+				this.snackbarMessage(
+					`Vacuum: ${vacuum.name} could not be added, restart the plugin to try again`,
+					5000,
+					'error',
+				);
+				continue;
+			}
 			await this.configureDevice(vacuum, roborockService);
 			this.rrHomeId = vacuum.rrHomeId;
 		}

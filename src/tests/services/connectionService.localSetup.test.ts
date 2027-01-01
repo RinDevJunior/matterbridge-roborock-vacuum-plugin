@@ -22,6 +22,7 @@ vi.mock('../../roborockCommunication/routing/listeners/implementation/mapInfoLis
 
 import type { AnsiLogger } from 'matterbridge/logger';
 
+import { LOCAL_RECONNECT_MIN_DELAY_MS } from '../../constants/index.js';
 import type { PlatformConfigManager } from '../../platform/platformConfigManager.js';
 import { ProtocolVersion } from '../../roborockCommunication/enums/protocolVersion.js';
 import { LocalNetworkUDPClient } from '../../roborockCommunication/local/udpClient.js';
@@ -803,6 +804,90 @@ describe('ConnectionService local setup', () => {
 			await service['retryLocalSetup'](createV1Device(), dispatcher);
 			// Assert
 			expect(vi.getTimerCount()).toBe(0);
+		});
+	});
+
+	describe('UDP listener failure', () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		function failUdpClient(index: number): void {
+			vi.mocked(LocalNetworkUDPClient).mock.calls[index]?.[1]?.();
+		}
+
+		it('should open a new UDP client after the delay and set up from its broadcast', async () => {
+			// Arrange
+			await service.initializeMessageClientForLocal(createB01Device());
+			// Act
+			failUdpClient(0);
+			await vi.advanceTimersByTimeAsync(LOCAL_RECONNECT_MIN_DELAY_MS - 1);
+			const before = vi.mocked(LocalNetworkUDPClient).mock.calls.length;
+			await vi.advanceTimersByTimeAsync(1);
+			const udpListener = vi.mocked(udpStub.registerListener).mock.calls[1]?.[0] as UdpListener;
+			await udpListener.onMessage(B01_DUID, '10.0.0.9');
+			// Assert
+			expect(before).toBe(1);
+			expect(udpStub.connect).toHaveBeenCalledTimes(2);
+			expect(mockClientRouter.registerClient).toHaveBeenCalledWith(B01_DUID, '10.0.0.9');
+		});
+
+		it('should retry when connect() reports a failure at once', async () => {
+			// Arrange
+			udpStub.connect.mockImplementationOnce(() => failUdpClient(0));
+			// Act
+			await service.initializeMessageClientForLocal(createB01Device());
+			await vi.advanceTimersByTimeAsync(LOCAL_RECONNECT_MIN_DELAY_MS);
+			// Assert
+			expect(LocalNetworkUDPClient).toHaveBeenCalledTimes(2);
+		});
+
+		it('should not open a new UDP client when shutdown follows the failure', async () => {
+			// Arrange
+			await service.initializeMessageClientForLocal(createB01Device());
+			failUdpClient(0);
+			// Act
+			await service.shutdown();
+			await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+			// Assert
+			expect(LocalNetworkUDPClient).toHaveBeenCalledTimes(1);
+		});
+
+		it('should not schedule a retry when the failure arrives after the router is gone', async () => {
+			// Arrange
+			await service.initializeMessageClientForLocal(createB01Device());
+			service.clientRouter = undefined;
+			// Act
+			failUdpClient(0);
+			// Assert
+			expect(vi.getTimerCount()).toBe(0);
+		});
+
+		it('should ignore a failure reported by an already replaced client', async () => {
+			// Arrange
+			// The mock returns one shared stub, so the first client needs its own object
+			vi.mocked(LocalNetworkUDPClient).mockImplementationOnce(function () {
+				return asPartial<LocalNetworkUDPClient>({ registerListener: vi.fn(), connect: vi.fn() });
+			});
+			await service.initializeMessageClientForLocal(createB01Device());
+			failUdpClient(0);
+			await vi.advanceTimersByTimeAsync(LOCAL_RECONNECT_MIN_DELAY_MS);
+			// Act
+			failUdpClient(0);
+			await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+			// Assert
+			expect(LocalNetworkUDPClient).toHaveBeenCalledTimes(2);
+		});
+
+		it('should not open a UDP client when no vacuum waits for a broadcast', () => {
+			// Act
+			service['openUdpListener']();
+			// Assert
+			expect(LocalNetworkUDPClient).not.toHaveBeenCalled();
 		});
 	});
 });

@@ -18,7 +18,10 @@ export class LocalNetworkUDPClient {
 	private readonly V10Parser: Parser;
 	private readonly L01Parser: Parser;
 
-	constructor(private readonly logger: AnsiLogger) {
+	constructor(
+		private readonly logger: AnsiLogger,
+		private readonly onFailure?: () => void,
+	) {
 		this.V10Parser = new Parser()
 			.endianness('big')
 			.string('version', { length: 3 })
@@ -52,6 +55,7 @@ export class LocalNetworkUDPClient {
 		} catch (err) {
 			this.logger.error(`[LocalNetworkUDPClient] Failed to create UDP server: ${err}`);
 			this.server = undefined;
+			this.onFailure?.();
 		}
 	}
 
@@ -75,6 +79,7 @@ export class LocalNetworkUDPClient {
 			this.server.close();
 			this.server = undefined;
 		}
+		this.onFailure?.();
 		return Promise.resolve();
 	}
 
