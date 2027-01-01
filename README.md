@@ -107,7 +107,7 @@ More details: [Discussion #264](https://github.com/Luligu/matterbridge/discussio
 You can pick your vacuums by name in the plugin settings. Log in and restart Matterbridge once first, because the list is empty before that.
 
 1. Open the plugin settings and go to **Only use these vacuums** in **Your vacuums**.
-2. Click the menu button (☰, **Add a device from the list**) and choose the vacuum(s). Do not use the **+** button (**Add new item**): it adds an empty row to type in.
+2. Click the menu button (☰, **Add a device from the list**) and choose the vacuum(s). Do not use the **+** button (**Add a new item**): it adds an empty row to type in.
 3. Click **Save**, then restart Matterbridge.
 
 If you choose nothing, the plugin uses all supported vacuums, or only one when **Add each vacuum as its own Matter device** is off.
