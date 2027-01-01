@@ -362,4 +362,26 @@ describe('V10MessageDispatcher (gap coverage)', () => {
 			expect(result).toBeUndefined();
 		});
 	});
+
+	describe('getMapState without a status', () => {
+		it('should parse the status out of the matching response when the query receives it', async () => {
+			// Arrange
+			vi.mocked(client.query).mockImplementationOnce(async (_duid, request, parse) =>
+				parse(makeMsg(Protocol.rpc_response, request.messageId, [{ state: 8, map_status: 7 }])),
+			);
+			// Act
+			const result = await dispatcher.getMapState('duid-1');
+			// Assert
+			expect(result).toEqual({ mapId: 1, isIdle: true });
+		});
+
+		it('should return undefined when the query yields nothing', async () => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce(undefined);
+			// Act
+			const result = await dispatcher.getMapState('duid-1');
+			// Assert
+			expect(result).toBeUndefined();
+		});
+	});
 });

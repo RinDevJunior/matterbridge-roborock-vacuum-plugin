@@ -343,4 +343,20 @@ describe('ClientRouter', () => {
 			expect(client['protocolHint']).toBeUndefined();
 		});
 	});
+
+	describe('non-Error dispose failure', () => {
+		it('should log the raw value when disposing the previous client rejects with a string', async () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const first = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			vi.spyOn(first, 'dispose').mockRejectedValue('close broke');
+			// Act
+			router.registerClient('duid1', '10.0.0.2');
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith(
+				expect.stringContaining('Failed to close the previous local client for duid1: close broke'),
+			);
+		});
+	});
 });

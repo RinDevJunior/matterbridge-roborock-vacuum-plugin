@@ -388,4 +388,17 @@ describe('ServiceContainer', () => {
 			expect(container['userdata']).toBe(mockUserData);
 		});
 	});
+
+	describe('connection service status refresh', () => {
+		it('should route the status refresh through the polling service when a robot message arrives', async () => {
+			// Arrange
+			container.setUserData(mockUserData);
+			const spy = vi.spyOn(container.getPollingService(), 'requestStatusOnUpdate').mockResolvedValue(undefined);
+			const connectionService = container.getConnectionService();
+			// Act
+			await connectionService['requestStatusOnUpdate']?.('duid-1');
+			// Assert
+			expect(spy).toHaveBeenCalledWith('duid-1');
+		});
+	});
 });

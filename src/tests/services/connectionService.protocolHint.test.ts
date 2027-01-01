@@ -142,4 +142,17 @@ describe('ConnectionService protocol hint', () => {
 			});
 		});
 	});
+
+	describe('non-Error store failures', () => {
+		it('should log the raw value when reading the store rejects with a string', async () => {
+			// Arrange
+			vi.mocked(mockPersist.getItem).mockRejectedValue('disk gone');
+			// Act
+			await service.initializeMessageClient(createDevice(), mkUser());
+			// Assert
+			expect(mockLogger.debug).toHaveBeenCalledWith(
+				expect.stringContaining(`Could not read the local protocol for ${DUID}: disk gone`),
+			);
+		});
+	});
 });

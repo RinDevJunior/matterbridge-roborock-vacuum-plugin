@@ -339,4 +339,18 @@ describe('LocalNetworkClient (gap coverage)', () => {
 			expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('boom'));
 		});
 	});
+
+	describe('connection check failure', () => {
+		it('should log the raw value when the ping request rejects with a string', async () => {
+			// Arrange
+			client['pingResponseListener'].resetLastPingResponse();
+			client['sendPingRequest'] = vi.fn().mockRejectedValue('ping broke');
+			// Act
+			await client['checkConnection']();
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith(
+				`[LocalNetworkClient]: connection check failed for ${DUID}: ping broke`,
+			);
+		});
+	});
 });

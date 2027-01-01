@@ -452,4 +452,15 @@ describe('LocalNetworkUDPClient', () => {
 			expect(mockListener.onMessage).toHaveBeenCalledWith('duid-3', '192.168.1.3');
 		});
 	});
+
+	describe('non-Error listener failure', () => {
+		it('should log the raw value when a listener rejects with a string', async () => {
+			// Arrange
+			client.registerListener({ onMessage: vi.fn().mockRejectedValue('listener broke') });
+			// Act
+			await client['onMessage'](createV10Buffer(testNetworkInfo));
+			// Assert
+			expect(mockLogger.debug).toHaveBeenCalledWith(expect.stringContaining('Ignored a UDP packet: listener broke'));
+		});
+	});
 });

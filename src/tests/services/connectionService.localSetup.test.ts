@@ -33,6 +33,7 @@ import {
 	ResponseMessage,
 	RPC_Request_Segments,
 } from '../../roborockCommunication/models/index.js';
+import type { AbstractMessageDispatcher } from '../../roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.js';
 import type { Client } from '../../roborockCommunication/routing/client.js';
 import type { ClientRouter } from '../../roborockCommunication/routing/clientRouter.js';
 import { MapInfoListener } from '../../roborockCommunication/routing/listeners/implementation/mapInfoListener.js';
@@ -752,6 +753,56 @@ describe('ConnectionService local setup', () => {
 			expect(mockLogger.debug).toHaveBeenCalledWith(
 				expect.stringContaining('attempting local connection at IP 192.168.1.7'),
 			);
+		});
+	});
+
+	describe('V1 IP lookup retry failures', () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		function createDispatcher(getNetworkInfo: () => Promise<undefined>): AbstractMessageDispatcher {
+			return asPartial<AbstractMessageDispatcher>({ getNetworkInfo: vi.fn(getNetworkInfo) });
+		}
+
+		it('should not query the robot when the router is already gone', async () => {
+			// Arrange
+			const dispatcher = createDispatcher(async () => undefined);
+			service.clientRouter = undefined;
+			// Act
+			await service['retryLocalSetup'](createV1Device(), dispatcher);
+			// Assert
+			expect(dispatcher.getNetworkInfo).not.toHaveBeenCalled();
+			expect(vi.getTimerCount()).toBe(0);
+		});
+
+		it('should log and schedule another retry when the lookup rejects', async () => {
+			// Arrange
+			const dispatcher = createDispatcher(() => Promise.reject(new Error('lookup failed')));
+			// Act
+			await service['retryLocalSetup'](createV1Device(), dispatcher);
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith(
+				`Failed to retry local setup for device ${V1_DUID}:`,
+				expect.any(Error),
+			);
+			expect(vi.getTimerCount()).toBe(1);
+		});
+
+		it('should not schedule a retry when the lookup rejects after the router is gone', async () => {
+			// Arrange
+			const dispatcher = createDispatcher(() => {
+				service.clientRouter = undefined;
+				return Promise.reject(new Error('lookup failed'));
+			});
+			// Act
+			await service['retryLocalSetup'](createV1Device(), dispatcher);
+			// Assert
+			expect(vi.getTimerCount()).toBe(0);
 		});
 	});
 });

@@ -579,4 +579,20 @@ describe('PollingService', () => {
 			expect(onResult).not.toHaveBeenCalled();
 		});
 	});
+
+	describe('deferred status request failure', () => {
+		it('should log the error when the deferred request throws', async () => {
+			// Arrange
+			const testError = new Error('dispatcher gone');
+			await service.requestStatusOnce(mockDevice.duid);
+			await service.requestStatusOnUpdate(mockDevice.duid);
+			vi.mocked(mockMessageRoutingService.getMessageDispatcher).mockImplementation(() => {
+				throw testError;
+			});
+			// Act
+			await vi.advanceTimersByTimeAsync(MIN_STATUS_REQUEST_GAP_MS);
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith('Failed to get device status:', testError);
+		});
+	});
 });

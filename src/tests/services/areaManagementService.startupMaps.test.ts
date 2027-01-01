@@ -586,4 +586,54 @@ describe('AreaManagementService startup with several maps', () => {
 			expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Could not confirm switch back to map 0'));
 		});
 	});
+
+	describe('failed and missing reads', () => {
+		it('should read the active map when the map info lookup yields nothing', async () => {
+			// Arrange
+			service['fetchAndApplyMapInfo'] = vi.fn().mockResolvedValue(undefined);
+			simulateRobot(0, {});
+			// Act
+			await startService();
+			// Assert
+			expect(routing.getRoomMap).toHaveBeenCalledWith(DUID, -1);
+			expect(routing.switchMap).not.toHaveBeenCalled();
+		});
+
+		it('should read the active map without saving it when the current map is unknown and nothing has areas', async () => {
+			// Arrange
+			vi.mocked(routing.getMapInfo).mockResolvedValue(
+				createMapInfo([
+					{ id: 0, addTime: 100 },
+					{ id: 2, addTime: 100 },
+				]),
+			);
+			simulateRobot(5, {});
+			// Act
+			await startService();
+			// Assert
+			expect(routing.getRoomMap).toHaveBeenCalledWith(DUID, -1);
+			expect(savedAfterStart()).toEqual({});
+		});
+
+		it('should log an error and report no rooms when reading a map rejects', async () => {
+			// Arrange
+			vi.mocked(routing.getRoomMap).mockRejectedValue(new Error('read failed'));
+			const next: SavedMapRoomsById = {};
+			// Act
+			const result = await service['readMapRooms'](DUID, createMapInfo([{ id: 0, addTime: 100 }]).maps[0], next);
+			// Assert
+			expect(result).toBe(false);
+			expect(next).toEqual({});
+			expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('reading rooms of map 0 failed'));
+		});
+
+		it('should report no rooms when service routing is missing', async () => {
+			// Arrange
+			const unrouted = new AreaManagementService(logger, undefined, false, true, store);
+			// Act
+			const result = await unrouted['readMapRooms'](DUID, createMapInfo([{ id: 0, addTime: 100 }]).maps[0], {});
+			// Assert
+			expect(result).toBe(false);
+		});
+	});
 });

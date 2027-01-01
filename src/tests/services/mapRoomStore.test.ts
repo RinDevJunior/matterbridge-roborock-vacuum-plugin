@@ -143,4 +143,23 @@ describe('MapRoomStore', () => {
 			expect(mixed.setItem).toHaveBeenCalledWith('mapRooms-duid-2', SAVED);
 		});
 	});
+
+	describe('non-Error failures', () => {
+		it.each<'load' | 'save'>(['load', 'save'])(
+			'should warn with the raw value when %s rejects with a string',
+			async (action) => {
+				// Arrange
+				const failing = createMockLocalStorage({
+					getItem: vi.fn().mockRejectedValue('disk gone'),
+					setItem: vi.fn().mockRejectedValue('disk gone'),
+				});
+				const failingStore = new MapRoomStore(failing, logger);
+				// Act
+				await (action === 'load' ? failingStore.load(DUID) : failingStore.save(DUID, SAVED));
+				// Assert
+				expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining(`Failed to ${action}`));
+				expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('disk gone'));
+			},
+		);
+	});
 });
