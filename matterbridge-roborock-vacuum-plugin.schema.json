@@ -142,17 +142,18 @@
 		},
 		"devices": {
 			"title": "Your vacuums",
+			"description": "To choose vacuums, log in and restart Matterbridge first.",
 			"type": "object",
 			"properties": {
 				"whiteList": {
 					"title": "Only use these vacuums",
-					"description": "Pick vacuums with the + button (the list fills after the first login and restart). Empty means all supported devices, or only one unless server mode is on.",
-					"selectFrom": "serial",
+					"description": "Only use these vacuums: tick one or more. Tick none to use all supported vacuums (only one when \"Add each vacuum as its own Matter device\" is off). To use more than one, turn that setting on. Then save and restart Matterbridge.",
 					"type": "array",
 					"items": {
 						"type": "string"
 					},
-					"uniqueItems": true
+					"uniqueItems": true,
+					"ui:widget": "hidden"
 				},
 				"enableServerMode": {
 					"title": "Add each vacuum as its own Matter device",

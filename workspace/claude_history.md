@@ -4,6 +4,23 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — Vacuum checkbox dropdown in settings popup (branch feat/vacuum-dropdown)
+
+**Task:** Replace the "Only use these vacuums" list (menu and + buttons) with a checkbox dropdown of vacuum names.
+**Changes:**
+
+- `src/platform/vacuumPickerSchema.ts` (new) — fills the dropdown after vacuums load (getSchema tried up to 3 times)
+- `src/platform/deviceDiscovery.ts` — publishes the dropdown before filtering
+- `src/module.ts` — keeps the dropdown on developer schema reload
+- `matterbridge-roborock-vacuum-plugin.schema.json` — shipped schema hides the list, shows a login note
+- `README.md` — describes the popup; button name is Confirm
+- `src/tests/platform/vacuumPickerSchema.test.ts` (new), `src/tests/module.vacuumPicker.test.ts` (new) — tests added
+- `src/tests/platform/deviceDiscovery.test.ts`, `src/tests/schema/guidedSetupSchema.test.ts` — tests updated
+
+**Outcome:** Review approved, `precommit:ci` passes. Saved value unchanged; old DUIDs show the vacuum name; saved vacuums not in the account show as "Unknown vacuum N (not in your account)". Checked live on Matterbridge 3.11.9 with one vacuum. Not checked live: RE-LOGIN, CLEAR STORAGE, two real vacuums. Uncommitted, no PR yet.
+
+---
+
 ## 2027-01-01 — Raise runtime and dev dependency versions (branch chore/raise-runtime-deps)
 
 **Task:** Raise runtime minimums past releases with published security advisories, then take the remaining dev dependency upgrades (12 packages).
