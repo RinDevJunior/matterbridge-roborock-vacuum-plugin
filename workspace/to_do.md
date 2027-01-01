@@ -6,6 +6,10 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
+### In progress, not merged
+
+- [~] T72 **Log privacy: secrets out of the log at every level** — `workspace/log-privacy/`; code changed, uncommitted, not tried on a real robot, coverage not measured; reviewer APPROVE (2027-01-01)
+
 ### Code to do
 
 - [ ] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
@@ -30,6 +34,27 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T15 **External room list R2 (deferred per user)** — deterministic `"Room {id}"` fallback in `getSupportedAreas.ts`. **Why deferred:** user preference; no further reason recorded. **Revisit when:** the user asks for it.
 - [ ] T16 **B01 currentPose Phase 2 (deferred)** — `roomMatrix` pixel-to-room decode once Q10 wire layout confirmed. **Why deferred:** real Q10 data is needed to confirm the map layout. **Revisit when:** the `roomMatrix` layout is confirmed.
 - [ ] T17 **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed. **Why deferred:** only to be applied if needed; no condition recorded. **Revisit when:** room names are missing on the push path.
+- [ ] T73 **Log redactor gaps** — `share/logSafety.ts` misses `accessToken`, `refreshToken`, `code` keys, escaped nested JSON, and values with spaces or quotes; `Error` cause/metadata and `Map` are not walked; `redactSecrets` can throw on getters. **Why deferred:** not reachable from current call sites; new shapes are redacted at the call site. **Revisit when:** FilterLogger or logSafety is next touched, or a call site logs one of these shapes.
+- [ ] T74 **filterSensitive logs redacted objects as `[object Object]` when sanitize is on** — pre-existing. **Why deferred:** out of scope of the log privacy fix. **Revisit when:** FilterLogger or logSafety is next touched.
+- [ ] T75 **debugStringify still runs with debug off** — in `runtimes/handlers`, `areaManagementService`, `mqttClient` and `deviceDiscovery`; cost paid even when nothing is printed. **Why deferred:** out of scope of the log privacy fix. **Revisit when:** FilterLogger is next touched.
+
+### Proposed, not started
+
+Source: `workspace/codebase-improvement-review/answer.md` (numbers match its items). Items 1 and 8 are covered by T72. **Why deferred:** proposals only; the user has not picked the order. **Revisit when:** the user picks the next flow (the review suggests connection and transport first).
+
+- [ ] T76 **Review item 2: local connection not retried after some failures** — `local/localClient.ts`; one reconnect loop with backoff
+- [ ] T77 **Review item 3: UDP discovery accepts any robot and leaks connections** — match on `duid`, close old clients; do with T1
+- [ ] T78 **Review item 4: real status right after startup** — handlers active before first home data request; filter read at start
+- [ ] T79 **Review item 5: shorten connection waits at startup** — last working protocol first; wait on an event, not polling; parallel vacuum setup
+- [ ] T80 **Review item 6: do not switch maps on every startup** — cache room lists per map; switch only for new maps, and only when idle
+- [ ] T81 **Review item 7: less log output and fewer overlapping status requests** — log at `notice` only on change; skip a poll if one was sent in the last 2-3 s
+- [ ] T82 **Review item 9: V1 map request waits for a filtered-out reply** — send-only map request; one open request per vacuum
+- [ ] T83 **Review item 10: client shutdown and unawaited sends** — await `sendInternal`; clean up in `disconnect()`; stop polling first
+- [ ] T84 **Review item 11: one email per event, not one per vacuum** — register once per connection; combine close events
+- [ ] T85 **Review item 12: partial TCP frames dropped** — `isMessageComplete` keeps the rest in the buffer
+- [ ] T86 **Review item 13: import cycles and layer direction** — move `CleanModeSetting`, `AreaInfo`, `SegmentInfo` to `core/`; add a cycle check to CI
+- [ ] T87 **Review item 14: split the service area handler, group per-vacuum state** — `serviceAreaHandler.ts` (638 lines); do with T2
+- [ ] T88 **Review item 15: dead code and small duplicates** — remove unused members and their tests; search each name first
 
 ### Finished, not yet archived
 

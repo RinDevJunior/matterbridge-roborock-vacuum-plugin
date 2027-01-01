@@ -4,6 +4,23 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — Log privacy: keep secrets out of the log (branch release/1.3.0-rc02, uncommitted)
+
+**Task:** Keep account secrets and personal data out of the log at every level, and log short device summaries instead of whole objects.
+**Changes:**
+
+- `src/share/logSafety.ts` (new) — key-name redaction of secrets (localKey, token, rriot values, passwords, signed headers)
+- `src/share/filterLogger.ts` — always-on secret redaction; level checked before formatting
+- `src/platform/deviceDiscovery.ts`, `src/platform/deviceConfigurator.ts` — log device summaries, not whole devices
+- `src/roborockCommunication/api/authClient.ts`, `src/roborockCommunication/api/iotClient.ts` — HTTP loggers no longer print headers or (on errors) response bodies
+- `src/roborockCommunication/mqtt/mqttClient.ts` — MQTT topics redacted
+- `src/roborockCommunication/protocol/deserializers/messageDeserializer.ts`, `src/runtimes/handleHomeDataMessage.ts`, `src/services/authenticationService.ts` — log calls changed to avoid secrets
+- `src/tests/share/logSafety.test.ts` (new), `src/tests/share/filterLogger.test.ts`, and `*.gaps.test.ts` for the files above — tests added/updated
+
+**Outcome:** Reviewer APPROVE; the response-body gap found in review was fixed. All gates pass, including `test:ci`. Coverage not measured. Not tried on a real robot. Uncommitted, unmerged (to_do T72 `[~]`). Also covers review item 8 (level checked before formatting).
+
+---
+
 ## 2027-01-01 — Vacuum checkbox dropdown in settings popup (branch feat/vacuum-dropdown)
 
 **Task:** Replace the "Only use these vacuums" list (menu and + buttons) with a checkbox dropdown of vacuum names.

@@ -1,11 +1,13 @@
-import { debugStringify } from 'matterbridge/logger';
+import { debugStringify, LogLevel } from 'matterbridge/logger';
 
 import { CleanSequenceType } from '../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
 import { WATCHDOG_THRESHOLD_MS } from '../constants/index.js';
 import { RoborockMatterbridgePlatform } from '../module.js';
 import { DockErrorCode } from '../roborockCommunication/enums/vacuumAndDockErrorCode.js';
 import { Device, Home } from '../roborockCommunication/models/index.js';
+import { isLogEnabled } from '../share/filterLogger.js';
 import { getVacuumProperty } from '../share/helper.js';
+import { redactSecrets } from '../share/logSafety.js';
 import { NotifyMessageTypes } from '../types/notifyMessageTypes.js';
 
 /**
@@ -36,10 +38,12 @@ export async function updateFromHomeData(homeData: Home, platform: RoborockMatte
 				(prd) =>
 					prd.id === device.productId || prd.model === robot.device.specs.model || prd.model === device.specs.model,
 			)?.schema ?? [];
-		platform.log.debug('updateFromHomeData-homeData:', debugStringify(homeData));
-		platform.log.debug('updateFromHomeData-device:', debugStringify(device));
-		platform.log.debug('updateFromHomeData-schema:' + debugStringify(device.schema));
-		platform.log.debug('updateFromHomeData-deviceStatus:' + debugStringify(device.deviceStatus));
+		if (isLogEnabled(platform.log, LogLevel.DEBUG)) {
+			platform.log.debug('updateFromHomeData-homeData:', debugStringify(redactSecrets(homeData)));
+			platform.log.debug('updateFromHomeData-device:', debugStringify(redactSecrets(device)));
+			platform.log.debug('updateFromHomeData-schema:' + debugStringify(device.schema));
+			platform.log.debug('updateFromHomeData-deviceStatus:' + debugStringify(device.deviceStatus));
+		}
 
 		const batteryLevel = getVacuumProperty(device, 'battery');
 		const state = getVacuumProperty(device, 'state');

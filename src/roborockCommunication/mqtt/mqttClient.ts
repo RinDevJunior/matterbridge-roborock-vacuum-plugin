@@ -2,6 +2,7 @@ import { AnsiLogger, debugStringify } from 'matterbridge/logger';
 import mqtt, { ErrorWithReasonCode, IConnackPacket, ISubscriptionGrant, MqttClient as MqttLibClient } from 'mqtt';
 
 import { AUTH_ERROR_BACKOFF_MS, MQTT_FORCE_RECONNECT_INTERVAL_MS } from '../../constants/timeouts.js';
+import { redactSecrets, redactSecretText } from '../../share/logSafety.js';
 import * as CryptoUtils from '../helper/cryptoHelper.js';
 import { MessageContext, RequestMessage, Rriot, UserData } from '../models/index.js';
 import { AbstractClient } from '../routing/abstractClient.js';
@@ -107,7 +108,7 @@ export class MQTTClient extends AbstractClient {
 		mqttRequest.version = mqttRequest.version ?? this.context.getMQTTProtocolVersion(duid);
 		const message = this.serializer.serialize(duid, mqttRequest);
 		const topic = `rr/m/i/${this.rriot.u}/${this.mqttUsername}/${duid}`;
-		this.logger.debug(`[MQTTClient] sending message to ${topic}: ${debugStringify(mqttRequest)}`);
+		this.logger.debug(`[MQTTClient] sending message to ${redactSecretText(topic)}: ${debugStringify(mqttRequest)}`);
 		this.mqttClient.publish(topic, message.buffer, { qos: 1 });
 		this.logger.debug(`[MQTTClient] sent message to ${duid}`);
 	}
@@ -172,7 +173,9 @@ export class MQTTClient extends AbstractClient {
 			);
 			return;
 		}
-		this.logger.info(`[MQTTClient] Connection subscribed: ${subscription ? debugStringify(subscription) : 'unknown'}`);
+		this.logger.info(
+			`[MQTTClient] Connection subscribed: ${subscription ? debugStringify(redactSecrets(subscription)) : 'unknown'}`,
+		);
 	}
 
 	private async onDisconnect(): Promise<void> {

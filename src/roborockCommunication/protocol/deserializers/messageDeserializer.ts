@@ -1,7 +1,8 @@
 import { Parser } from 'binary-parser';
 import CRC32 from 'crc-32';
-import { AnsiLogger, debugStringify } from 'matterbridge/logger';
+import { AnsiLogger, debugStringify, LogLevel } from 'matterbridge/logger';
 
+import { isLogEnabled } from '../../../share/filterLogger.js';
 import { ProtocolVersion } from '../../enums/index.js';
 import {
 	ContentMessage,
@@ -113,23 +114,29 @@ export class MessageDeserializer {
 
 		if (header.isForProtocol(Protocol.rpc_response) || header.isForProtocol(Protocol.general_request)) {
 			const response = this.deserializeRpcResponse(duid, data, header);
-			this.logger.debug(`[${from}][MessageDeserializer] deserialized body: ${debugStringify(response.body ?? {})}`);
+			if (isLogEnabled(this.logger, LogLevel.DEBUG)) {
+				this.logger.debug(`[${from}][MessageDeserializer] deserialized body: ${debugStringify(response.body ?? {})}`);
+			}
 			return response;
 		} else if (header.protocol === Protocol.map_response) {
 			const body: Record<number, Buffer> = {
 				[Protocol.map_response]: data.payload,
 			};
 			const responseMessage = new ResponseMessage(duid, header, new ResponseBody(body));
-			this.logger.debug(
-				`[${from}][MessageDeserializer] deserialized message for map_response: ${debugStringify(responseMessage)}`,
-			);
+			if (isLogEnabled(this.logger, LogLevel.DEBUG)) {
+				this.logger.debug(
+					`[${from}][MessageDeserializer] deserialized message for map_response: ${debugStringify(responseMessage)}`,
+				);
+			}
 			return responseMessage;
 		} else if (header.protocol === Protocol.device_status_ota) {
 			return this.deserializeDeviceStatusOta(duid, data, header, from);
 		} else {
 			this.logger.error(`unknown protocol: ${header.protocol}`);
 			const response = this.deserializeUnknownProtocolPayload(duid, data, header);
-			this.logger.debug(`[${from}][MessageDeserializer] deserialized body: ${debugStringify(response.body ?? {})}`);
+			if (isLogEnabled(this.logger, LogLevel.DEBUG)) {
+				this.logger.debug(`[${from}][MessageDeserializer] deserialized body: ${debugStringify(response.body ?? {})}`);
+			}
 			return new ResponseMessage(duid, header, undefined);
 		}
 	}

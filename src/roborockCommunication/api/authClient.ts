@@ -152,7 +152,7 @@ export class RoborockAuthenticateApi {
 			this.logger.error(
 				`Cannot get home details: not authenticated, 
         username is ${this.username} 
-        authToken is ${this.authToken}`,
+        authToken is ${this.authToken ? 'set' : 'not set'}`,
 			);
 			return undefined;
 		}
@@ -219,32 +219,38 @@ export class RoborockAuthenticateApi {
 			},
 		});
 
-		instance.interceptors.request.use((request) => {
-			return AxiosLogger.requestLogger(request, {
-				prefixText: 'Roborock Authenticate API',
-				dateFormat: 'HH:MM:ss',
-				headers: true,
-				data: true,
-				method: true,
-				url: true,
-				params: true,
-				logger: this.logger.debug.bind(this.logger),
-			});
-		}, AxiosLogger.errorLogger);
+		instance.interceptors.request.use(
+			(request) => {
+				return AxiosLogger.requestLogger(request, {
+					prefixText: 'Roborock Authenticate API',
+					dateFormat: 'HH:MM:ss',
+					headers: false,
+					data: false,
+					method: true,
+					url: true,
+					params: false,
+					logger: this.logger.debug.bind(this.logger),
+				});
+			},
+			(error: unknown) => AxiosLogger.errorLogger(error as never, { data: false }),
+		);
 
-		instance.interceptors.response.use((response) => {
-			AxiosLogger.responseLogger(response, {
-				prefixText: 'Roborock Authenticate API',
-				dateFormat: 'HH:MM:ss',
-				headers: true,
-				data: true,
-				status: true,
-				statusText: true,
-				params: true,
-				logger: this.logger.debug.bind(this.logger),
-			});
-			return response;
-		}, AxiosLogger.errorLogger);
+		instance.interceptors.response.use(
+			(response) => {
+				AxiosLogger.responseLogger(response, {
+					prefixText: 'Roborock Authenticate API',
+					dateFormat: 'HH:MM:ss',
+					headers: false,
+					data: false,
+					status: true,
+					statusText: true,
+					params: false,
+					logger: this.logger.debug.bind(this.logger),
+				});
+				return response;
+			},
+			(error: unknown) => AxiosLogger.errorLogger(error as never, { data: false }),
+		);
 		return instance;
 	}
 

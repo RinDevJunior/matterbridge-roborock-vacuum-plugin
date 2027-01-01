@@ -1,4 +1,4 @@
-import type { AnsiLogger } from 'matterbridge/logger';
+import { type AnsiLogger, LogLevel } from 'matterbridge/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WATCHDOG_THRESHOLD_MS } from '../../constants/index.js';
@@ -6,9 +6,10 @@ import type { RoborockMatterbridgePlatform } from '../../module.js';
 import type { DeviceRegistry } from '../../platform/deviceRegistry.js';
 import type { Device, DeviceModel, DeviceSpecs, Home, Product } from '../../roborockCommunication/models/index.js';
 import { updateFromHomeData } from '../../runtimes/handleHomeDataMessage.js';
+import { FilterLogger } from '../../share/filterLogger.js';
 import { NotifyMessageTypes } from '../../types/notifyMessageTypes.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
-import { asPartial, asType, createMockLogger } from '../helpers/testUtils.js';
+import { asPartial, asType, createMockLogger, setReadOnlyProperty } from '../helpers/testUtils.js';
 
 const DUID = 'duid-1';
 
@@ -105,6 +106,57 @@ describe('updateFromHomeData (gaps)', () => {
 			await updateFromHomeData(homeData, platform);
 			// Assert
 			expect(device.schema).toEqual(expected);
+		});
+	});
+
+	describe('debug logging', () => {
+		it('should log no secret from the home data or the device when debug is on', async () => {
+			// Arrange
+			const { platform } = createPlatform(createRobot('roborock.vacuum.s7', false, null));
+			const device = createDevice('prod-1', 'roborock.vacuum.s7', { state: 5 });
+			Object.assign(device, {
+				localKey: 'FAKE-LOCAL-KEY',
+				store: {
+					userData: { token: 'FAKE-TOKEN', rriot: { u: 'FAKE-U', s: 'FAKE-S', h: 'FAKE-H', k: 'FAKE-K' } },
+				},
+			});
+			const secretHomeData = asPartial<Home>({ products: [], devices: [device], receivedDevices: [] });
+
+			// Act
+			await updateFromHomeData(secretHomeData, platform);
+
+			// Assert
+			const debugCalls = vi.mocked(platform.log.debug).mock.calls;
+			expect(debugCalls.length).toBeGreaterThan(0);
+			const debugText = debugCalls.map((call) => call.join(' ')).join('\n');
+			for (const secret of ['FAKE-TOKEN', 'FAKE-U', 'FAKE-S', 'FAKE-H', 'FAKE-K', 'FAKE-LOCAL-KEY']) {
+				expect(debugText).not.toContain(secret);
+			}
+		});
+
+		it('should skip the home data debug lines and still update the robot state when the level is INFO', async () => {
+			// Arrange
+			const delegate = createMockLogger();
+			delegate.logLevel = LogLevel.INFO;
+			const robot = createRobot('roborock.vacuum.s7', true, null);
+			const { platform, updateRobotWithPayload } = createPlatform(robot);
+			setReadOnlyProperty(platform, 'log', new FilterLogger(delegate));
+			const device = createDevice('prod-1', 'roborock.vacuum.s7', { state: 5 });
+			const homeData = asPartial<Home>({ products: [], devices: [device], receivedDevices: [] });
+
+			// Act
+			await updateFromHomeData(homeData, platform);
+
+			// Assert
+			expect(delegate.debug).not.toHaveBeenCalled();
+			const forwardedText = vi
+				.mocked(delegate.log)
+				.mock.calls.map((call) => call.join(' '))
+				.join('\n');
+			expect(forwardedText).not.toContain('updateFromHomeData-');
+			expect(updateRobotWithPayload.mock.calls).toEqual([
+				[{ type: NotifyMessageTypes.DeviceStatusSimple, data: { duid: DUID, status: 5 } }],
+			]);
 		});
 	});
 

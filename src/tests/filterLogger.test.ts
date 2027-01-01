@@ -38,16 +38,16 @@ describe('FilterLogger', () => {
 	it('should sanitize complex tokens with colons and equals signs', () => {
 		// Create logger object with vi.fn() methods
 		const objectToLog = {
-			duid: 'YBqkooSOUKiJd5HiCFOAS',
+			duid: 'FAKE-DUID-0001',
 			name: 'Roborock Qrevo Edge 5V1',
 			attribute: null,
 			activeTime: 1762346471,
 			createTime: 1746940587,
-			localKey: 'deElMR8S8wZEKmr2',
+			localKey: 'FAKE-LOCAL-KEY',
 			runtimeEnv: null,
 			timeZoneId: 'Asia/Saigon',
 			iconUrl: '',
-			productId: '2CjvhDFL7Q9NdJQmhE86zn',
+			productId: 'FAKE-PRODUCT-ID',
 			lon: null,
 			lat: null,
 			share: true,
@@ -60,7 +60,7 @@ describe('FilterLogger', () => {
 			tuyaMigrated: false,
 			extra: '{}',
 			setting: null,
-			sn: 'RCIEBS50900224',
+			sn: 'FAKE-SN-0001',
 			cid: '',
 			featureSet: '2247397454282751',
 			newFeatureSet: '00000000082834C1C2FA8F5C7EDEFFFE',
@@ -83,40 +83,40 @@ describe('FilterLogger', () => {
 			shareType: 'UNLIMITED_TIME',
 			shareExpiredTime: null,
 			f: false,
-			rrHomeId: 5181380,
+			rrHomeId: 1234567,
 			rooms: [
 				{ id: 11100845, name: 'Kitchen' },
 				{ id: 11100849, name: 'Study' },
 				{ id: 11100842, name: 'Living room' },
 				{ id: 11100847, name: 'Bedroom' },
 			],
-			serialNumber: 'RCIEBS50900224',
+			serialNumber: 'FAKE-SN-0001',
 			scenes: [],
 			data: {
-				id: 'YBqkooSOUKiJd5HiCFOAS',
+				id: 'FAKE-DUID-0001',
 				firmwareVersion: '02.29.08',
-				serialNumber: 'RCIEBS50900224',
+				serialNumber: 'FAKE-SN-0001',
 				model: 'roborock.vacuum.a187',
 				category: 'robot.vacuum.cleaner',
 				batteryLevel: 100,
 			},
 			store: {
-				username: 'abc@xyz.com',
+				username: 'fake-user@example.invalid',
 				userData: {
-					uid: 5172034,
-					rruid: 'rr66ed372dc7f130',
-					token: 'rr66ed372dc7f130:Z280JwKBBROBGNxs7Mclyg==:019bbefff10a7053b338ca65df32c84b',
+					uid: 0,
+					rruid: 'rr0000000000000000',
+					token: 'rr0000000000000000:AAAAAAAAAAAAAAAAAAAAAA==:00000000000000000000000000000000',
 					region: 'us',
 					countrycode: '84',
 					country: 'VN',
-					nickname: 'Pmr6825748',
+					nickname: 'FAKE-NICK',
 					avatarUrl: 'https://files.roborock.com/iot/default_avatar.png',
 					tuya: null,
 					rriot: {
-						u: '2QJeXcriiLEgZTkHRRG1hF',
-						s: '3Qo3aC',
-						h: 'fEplTgzoNc',
-						k: 'umPwRNyF',
+						u: 'FAKE-U',
+						s: 'FAKE-S',
+						h: 'FAKE-H',
+						k: 'FAKE-K',
 						r: {
 							r: 'US',
 							a: 'https://api-us.roborock.com',
@@ -126,7 +126,7 @@ describe('FilterLogger', () => {
 					},
 					tuyaDeviceState: 0,
 				},
-				localKey: 'deElMR8S8wZEKmr2',
+				localKey: 'FAKE-LOCAL-KEY',
 				pv: '1.0',
 				model: 'roborock.vacuum.a187',
 			},
@@ -135,26 +135,26 @@ describe('FilterLogger', () => {
 
 		expect(logger.info).toHaveBeenCalledTimes(1);
 		const loggedMessage = vi.mocked(logger.info).mock.calls[0][0];
-		expect(loggedMessage).not.toContain('rr66ed372dc7f130:Z280JwKBBROBGNxs7Mclyg==:019bbefff10a7053b338ca65df32c84b');
+		expect(loggedMessage).not.toContain('rr0000000000000000:AAAAAAAAAAAAAAAAAAAAAA==:00000000000000000000000000000000');
 		expect(loggedMessage).toContain('[TOKEN_REDACTED]');
 	});
 
 	it('should redact sensitive information in various formats', () => {
 		const objectToLog = {
-			uid: 5172034,
-			rruid: 'rr66ed372dc7f130',
-			token: 'rr66ed372dc7f130:Z280JwKBBROBGNxs7Mclyg==:019bbefff10a7053b338ca65df32c84b',
+			uid: 0,
+			rruid: 'rr0000000000000000',
+			token: 'rr0000000000000000:AAAAAAAAAAAAAAAAAAAAAA==:00000000000000000000000000000000',
 			region: 'us',
 			countrycode: '84',
 			country: 'VN',
-			nickname: 'Pmr6825748',
+			nickname: 'FAKE-NICK',
 			avatarUrl: 'https://files.roborock.com/iot/default_avatar.png',
 			tuya: null,
 			rriot: {
-				u: '2QJeXcriiLEgZTkHRRG1hF',
-				s: '3Qo3aC',
-				h: 'fEplTgzoNc',
-				k: 'umPwRNyF',
+				u: 'FAKE-U',
+				s: 'FAKE-S',
+				h: 'FAKE-H',
+				k: 'FAKE-K',
 				r: {
 					r: 'US',
 					a: 'https://api-us.roborock.com',
@@ -169,10 +169,10 @@ describe('FilterLogger', () => {
 
 		expect(logger.info).toHaveBeenCalledTimes(1);
 		const loggedMessage = vi.mocked(logger.info).mock.calls[0][0];
-		expect(loggedMessage).not.toContain('rr66ed372dc7f130:Z280JwKBBROBGNxs7Mclyg==:019bbefff10a7053b338ca65df32c84b');
-		expect(loggedMessage).not.toContain('rr66ed372dc7f130');
-		expect(loggedMessage).not.toContain('Z280JwKBBROBGNxs7Mclyg==');
-		expect(loggedMessage).not.toContain('019bbefff10a7053b338ca65df32c84b');
+		expect(loggedMessage).not.toContain('rr0000000000000000:AAAAAAAAAAAAAAAAAAAAAA==:00000000000000000000000000000000');
+		expect(loggedMessage).not.toContain('rr0000000000000000');
+		expect(loggedMessage).not.toContain('AAAAAAAAAAAAAAAAAAAAAA==');
+		expect(loggedMessage).not.toContain('00000000000000000000000000000000');
 		expect(loggedMessage).toContain('[TOKEN_REDACTED]');
 	});
 });

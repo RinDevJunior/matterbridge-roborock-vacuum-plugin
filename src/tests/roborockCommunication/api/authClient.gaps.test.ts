@@ -1,4 +1,4 @@
-import type { AxiosInstance, AxiosStatic } from 'axios';
+import type { AxiosInstance, AxiosResponse, AxiosStatic, InternalAxiosRequestConfig } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoborockAuthenticateApi } from '../../../roborockCommunication/api/authClient.js';
@@ -10,18 +10,31 @@ const LOGIN_CODE_URL = 'api/v4/auth/email/login/code';
 /**
  * Axios stub: `post` answers by URL with the given payload as `response.data`.
  * Shape of each payload mirrors the Roborock API envelope (`{ data: ... }` or `{ code, msg }`).
+ * Interceptors are captured so tests can run the HTTP logger directly.
  */
 function createAxiosStub(postResponses: Record<string, unknown>) {
 	const post = vi.fn(async (url: string, _data?: unknown, _config?: unknown) => ({ data: postResponses[url] }));
+	const requestInterceptors: ((config: InternalAxiosRequestConfig) => InternalAxiosRequestConfig)[] = [];
+	const responseInterceptors: ((response: AxiosResponse) => AxiosResponse)[] = [];
 	const instance = asType<AxiosInstance>({
 		post,
 		get: vi.fn(),
 		interceptors: {
-			request: { use: vi.fn() },
-			response: { use: vi.fn() },
+			request: {
+				use: vi.fn((fn: (config: InternalAxiosRequestConfig) => InternalAxiosRequestConfig) => {
+					requestInterceptors.push(fn);
+					return requestInterceptors.length - 1;
+				}),
+			},
+			response: {
+				use: vi.fn((fn: (response: AxiosResponse) => AxiosResponse) => {
+					responseInterceptors.push(fn);
+					return responseInterceptors.length - 1;
+				}),
+			},
 		},
 	});
-	return { instance, post };
+	return { instance, post, requestInterceptors, responseInterceptors };
 }
 
 function createFactory(instance: AxiosInstance): AxiosStatic {
@@ -37,6 +50,24 @@ function getLoginCodeParams(post: ReturnType<typeof createAxiosStub>['post']): R
 	const config = loginCall?.[2];
 	return asType<{ params?: Record<string, unknown> } | undefined>(config)?.params;
 }
+
+describe('RoborockAuthenticateApi request error handler (gaps)', () => {
+	it('should reject with the original error when the request error handler runs', async () => {
+		// Arrange
+		const mockLogger = createMockLogger();
+		const stub = createAxiosStub({});
+		const api = new RoborockAuthenticateApi(mockLogger, createFactory(stub.instance));
+		await api['apiForUser'](EMAIL);
+		const onRejected = vi.mocked(stub.instance.interceptors.request.use).mock.calls.find(([, handler]) => handler)?.[1];
+		if (typeof onRejected !== 'function') {
+			throw new Error('request error handler was not registered');
+		}
+		const error = new Error('boom');
+
+		// Act & Assert
+		await expect(onRejected(error)).rejects.toBe(error);
+	});
+});
 
 describe('RoborockAuthenticateApi (gap coverage)', () => {
 	let mockLogger: ReturnType<typeof createMockLogger>;
@@ -151,6 +182,68 @@ describe('RoborockAuthenticateApi (gap coverage)', () => {
 
 			// Act & Assert
 			await expect(api.loginWithCodeV4(EMAIL, '123456')).rejects.toThrow('Failed to sign key: ');
+		});
+	});
+
+	describe('log safety', () => {
+		function debugText(): string {
+			return vi
+				.mocked(mockLogger.debug)
+				.mock.calls.map((call) => call.join(' '))
+				.join('\n');
+		}
+
+		it('should log no password, login code or header value from the HTTP logger', async () => {
+			// Arrange
+			const { instance, requestInterceptors, responseInterceptors } = createAxiosStub({});
+			const api = new RoborockAuthenticateApi(mockLogger, createFactory(instance), 'session-1', 'https://base.example');
+			await api['apiForUser'](EMAIL);
+			const request = asType<InternalAxiosRequestConfig>({
+				method: 'post',
+				url: LOGIN_CODE_URL,
+				headers: { Authorization: 'FAKE-AUTH-HEADER' },
+				data: { password: 'FAKE-PASSWORD', code: 'FAKE-LOGIN-CODE' },
+				params: { code: 'FAKE-LOGIN-CODE' },
+			});
+			const response = asType<AxiosResponse>({
+				status: 200,
+				statusText: 'OK',
+				headers: { Authorization: 'FAKE-AUTH-HEADER' },
+				config: request,
+				data: { token: 'FAKE-TOKEN', rriot: { u: 'FAKE-U' } },
+			});
+
+			// Act
+			const sentRequest = requestInterceptors[0](request);
+			const receivedResponse = responseInterceptors[0](response);
+
+			// Assert
+			expect(sentRequest).toBe(request);
+			expect(receivedResponse).toBe(response);
+			expect(mockLogger.debug).toHaveBeenCalled();
+			const text = debugText();
+			for (const secret of ['FAKE-PASSWORD', 'FAKE-LOGIN-CODE', 'FAKE-AUTH-HEADER', 'FAKE-TOKEN', 'FAKE-U']) {
+				expect(text).not.toContain(secret);
+			}
+		});
+
+		it('should log that the token is set and not its value when the username is missing', async () => {
+			// Arrange
+			const { instance } = createAxiosStub({});
+			const api = new RoborockAuthenticateApi(mockLogger, createFactory(instance));
+			api['loginWithAuthToken']('', 'FAKE-TOKEN');
+
+			// Act
+			const result = await api.getBasicHomeInfo();
+
+			// Assert
+			expect(result).toBeUndefined();
+			const errorText = vi
+				.mocked(mockLogger.error)
+				.mock.calls.map((call) => call.join(' '))
+				.join('\n');
+			expect(errorText).toContain('authToken is set');
+			expect(errorText).not.toContain('FAKE-TOKEN');
 		});
 	});
 
