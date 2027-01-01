@@ -44,6 +44,15 @@ export class ClientRouter implements Client {
 	}
 
 	public registerClient(duid: string, ip: string): Client {
+		const previous = this.localClients.get(duid);
+		if (previous instanceof LocalNetworkClient) {
+			previous.dispose().catch((error: unknown) => {
+				this.logger.error(
+					`[ClientRouter] Failed to close the previous local client for ${duid}: ${error instanceof Error ? error.message : String(error)}`,
+				);
+			});
+		}
+
 		const localClient = new LocalNetworkClient(this.logger, this.context, duid, ip, this.broadcasterFactory);
 		localClient.registerConnectionListener(this.connectionBroadcaster);
 

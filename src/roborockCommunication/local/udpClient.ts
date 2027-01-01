@@ -79,10 +79,16 @@ export class LocalNetworkUDPClient {
 	}
 
 	private async onMessage(buffer: Buffer) {
-		const message = await this.deserializeMessage(buffer);
-		this.logger.debug(`[LocalNetworkUDPClient] Received message: ${JSON.stringify(message)}`);
-		for (const listener of this.listeners) {
-			await listener.onMessage(message.duid, message.ip);
+		try {
+			const message = await this.deserializeMessage(buffer);
+			this.logger.debug(`[LocalNetworkUDPClient] Received message: ${JSON.stringify(message)}`);
+			for (const listener of this.listeners) {
+				await listener.onMessage(message.duid, message.ip);
+			}
+		} catch (error) {
+			this.logger.debug(
+				`[LocalNetworkUDPClient] Ignored a UDP packet: ${error instanceof Error ? error.message : String(error)}`,
+			);
 		}
 	}
 

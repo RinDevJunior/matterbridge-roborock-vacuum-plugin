@@ -77,6 +77,16 @@ export const CONNECTION_RETRY_DELAY_MS = 1000;
 export const MAX_CONNECTION_ATTEMPTS = 30;
 
 /**
+ * First delay before retrying a lost local connection or a missing robot IP (5 seconds). Doubles on each retry.
+ */
+export const LOCAL_RECONNECT_MIN_DELAY_MS = 5000;
+
+/**
+ * Upper bound for the local reconnect delay (5 minutes).
+ */
+export const LOCAL_RECONNECT_MAX_DELAY_MS = 5 * 60 * 1000;
+
+/**
  * Multiplier for MQTT refresh interval (500ms).
  */
 export const MQTT_REFRESH_INTERVAL_MULTIPLIER = 500;

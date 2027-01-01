@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LocalNetworkClient } from '../../../roborockCommunication/local/localClient.js';
 import { RequestMessage, UserData } from '../../../roborockCommunication/models/index.js';
 import { ClientRouter } from '../../../roborockCommunication/routing/clientRouter.js';
 import { AbstractConnectionListener } from '../../../roborockCommunication/routing/listeners/abstractConnectionListener.js';
@@ -279,5 +280,35 @@ describe('ClientRouter', () => {
 		const localClient = router.registerClient('duid', '127.0.0.1');
 		(localClient as unknown as { intentionalDisconnect: boolean }).intentionalDisconnect = true;
 		expect(router['getLocalClient']('duid')).toBe(mockMQTTClient);
+	});
+
+	describe('registerClient', () => {
+		it('should dispose the previous client and keep the new one when the same duid is registered twice', () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const first = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			const disposeSpy = vi.spyOn(first, 'dispose').mockResolvedValue(undefined);
+			// Act
+			const second = router.registerClient('duid1', '10.0.0.2');
+			// Assert
+			expect(disposeSpy).toHaveBeenCalledOnce();
+			expect(router['localClients'].get('duid1')).toBe(second);
+		});
+
+		it('should log the error and still return the new client when disposing the previous client rejects', async () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const first = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			vi.spyOn(first, 'dispose').mockRejectedValue(new Error('close failed'));
+			// Act
+			const second = router.registerClient('duid1', '10.0.0.2');
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			// Assert
+			expect(second).toBeDefined();
+			expect(router['localClients'].get('duid1')).toBe(second);
+			expect(mockLogger.error).toHaveBeenCalledWith(
+				expect.stringContaining('Failed to close the previous local client for duid1: close failed'),
+			);
+		});
 	});
 });

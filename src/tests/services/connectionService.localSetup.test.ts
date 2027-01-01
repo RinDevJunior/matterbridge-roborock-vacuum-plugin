@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 vi.mock('nodemailer', () => ({
 	default: {
@@ -347,15 +347,272 @@ describe('ConnectionService local setup', () => {
 			expect(service.ipMap.get(B01_DUID)).toBe('10.0.0.9');
 		});
 
-		it('should log error and skip local setup when a UDP broadcast arrives after shutdown', async () => {
+		it('should skip local setup without logging an error when a UDP broadcast arrives after shutdown', async () => {
 			await service.initializeMessageClientForLocal(createB01Device());
 			const udpListener = vi.mocked(udpStub.registerListener).mock.calls[0][0] as UdpListener;
 			await service.shutdown();
 
 			await udpListener.onMessage(B01_DUID, '10.0.0.9');
 
-			expect(mockLogger.error).toHaveBeenCalledWith('clientRouter not initialized');
+			expect(mockLogger.error).not.toHaveBeenCalled();
 			expect(mockClientRouter.registerClient).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('B01 broadcast handling', () => {
+		function getUdpListener(): UdpListener {
+			return vi.mocked(udpStub.registerListener).mock.calls[0][0] as UdpListener;
+		}
+
+		it('should ignore a broadcast from a duid that is not waiting when no client is created', async () => {
+			await service.initializeMessageClientForLocal(createB01Device());
+
+			await getUdpListener().onMessage('unknown-duid', '10.0.0.9');
+
+			expect(mockClientRouter.registerClient).not.toHaveBeenCalled();
+		});
+
+		it('should connect the first waiting vacuum and keep the listener open until the second connects', async () => {
+			// Arrange
+			await service.initializeMessageClientForLocal(createB01Device());
+			await service.initializeMessageClientForLocal(createB01Device({ duid: 'b01-duid-2' }));
+			const udpListener = getUdpListener();
+
+			// Act
+			await udpListener.onMessage(B01_DUID, '10.0.0.9');
+
+			// Assert
+			expect(service.localClientMap.has(B01_DUID)).toBe(true);
+			expect(udpStub.disconnect).not.toHaveBeenCalled();
+
+			// Act
+			await udpListener.onMessage('b01-duid-2', '10.0.0.10');
+
+			// Assert
+			expect(service.localClientMap.has('b01-duid-2')).toBe(true);
+			expect(udpStub.disconnect).toHaveBeenCalledTimes(1);
+		});
+
+		it('should ignore a broadcast for a vacuum whose client is already connected', async () => {
+			// Arrange
+			await service.initializeMessageClientForLocal(createB01Device());
+			const udpListener = getUdpListener();
+			await udpListener.onMessage(B01_DUID, '10.0.0.9');
+
+			// Act
+			await udpListener.onMessage(B01_DUID, '10.0.0.9');
+
+			// Assert
+			expect(mockClientRouter.registerClient).toHaveBeenCalledTimes(1);
+		});
+
+		it('should set up the vacuum from a later broadcast when the network-status client failed and became ready', async () => {
+			vi.useFakeTimers();
+			try {
+				// Arrange
+				vi.mocked(localClient.isReady).mockReturnValue(false);
+				const device = createB01Device({
+					deviceStatus: {
+						[Protocol.rpc_request]: {
+							[RPC_Request_Segments.network_info]: { ipAddress: '10.0.0.5' },
+						},
+					},
+				});
+				const init = service.initializeMessageClientForLocal(device);
+				await vi.runAllTimersAsync();
+				await expect(init).resolves.toBe(true);
+				expect(udpStub.connect).toHaveBeenCalledTimes(1);
+
+				// Act
+				vi.mocked(localClient.isReady).mockReturnValue(true);
+				await getUdpListener().onMessage(B01_DUID, '10.0.0.5');
+
+				// Assert
+				expect(mockClientRouter.registerClient).toHaveBeenCalledTimes(1);
+				expect(udpStub.disconnect).toHaveBeenCalledTimes(1);
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+
+		it('should ignore a broadcast with an empty ip', async () => {
+			// Arrange
+			await service.initializeMessageClientForLocal(createB01Device());
+
+			// Act
+			await getUdpListener().onMessage(B01_DUID, '');
+
+			// Assert
+			expect(mockClientRouter.registerClient).not.toHaveBeenCalled();
+			expect(service.localClientMap.has(B01_DUID)).toBe(false);
+		});
+
+		it('should not open the UDP listener when shutdown happens during B01 local setup', async () => {
+			vi.useFakeTimers();
+			try {
+				// Arrange
+				vi.mocked(localClient.isReady).mockReturnValue(false);
+				const device = createB01Device({
+					deviceStatus: {
+						[Protocol.rpc_request]: {
+							[RPC_Request_Segments.network_info]: { ipAddress: '10.0.0.5' },
+						},
+					},
+				});
+				let settled = false;
+				const init = service.initializeMessageClientForLocal(device).finally(() => {
+					settled = true;
+				});
+
+				// Act
+				await service.shutdown();
+				// Run timers in a loop: the wait's sleep timer is registered only after a few microtasks
+				for (let i = 0; i < 50 && !settled; i++) {
+					await vi.runAllTimersAsync();
+				}
+				await init;
+
+				// Assert
+				expect(udpStub.registerListener).not.toHaveBeenCalled();
+				expect(udpStub.connect).not.toHaveBeenCalled();
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+	});
+
+	describe('B01 broadcast while the client is not ready', () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+			vi.mocked(localClient.isReady).mockReturnValue(false);
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it('should set up the client once when the same IP is broadcast again while it is not ready', async () => {
+			// Arrange
+			await service.initializeMessageClientForLocal(createB01Device());
+			const udpListener = vi.mocked(udpStub.registerListener).mock.calls[0][0] as UdpListener;
+
+			// Act
+			const first = udpListener.onMessage(B01_DUID, '10.0.0.9');
+			const second = udpListener.onMessage(B01_DUID, '10.0.0.9');
+			await vi.runAllTimersAsync();
+			await Promise.all([first, second]);
+
+			// Assert
+			expect(mockClientRouter.registerClient).toHaveBeenCalledTimes(1);
+		});
+
+		it('should set up the client again when a different IP is broadcast while it is not ready', async () => {
+			// Arrange
+			await service.initializeMessageClientForLocal(createB01Device());
+			const udpListener = vi.mocked(udpStub.registerListener).mock.calls[0][0] as UdpListener;
+
+			// Act
+			const first = udpListener.onMessage(B01_DUID, '10.0.0.9');
+			const second = udpListener.onMessage(B01_DUID, '10.0.0.10');
+			await vi.runAllTimersAsync();
+			await Promise.all([first, second]);
+
+			// Assert
+			expect(mockClientRouter.registerClient).toHaveBeenCalledTimes(2);
+			expect(mockClientRouter.registerClient).toHaveBeenLastCalledWith(B01_DUID, '10.0.0.10');
+		});
+	});
+
+	describe('V1 IP lookup retry and shutdown', () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it('should return false and retry the network info lookup after 5 s when no IP is reported', async () => {
+			// Arrange
+			mockClientRouter.query = vi.fn().mockResolvedValue(undefined);
+
+			// Act
+			const result = await service.initializeMessageClientForLocal(createV1Device());
+			await vi.advanceTimersByTimeAsync(5000);
+
+			// Assert
+			expect(result).toBe(false);
+			expect(mockClientRouter.query).toHaveBeenCalledTimes(2);
+		});
+
+		it('should connect and stop retrying when the retry returns an IP', async () => {
+			// Arrange
+			mockClientRouter.query = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValueOnce({ ip: '192.168.1.7' });
+			await service.initializeMessageClientForLocal(createV1Device());
+
+			// Act
+			await vi.advanceTimersByTimeAsync(5000);
+			await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+
+			// Assert
+			expect(mockClientRouter.registerClient).toHaveBeenCalledWith(V1_DUID, '192.168.1.7');
+			expect(mockClientRouter.query).toHaveBeenCalledTimes(2);
+		});
+
+		it('should wait 10 s before the next lookup when the robot still reports no IP', async () => {
+			// Arrange
+			mockClientRouter.query = vi.fn().mockResolvedValue(undefined);
+			await service.initializeMessageClientForLocal(createV1Device());
+			await vi.advanceTimersByTimeAsync(5000);
+
+			// Act
+			await vi.advanceTimersByTimeAsync(9999);
+			const beforeNextLookup = vi.mocked(mockClientRouter.query).mock.calls.length;
+			await vi.advanceTimersByTimeAsync(1);
+
+			// Assert
+			expect(beforeNextLookup).toBe(2);
+			expect(mockClientRouter.query).toHaveBeenCalledTimes(3);
+		});
+
+		it('should not query again after shutdown when a lookup retry is pending', async () => {
+			// Arrange
+			mockClientRouter.query = vi.fn().mockResolvedValue(undefined);
+			await service.initializeMessageClientForLocal(createV1Device());
+
+			// Act
+			await service.shutdown();
+			await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+			// Assert
+			expect(mockClientRouter.query).toHaveBeenCalledTimes(1);
+			expect(vi.getTimerCount()).toBe(0);
+		});
+
+		it('should not register a client or schedule a retry when shutdown happens while a lookup is in flight', async () => {
+			// Arrange
+			let resolveLookup: (value: { ip: string } | undefined) => void = () => undefined;
+			mockClientRouter.query = vi
+				.fn()
+				.mockResolvedValueOnce(undefined)
+				.mockReturnValueOnce(
+					new Promise<{ ip: string } | undefined>((resolve) => {
+						resolveLookup = resolve;
+					}),
+				);
+			await service.initializeMessageClientForLocal(createV1Device());
+			await vi.advanceTimersByTimeAsync(5000);
+			expect(mockClientRouter.query).toHaveBeenCalledTimes(2);
+
+			// Act
+			await service.shutdown();
+			resolveLookup({ ip: '192.168.1.7' });
+			await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+			// Assert
+			expect(mockClientRouter.registerClient).not.toHaveBeenCalled();
+			expect(mockClientRouter.query).toHaveBeenCalledTimes(2);
+			expect(vi.getTimerCount()).toBe(0);
 		});
 	});
 
@@ -369,7 +626,6 @@ describe('ConnectionService local setup', () => {
 
 			// Assert
 			expect(result).toBe(true);
-			expect(service.udpClientMap.get(B01_DUID)).toBe(udpStub);
 			expect(udpStub.connect).toHaveBeenCalledTimes(1);
 		});
 
@@ -388,12 +644,11 @@ describe('ConnectionService local setup', () => {
 
 			// Assert
 			expect(result).toBe(true);
-			expect(service.udpClientMap.size).toBe(0);
 			expect(LocalNetworkUDPClient).not.toHaveBeenCalled();
 			expect(udpStub.connect).not.toHaveBeenCalled();
 		});
 
-		it('should disconnect the stored UDP client and clear udpClientMap when shutdown is called', async () => {
+		it('should disconnect the stored UDP client when shutdown is called', async () => {
 			// Arrange
 			await service.initializeMessageClientForLocal(createB01Device());
 
@@ -402,10 +657,9 @@ describe('ConnectionService local setup', () => {
 
 			// Assert
 			expect(udpStub.disconnect).toHaveBeenCalledTimes(1);
-			expect(service.udpClientMap.size).toBe(0);
 		});
 
-		it('should disconnect the previous UDP client before connecting a new one when re-initialized', async () => {
+		it('should keep one UDP client and not disconnect it when the same B01 device is re-initialized', async () => {
 			// Arrange
 			await service.initializeMessageClientForLocal(createB01Device());
 
@@ -413,12 +667,9 @@ describe('ConnectionService local setup', () => {
 			await service.initializeMessageClientForLocal(createB01Device());
 
 			// Assert
-			expect(udpStub.disconnect).toHaveBeenCalledTimes(1);
-			expect(udpStub.connect).toHaveBeenCalledTimes(2);
-			expect(vi.mocked(udpStub.disconnect).mock.invocationCallOrder[0]).toBeLessThan(
-				vi.mocked(udpStub.connect).mock.invocationCallOrder[1],
-			);
-			expect(service.udpClientMap.size).toBe(1);
+			expect(LocalNetworkUDPClient).toHaveBeenCalledTimes(1);
+			expect(udpStub.connect).toHaveBeenCalledTimes(1);
+			expect(udpStub.disconnect).not.toHaveBeenCalled();
 		});
 
 		it.each([
@@ -447,48 +698,25 @@ describe('ConnectionService local setup', () => {
 			await expect(service.shutdown()).resolves.toBeUndefined();
 
 			// Assert
-			expect(mockLogger.error).toHaveBeenCalledWith(
-				expect.stringContaining(`Error disconnecting UDP client ${B01_DUID}`),
-				expect.any(Error),
-			);
-			expect(service.udpClientMap.size).toBe(0);
+			expect(mockLogger.error).toHaveBeenCalledWith('Error disconnecting UDP client:', expect.any(Error));
 			expect(localClient.disconnect).toHaveBeenCalledTimes(1);
 		});
 
-		it('should store the new UDP client and return true when disconnect fails during re-init', async () => {
-			// Arrange
-			await service.initializeMessageClientForLocal(createB01Device());
-			udpStub.disconnect.mockRejectedValueOnce(new Error('socket closed'));
-
-			// Act
-			const result = await service.initializeMessageClientForLocal(createB01Device());
-
-			// Assert
-			expect(result).toBe(true);
-			expect(LocalNetworkUDPClient).toHaveBeenCalledTimes(2);
-			expect(udpStub.connect).toHaveBeenCalledTimes(2);
-			expect(service.udpClientMap.get(B01_DUID)).toBe(udpStub);
-			expect(mockLogger.error).toHaveBeenCalledWith(
-				expect.stringContaining(`Error disconnecting UDP client ${B01_DUID}`),
-				expect.any(Error),
-			);
-		});
-
-		it('should store and disconnect one UDP client per B01 device on shutdown', async () => {
+		it('should create one UDP client for two B01 devices and disconnect it once on shutdown', async () => {
 			// Arrange
 			await service.initializeMessageClientForLocal(createB01Device());
 			await service.initializeMessageClientForLocal(createB01Device({ duid: 'b01-duid-2' }));
-			expect(service.udpClientMap.size).toBe(2);
+			expect(LocalNetworkUDPClient).toHaveBeenCalledTimes(1);
+			expect(udpStub.connect).toHaveBeenCalledTimes(1);
 
 			// Act
 			await service.shutdown();
 
 			// Assert
-			expect(udpStub.disconnect).toHaveBeenCalledTimes(2);
-			expect(service.udpClientMap.size).toBe(0);
+			expect(udpStub.disconnect).toHaveBeenCalledTimes(1);
 		});
 
-		it('should not touch udpClientMap or create a UDP client for a V1 device', async () => {
+		it('should not create a UDP client or disconnect UDP for a V1 device', async () => {
 			// Arrange
 			service.ipMap.set(V1_DUID, '192.168.1.5');
 
@@ -497,7 +725,6 @@ describe('ConnectionService local setup', () => {
 			await service.shutdown();
 
 			// Assert
-			expect(service.udpClientMap.size).toBe(0);
 			expect(LocalNetworkUDPClient).not.toHaveBeenCalled();
 			expect(udpStub.disconnect).not.toHaveBeenCalled();
 		});

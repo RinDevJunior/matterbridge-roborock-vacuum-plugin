@@ -3,7 +3,9 @@ import { clearInterval } from 'node:timers';
 
 import { AnsiLogger, debugStringify } from 'matterbridge/logger';
 
+import { LOCAL_RECONNECT_MAX_DELAY_MS, LOCAL_RECONNECT_MIN_DELAY_MS } from '../../constants/timeouts.js';
 import { ProtocolVersion } from '../enums/index.js';
+import { BackoffTimer } from '../helper/backoffTimer.js';
 import { ChunkBuffer } from '../helper/chunkBuffer.js';
 import { Sequence } from '../helper/sequence.js';
 import { MessageContext, Protocol, RequestMessage, ResponseMessage } from '../models/index.js';
@@ -23,6 +25,9 @@ export class LocalNetworkClient extends AbstractClient {
 	private pingResponseListener: LocalPingResponseListener;
 	private connected = false;
 	private intentionalDisconnect = false;
+	private readonly reconnectBackoff = new BackoffTimer(LOCAL_RECONNECT_MIN_DELAY_MS, LOCAL_RECONNECT_MAX_DELAY_MS);
+	/** True after listeners were told about the current outage, so retries stay quiet. */
+	private outageReported = false;
 
 	constructor(
 		logger: AnsiLogger,
@@ -58,8 +63,14 @@ export class LocalNetworkClient extends AbstractClient {
 		}
 
 		this.intentionalDisconnect = false;
+		this.reconnectBackoff.cancel();
 
-		this.logger.notice(`[LocalNetworkClient] [${this.duid}] Trying to connect to ip: ${this.ip}`);
+		const connectMessage = `[LocalNetworkClient] [${this.duid}] Trying to connect to ip: ${this.ip}`;
+		if (this.reconnectBackoff.attempts === 0) {
+			this.logger.notice(connectMessage);
+		} else {
+			this.logger.debug(connectMessage);
+		}
 
 		super.connect();
 		this.buffer.reset();
@@ -89,7 +100,13 @@ export class LocalNetworkClient extends AbstractClient {
 			}),
 		);
 		socket.on('connect', this.safeHandler(this.onConnect));
-		socket.on('timeout', this.safeHandler(this.onTimeout));
+		socket.on(
+			'timeout',
+			this.safeHandler(async () => {
+				if (this.socket !== socket) return;
+				await this.onTimeout();
+			}),
+		);
 
 		// Data event listener
 		socket.on('data', this.safeHandler(this.onMessage));
@@ -98,20 +115,46 @@ export class LocalNetworkClient extends AbstractClient {
 	}
 
 	public override async disconnect(): Promise<void> {
+		this.intentionalDisconnect = true;
+		this.reconnectBackoff.reset();
+		this.outageReported = false;
+		this.closeSocket();
 		await super.disconnect();
+	}
 
+	/** Final close of a client that is being replaced: also removes its message listeners. */
+	public async dispose(): Promise<void> {
+		this.responseBroadcaster.deregister(this.helloResponseListener);
+		this.responseBroadcaster.deregister(this.pingResponseListener);
+		await this.disconnect();
+	}
+
+	private closeSocket(): void {
 		if (this.checkConnectionInterval) {
 			clearInterval(this.checkConnectionInterval);
 			this.checkConnectionInterval = undefined;
 		}
 
-		this.intentionalDisconnect = true;
 		this.connected = false;
 
 		if (this.socket) {
 			this.socket.destroy();
 			this.socket = undefined;
 		}
+	}
+
+	/** Closes a failed connection and schedules the next attempt. */
+	private dropConnection(): void {
+		this.closeSocket();
+		if (!this.intentionalDisconnect) {
+			this.reconnectBackoff.schedule(() => this.connect());
+		}
+	}
+
+	private async reportOutage(message: string): Promise<void> {
+		if (this.outageReported || this.intentionalDisconnect) return;
+		this.outageReported = true;
+		await this.connectionBroadcaster.onDisconnected(this.duid, message);
 	}
 
 	protected async sendInternal(duid: string, request: RequestMessage): Promise<void> {
@@ -157,13 +200,8 @@ export class LocalNetworkClient extends AbstractClient {
 			`[LocalNetworkClient] [${this.duid}]: socket disconnected. ${hadError ? 'Is having error' : 'No error detected'}`,
 		);
 
-		if (this.socket) {
-			this.socket.destroy();
-			this.socket = undefined;
-		}
-
-		this.connected = false;
-		await this.connectionBroadcaster.onDisconnected(this.duid, `Socket disconnected. Had error: ${hadError}`);
+		this.dropConnection();
+		await this.reportOutage(`Socket disconnected. Had error: ${hadError}`);
 	}
 
 	private async onError(error: Error): Promise<void> {
@@ -171,19 +209,23 @@ export class LocalNetworkClient extends AbstractClient {
 			return;
 		}
 
-		this.logger.error(`[LocalNetworkClient]: Socket error for ${this.duid}: ${error.message}`);
-
-		if (this.socket) {
-			this.socket.destroy();
-			this.socket = undefined;
+		const message = `[LocalNetworkClient]: Socket error for ${this.duid}: ${error.message}`;
+		if (this.outageReported) {
+			this.logger.debug(message);
+		} else {
+			this.logger.error(message);
 		}
 
-		this.connected = false;
-		await this.connectionBroadcaster.onDisconnected(this.duid, `Socket error: ${error.message}`);
+		this.dropConnection();
+		await this.reportOutage(`Socket error: ${error.message}`);
 	}
 
 	private async onTimeout(): Promise<void> {
 		this.logger.error(`[LocalNetworkClient]: Socket for ${this.duid} timed out.`);
+		if (!this.connected && this.socket) {
+			this.dropConnection();
+			await this.reportOutage(`Socket timed out for ${this.duid}`);
+		}
 	}
 
 	private async onEnd(): Promise<void> {
@@ -264,10 +306,13 @@ export class LocalNetworkClient extends AbstractClient {
 	}
 
 	private async trySendHelloRequest(): Promise<void> {
-		const isV1 = await this.sendHelloMessage(ProtocolVersion.V1);
-		if (!isV1) {
-			await this.sendHelloMessage(ProtocolVersion.L01);
-		}
+		const socket = this.socket;
+		if (await this.sendHelloMessage(ProtocolVersion.V1)) return;
+		if (this.socket !== socket) return;
+		if (await this.sendHelloMessage(ProtocolVersion.L01)) return;
+		if (this.socket !== socket) return;
+		this.dropConnection();
+		await this.reportOutage(`Hello response not received for ${this.duid}`);
 	}
 
 	private async sendHelloMessage(version: ProtocolVersion): Promise<boolean> {
@@ -285,7 +330,12 @@ export class LocalNetworkClient extends AbstractClient {
 			await this.processHelloResponse(response);
 			return true;
 		} catch (error) {
-			this.logger.error(`[LocalNetworkClient]: ${this.duid} failed to receive hello response: ${error}`);
+			const message = `[LocalNetworkClient]: ${this.duid} failed to receive hello response: ${error}`;
+			if (this.reconnectBackoff.attempts === 0) {
+				this.logger.error(message);
+			} else {
+				this.logger.debug(message);
+			}
 			return false;
 		}
 	}
@@ -301,6 +351,11 @@ export class LocalNetworkClient extends AbstractClient {
 		this.context.updateNonce(this.duid, response.header.nonce);
 		this.context.updateLocalProtocolVersion(this.duid, response.header.version);
 		this.connected = true;
+		if (this.reconnectBackoff.attempts > 0) {
+			this.logger.notice(`[LocalNetworkClient]: ${this.duid} local connection restored`);
+		}
+		this.reconnectBackoff.reset();
+		this.outageReported = false;
 		this.pingResponseListener.resetLastPingResponse();
 
 		if (this.checkConnectionInterval) {
@@ -322,13 +377,10 @@ export class LocalNetworkClient extends AbstractClient {
 
 			if (now - this.pingResponseListener.lastPingResponse > 15000) {
 				this.logger.warn(
-					`[LocalNetworkClient]: There is no local ping response for device ${this.duid} for 15s, try reconnect now`,
+					`[LocalNetworkClient]: There is no local ping response for device ${this.duid} for 15s, closing and retrying`,
 				);
-				// Without a socket there is nothing to close, and disconnect() would stop this retry timer.
-				if (this.socket) {
-					await this.disconnect();
-				}
-				this.connect();
+				this.dropConnection();
+				await this.reportOutage(`No local ping response for ${this.duid}`);
 				return;
 			}
 

@@ -4,6 +4,23 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — T76 + T77 + T1: local reconnect with backoff, UDP discovery matching and safe packets (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review items 2 and 3 plus the UDP unhandled-rejection bug: retry local connections with backoff, match UDP replies on duid and close old clients, and stop bad UDP packets from causing unhandled rejections.
+**Changes:**
+
+- `src/roborockCommunication/helper/backoffTimer.ts` (new) — reusable backoff timer for the reconnect loop
+- `src/roborockCommunication/local/localClient.ts` — one reconnect loop with backoff; failed checkConnection reconnects are retried
+- `src/roborockCommunication/local/udpClient.ts` — try/catch around packet handling; bad packets are logged and dropped
+- `src/roborockCommunication/routing/clientRouter.ts` — UDP replies matched on duid; old clients closed
+- `src/services/connectionService.ts`, `src/constants/timeouts.ts` — local setup uses the new backoff values
+- `src/tests/roborockCommunication/helper/backoffTimer.test.ts` (new) — tests added
+- `src/tests/roborockCommunication/broadcast/client/LocalNetworkClient.test.ts`, `src/tests/roborockCommunication/broadcast/client/LocalNetworkUDPClient.test.ts`, `src/tests/roborockCommunication/broadcast/clientRouter.test.ts`, `src/tests/roborockCommunication/local/localNetworkClient.reconnect.test.ts`, `src/tests/services/connectionService.localSetup.test.ts` — tests updated
+
+**Outcome:** Reviewer APPROVE with three warnings; all three fixed and tested afterwards. All gates pass, including `test:ci` (314 files, 4419 tests). Coverage not measured. Not tried on a real robot. Uncommitted, unmerged (to_do T76, T77, T1 `[~]`). Deferred follow-ups recorded in to_do (T89–T92).
+
+---
+
 ## 2027-01-01 — T83 + T81: client shutdown, unawaited sends, log volume and status requests (branch fix/shutdown-and-log-volume)
 
 **Task:** Review items 10 and 7: await sends and disconnects, clean up on shutdown, cut repeated log output and overlapping status requests.

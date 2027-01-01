@@ -8,7 +8,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ### Code to do
 
-- [ ] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
+- [~] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` now has try/catch; bad packets logged and dropped; not tried on a real robot; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume, with T76 and T77). Follow-up: T91, T92
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
 - [ ] T4 **Q10 RvcOperationalState badge follow-up (issue #166 residual)** — Q10 raw 101/103 can still show "Error" on the Matter RvcOperationalState badge; may need stateResolver.ts or function.ts
@@ -32,14 +32,18 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T17 **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed. **Why deferred:** only to be applied if needed; no condition recorded. **Revisit when:** room names are missing on the push path.
 - [ ] T73 **Log redactor gaps** — `share/logSafety.ts` misses `accessToken`, `refreshToken`, `code` keys, escaped nested JSON, and values with spaces or quotes; `Error` cause/metadata and `Map` are not walked; `redactSecrets` can throw on getters. **Why deferred:** not reachable from current call sites; new shapes are redacted at the call site. **Revisit when:** FilterLogger or logSafety is next touched, or a call site logs one of these shapes.
 - [ ] T74 **filterSensitive logs redacted objects as `[object Object]` when sanitize is on** — pre-existing. **Why deferred:** out of scope of the log privacy fix. **Revisit when:** FilterLogger or logSafety is next touched.
+- [ ] T89 **Retry timeouts still log at error on every retry** — local reconnect logs each failed attempt at error level. **Why deferred:** found in review; log level change is not part of the connection fix. **Revisit when:** log volume from reconnects is reported, or the log-volume work (T81) is next touched.
+- [ ] T90 **UDP listener not reopened after a UDP error** — discovery stops listening after a UDP socket error until restart. **Why deferred:** needs a reopen design that is not in scope of the fix. **Revisit when:** a real UDP socket error is seen in logs, or discovery is next changed.
+- [ ] T91 **Two `as` casts in new tests** — in the T76/T77 test files; replace with typed fakes. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** those test files are next edited.
+- [ ] T92 **Some fake-timer tests can time out under full-suite load** — seen intermittently in `test:ci`. **Why deferred:** passes on rerun; root cause not yet isolated. **Revisit when:** a timeout failure repeats in CI or `test:ci`, or the timer tests are next edited.
 - [ ] T75 **debugStringify still runs with debug off** — in `runtimes/handlers`, `areaManagementService`, `mqttClient` and `deviceDiscovery`; cost paid even when nothing is printed. **Why deferred:** out of scope of the log privacy fix. **Revisit when:** FilterLogger is next touched.
 
 ### Proposed, not started
 
 Source: `workspace/codebase-improvement-review/answer.md` (numbers match its items). Items 1 and 8 are covered by T72. **Why deferred:** proposals only; the user has not picked the order. **Revisit when:** the user picks the next flow (the review suggests connection and transport first).
 
-- [ ] T76 **Review item 2: local connection not retried after some failures** — `local/localClient.ts`; one reconnect loop with backoff; reviewer confirmed local clients have no ConnectionStateListener, so a failed checkConnection reconnect is never retried
-- [ ] T77 **Review item 3: UDP discovery accepts any robot and leaks connections** — match on `duid`, close old clients; do with T1
+- [~] T76 **Review item 2: local connection not retried after some failures** — `local/localClient.ts`; one reconnect loop with backoff (new `helper/backoffTimer.ts`); failed checkConnection reconnects are now retried; not tried on a real robot; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume)
+- [~] T77 **Review item 3: UDP discovery accepts any robot and leaks connections** — replies matched on `duid`, old clients closed (`clientRouter.ts`); done with T1; not tried on a real robot; coverage not measured; uncommitted, unmerged (branch fix/shutdown-and-log-volume)
 - [ ] T78 **Review item 4: real status right after startup** — handlers active before first home data request; filter read at start
 - [ ] T79 **Review item 5: shorten connection waits at startup** — last working protocol first; wait on an event, not polling; parallel vacuum setup
 - [ ] T80 **Review item 6: do not switch maps on every startup** — cache room lists per map; switch only for new maps, and only when idle

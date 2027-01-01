@@ -519,17 +519,26 @@ describe('LocalNetworkClient', () => {
 		expect(mockContext.updateNonce).not.toHaveBeenCalled();
 	});
 
-	it('checkConnection() should reconnect when no ping response for 15s', async () => {
+	it('checkConnection() should destroy the socket, clear the interval, and retry after 5 s when no ping response for 15s', async () => {
+		// Arrange
+		vi.useFakeTimers();
 		client['connected'] = true;
 		client['socket'] = mockSocket;
+		client['checkConnectionInterval'] = setInterval(() => {}, 1000);
 		client['pingResponseListener'].lastPingResponse = Date.now() - 20000;
 		const disconnectSpy = vi.spyOn(client, 'disconnect').mockResolvedValue(undefined);
 		const connectSpy = vi.spyOn(client, 'connect').mockImplementation(() => {});
-
+		// Act
 		await client['checkConnection']();
-
-		expect(disconnectSpy).toHaveBeenCalled();
-		expect(connectSpy).toHaveBeenCalled();
+		// Assert
+		expect(mockSocket.destroy).toHaveBeenCalled();
+		expect(client['checkConnectionInterval']).toBeUndefined();
+		expect(disconnectSpy).not.toHaveBeenCalled();
+		expect(connectSpy).not.toHaveBeenCalled();
+		// Act
+		await vi.advanceTimersByTimeAsync(5000);
+		// Assert
+		expect(connectSpy).toHaveBeenCalledOnce();
 	});
 
 	it('checkConnection() should send ping when ping response is recent', async () => {
@@ -638,8 +647,9 @@ describe('LocalNetworkClient', () => {
 		expect(client.isReconnecting()).toBe(true);
 	});
 
-	it('checkConnection() should reconnect without disconnecting when ping is stale and there is no socket', async () => {
+	it('checkConnection() should clear the interval and retry after 5 s without disconnecting when ping is stale and there is no socket', async () => {
 		// Arrange
+		vi.useFakeTimers();
 		client['connected'] = true;
 		client['socket'] = undefined;
 		client['pingResponseListener'].lastPingResponse = Date.now() - 20000;
@@ -650,8 +660,12 @@ describe('LocalNetworkClient', () => {
 		await client['checkConnection']();
 		// Assert
 		expect(disconnectSpy).not.toHaveBeenCalled();
-		expect(connectSpy).toHaveBeenCalled();
-		expect(client['checkConnectionInterval']).toBeDefined();
+		expect(client['checkConnectionInterval']).toBeUndefined();
+		expect(connectSpy).not.toHaveBeenCalled();
+		// Act
+		await vi.advanceTimersByTimeAsync(5000);
+		// Assert
+		expect(connectSpy).toHaveBeenCalledOnce();
 	});
 
 	it('checkConnection() should resolve, log the error, and reset checkingConnection when the ping send rejects', async () => {
