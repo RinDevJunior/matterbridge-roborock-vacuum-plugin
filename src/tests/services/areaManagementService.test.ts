@@ -35,6 +35,7 @@ describe('AreaManagementService', () => {
 		mockLogger = createMockLogger() as Partial<AnsiLogger> as AnsiLogger;
 		mockIotApi = createMockIotApi() as Partial<RoborockIoTApi> as RoborockIoTApi;
 		mockMessageRoutingService = {
+			getMapState: vi.fn(),
 			getRoomMap: vi.fn(),
 			getMapInfo: vi.fn(),
 		} satisfies Partial<MessageRoutingService>;

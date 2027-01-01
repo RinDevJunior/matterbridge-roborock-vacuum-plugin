@@ -2,7 +2,13 @@ import { AnsiLogger, debugStringify } from 'matterbridge/logger';
 import { ServiceArea } from 'matterbridge/matter/clusters';
 
 import { ROUTINE_MAP_ID } from '../constants/ids.js';
+import {
+	MAP_SWITCH_CONFIRM_ATTEMPTS,
+	MAP_SWITCH_CONFIRM_INTERVAL_MS,
+	MAP_SWITCH_SETTLE_DELAY_MS,
+} from '../constants/index.js';
 import { MapInfo, RoomIndexMap, RoomMap } from '../core/application/models/index.js';
+import type { MapEntry } from '../core/application/models/MapInfo.js';
 import { HomeEntity } from '../core/domain/entities/Home.js';
 import { DeviceError } from '../errors/index.js';
 import {
@@ -13,11 +19,13 @@ import {
 	toSupportedMaps,
 } from '../initialData/getSupportedAreas.js';
 import { mergeSupportedAreasByMap } from '../initialData/mergeSupportedAreasByMap.js';
+import type { DeviceMapState } from '../model/DeviceMapState.js';
 import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
 import { HomeModelMapper, RawRoomMappingData, RoomDto } from '../roborockCommunication/models/home/index.js';
 import { Scene } from '../roborockCommunication/models/index.js';
 import type { ServiceAreaUpdateMessage } from '../types/index.js';
 import { MessageRoutingService } from './index.js';
+import type { MapRoomStore, SavedMapRoomsById } from './mapRoomStore.js';
 
 /** Manages cleaning areas, rooms, maps, and scenes. */
 export class AreaManagementService {
@@ -46,6 +54,7 @@ export class AreaManagementService {
 		private readonly serviceRouting: MessageRoutingService | undefined,
 		private readonly liveMapUpdates = false,
 		private readonly enableMultipleMap = true,
+		private readonly mapRoomStore?: MapRoomStore,
 	) {}
 
 	private getPrimaryMapId(duid: string): number | undefined {
@@ -304,29 +313,15 @@ export class AreaManagementService {
 
 		try {
 			const mapInfo = await this.fetchAndApplyMapInfo(duid);
-			const originalActiveMapId = await this.fetchAndApplyRoomMap(duid, -1);
+			const maps = mapInfo?.maps.filter((map) => this.isPhysicalMapId(map.id)) ?? [];
+
+			if (this.enableMultipleMap && this.serviceRouting && maps.length > 1) {
+				await this.resolveMultiMapAreas(duid, maps);
+			} else {
+				await this.fetchAndApplyRoomMap(duid, -1);
+			}
 
 			if (this.enableMultipleMap && mapInfo && this.serviceRouting) {
-				for (const map of mapInfo.maps) {
-					if (!this.isPhysicalMapId(map.id)) {
-						continue;
-					}
-					if (this.hasAreasForMap(duid, map.id)) {
-						continue;
-					}
-					await this.ensureAreasForMap(duid, map.id, { switchFirst: true });
-				}
-
-				if (originalActiveMapId !== undefined && this.isPhysicalMapId(originalActiveMapId)) {
-					try {
-						await this.serviceRouting.switchMap(duid, originalActiveMapId);
-					} catch (err) {
-						this.logger.warn(
-							`AreaManagementService - resolveInitialAreas failed to restore active map ${originalActiveMapId} for ${duid}: ${String(err)}`,
-						);
-					}
-				}
-
 				this.sortSupportedAreasByMap(duid);
 			}
 		} catch (err) {
@@ -337,6 +332,113 @@ export class AreaManagementService {
 		const supportedMaps = this.getSupportedMaps(duid);
 
 		return { supportedAreas, supportedMaps };
+	}
+
+	/** Several maps: read the current one, reuse saved rooms, switch only for unknown or re-saved maps. */
+	private async resolveMultiMapAreas(duid: string, maps: MapEntry[]): Promise<void> {
+		const state = await this.readMapState(duid);
+		const currentMap = maps.find((map) => map.id === state?.mapId);
+		const saved = (await this.mapRoomStore?.load(duid)) ?? {};
+		const next: SavedMapRoomsById = {};
+
+		const currentWasRead = currentMap !== undefined && (await this.readMapRooms(duid, currentMap, next));
+
+		const pending: MapEntry[] = [];
+		for (const map of maps) {
+			if (map === currentMap && currentWasRead) continue;
+			const entry = saved[map.id];
+			if (entry) next[map.id] = entry;
+			// Areas already present come from the robot's own map list
+			if (this.hasAreasForMap(duid, map.id)) continue;
+			if (entry) this.applyRoomMapData(duid, entry.rooms, map.id);
+			if (map !== currentMap && (!entry || entry.addTime !== map.addTime)) pending.push(map);
+		}
+
+		if (!currentMap && this.getSupportedAreas(duid).length === 0) {
+			// Current map unknown: show what the robot returns, never save it
+			await this.fetchAndApplyRoomMap(duid, -1);
+		}
+
+		if (currentMap && pending.length > 0) {
+			await this.readMapsBySwitching(duid, pending, currentMap.id, next);
+		}
+
+		await this.mapRoomStore?.save(duid, next);
+	}
+
+	private async readMapState(duid: string): Promise<DeviceMapState | undefined> {
+		try {
+			return await this.serviceRouting?.getMapState(duid);
+		} catch (err) {
+			this.logger.debug(`AreaManagementService - readMapState failed for ${duid}: ${String(err)}`);
+			return undefined;
+		}
+	}
+
+	private async readMapRooms(duid: string, map: MapEntry, next: SavedMapRoomsById): Promise<boolean> {
+		if (!this.serviceRouting) return false;
+		try {
+			const rooms = await this.serviceRouting.getRoomMap(duid, map.id);
+			// An empty answer can also mean a timeout, so it is never saved
+			if (!rooms || rooms.length === 0) return false;
+			this.applyRoomMapData(duid, rooms, map.id);
+			next[map.id] = { addTime: map.addTime, rooms };
+			return true;
+		} catch (err) {
+			this.logger.error(`AreaManagementService - reading rooms of map ${map.id} failed for ${duid}: ${String(err)}`);
+			return false;
+		}
+	}
+
+	private async readMapsBySwitching(
+		duid: string,
+		maps: MapEntry[],
+		currentMapId: number,
+		next: SavedMapRoomsById,
+	): Promise<void> {
+		let switched = false;
+		let unconfirmed = false;
+		for (const map of maps) {
+			const state = await this.readMapState(duid);
+			if (!state?.isIdle) {
+				this.logger.info(`[${duid}] Vacuum is not docked or idle, remaining maps will be read at a later restart`);
+				break;
+			}
+			switched = true;
+			if (!(await this.switchAndConfirm(duid, map.id))) {
+				this.logger.warn(`[${duid}] Map ${map.id} did not load, remaining maps will be read at a later restart`);
+				unconfirmed = true;
+				break;
+			}
+			await this.readMapRooms(duid, map, next);
+		}
+
+		if (!switched) return;
+		if (unconfirmed) {
+			await new Promise<void>((resolve) => setTimeout(resolve, MAP_SWITCH_SETTLE_DELAY_MS));
+		}
+		if (!(await this.switchAndConfirm(duid, currentMapId))) {
+			this.logger.warn(
+				unconfirmed
+					? `[${duid}] Could not confirm switch back to map ${currentMapId}, the robot may be on a different floor`
+					: `[${duid}] Could not switch back to map ${currentMapId}, please select it in the Roborock app`,
+			);
+		}
+	}
+
+	/** `switchMap` does not wait for the robot, so poll until it reports the target map. Never throws. */
+	private async switchAndConfirm(duid: string, mapId: number): Promise<boolean> {
+		try {
+			await this.serviceRouting?.switchMap(duid, mapId);
+		} catch (err) {
+			this.logger.warn(`AreaManagementService - switchMap to ${mapId} failed for ${duid}: ${String(err)}`);
+			return false;
+		}
+		for (let attempt = 0; attempt < MAP_SWITCH_CONFIRM_ATTEMPTS; attempt++) {
+			await new Promise<void>((resolve) => setTimeout(resolve, MAP_SWITCH_CONFIRM_INTERVAL_MS));
+			if ((await this.readMapState(duid))?.mapId === mapId) return true;
+		}
+		return false;
 	}
 
 	private sortSupportedAreasByMap(duid: string): void {

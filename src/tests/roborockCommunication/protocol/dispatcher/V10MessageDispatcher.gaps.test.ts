@@ -41,6 +41,71 @@ describe('V10MessageDispatcher (gap coverage)', () => {
 		vi.clearAllMocks();
 	});
 
+	describe('getMapState', () => {
+		it.each([2, 3, 8, 100])('should report idle when state %i has no cleaning or returning flag', async (state) => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce({ state, map_status: 7, in_cleaning: 0, in_returning: 0 });
+			// Act
+			const result = await dispatcher.getMapState('duid-1');
+			// Assert
+			expect(result?.isIdle).toBe(true);
+		});
+
+		it.each([5, 10])('should report not idle when state %i is reported', async (state) => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce({ state, map_status: 7 });
+			// Act
+			const result = await dispatcher.getMapState('duid-1');
+			// Assert
+			expect(result?.isIdle).toBe(false);
+		});
+
+		it('should report not idle when in_cleaning is set on an idle state', async () => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce({ state: 2, map_status: 7, in_cleaning: 3 });
+			// Act
+			const result = await dispatcher.getMapState('duid-1');
+			// Assert
+			expect(result?.isIdle).toBe(false);
+		});
+
+		it('should report not idle when in_returning is set on an idle state', async () => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce({ state: 2, map_status: 7, in_returning: 1 });
+			// Act
+			const result = await dispatcher.getMapState('duid-1');
+			// Assert
+			expect(result?.isIdle).toBe(false);
+		});
+
+		it('should return map id 1 when map_status is 7', async () => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce({ state: 2, map_status: 7 });
+			// Act
+			const result = await dispatcher.getMapState('duid-1');
+			// Assert
+			expect(result?.mapId).toBe(1);
+		});
+
+		it('should return undefined map id when map_status is the unknown sentinel 255', async () => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce({ state: 2, map_status: 255 });
+			// Act
+			const result = await dispatcher.getMapState('duid-1');
+			// Assert
+			expect(result?.mapId).toBeUndefined();
+		});
+
+		it('should return undefined when the status query resolves undefined', async () => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce(undefined);
+			// Act
+			const result = await dispatcher.getMapState('duid-1');
+			// Assert
+			expect(result).toBeUndefined();
+		});
+	});
+
 	describe('getHomeMap', () => {
 		it('should return the parsed rpc result when query resolves with a matching response', async () => {
 			// Arrange

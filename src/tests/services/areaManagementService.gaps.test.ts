@@ -1,6 +1,6 @@
 import { AnsiLogger } from 'matterbridge/logger';
 import { ServiceArea } from 'matterbridge/matter/clusters';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ROUTINE_MAP_ID } from '../../constants/ids.js';
 import { MapInfo, RoomIndexMap } from '../../core/application/models/index.js';
@@ -37,6 +37,7 @@ function createMockRoutingService() {
 		getRoomMap: vi.fn(),
 		getRoomMapV2: vi.fn(),
 		switchMap: vi.fn(),
+		getMapState: vi.fn(),
 		requestHomeMapPush: vi.fn(),
 	});
 }
@@ -92,6 +93,10 @@ describe('AreaManagementService gap coverage', () => {
 		logger = createMockLogger();
 		routing = createMockRoutingService();
 		service = new AreaManagementService(logger, routing);
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
 	});
 
 	describe('isMultipleMapEnabled', () => {
@@ -302,10 +307,18 @@ describe('AreaManagementService gap coverage', () => {
 		});
 
 		it('should bootstrap maps without areas by switching and restore the original active map', async () => {
+			vi.useFakeTimers();
 			vi.mocked(routing.getMapInfo).mockResolvedValue(createNoRoomsMapInfo([0, 2]));
+			let activeMap = 0;
+			vi.mocked(routing.getMapState).mockImplementation(async () => ({ mapId: activeMap, isIdle: true }));
+			vi.mocked(routing.switchMap).mockImplementation(async (_duid, mapId) => {
+				activeMap = mapId;
+			});
 			vi.mocked(routing.getRoomMap).mockResolvedValueOnce(STARTUP_RAW).mockResolvedValueOnce(STARTUP_RAW);
 
-			const result = await service.resolveInitialAreas(mockDeviceId);
+			const pending = service.resolveInitialAreas(mockDeviceId);
+			await vi.runAllTimersAsync();
+			const result = await pending;
 
 			expect(routing.switchMap).toHaveBeenCalledWith(mockDeviceId, 2);
 			expect(routing.switchMap).toHaveBeenLastCalledWith(mockDeviceId, 0);

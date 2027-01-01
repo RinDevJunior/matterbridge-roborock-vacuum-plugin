@@ -137,3 +137,12 @@ export const WATCHDOG_CHECK_INTERVAL_MS = 60 * 1000;
  * The robot can report an Idle code before its operationalState turns active.
  */
 export const RUN_START_SEED_GRACE_MS = 30 * 1000;
+
+/** Polls allowed for a map switch to show on the robot (10 attempts). */
+export const MAP_SWITCH_CONFIRM_ATTEMPTS = 10;
+
+/** Delay between map switch confirmation polls (1 second). */
+export const MAP_SWITCH_CONFIRM_INTERVAL_MS = 1000;
+
+/** Wait before switching back after an unconfirmed map switch, so a late-loading map settles (5 seconds). */
+export const MAP_SWITCH_SETTLE_DELAY_MS = 5000;

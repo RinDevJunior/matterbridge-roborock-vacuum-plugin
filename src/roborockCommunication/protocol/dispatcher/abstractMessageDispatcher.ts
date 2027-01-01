@@ -1,6 +1,7 @@
 import { CleanModeSetting } from '../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { MapInfo } from '../../../core/application/models/index.js';
 import { ConsumableStatus } from '../../../model/ConsumableStatus.js';
+import type { DeviceMapState } from '../../../model/DeviceMapState.js';
 import { MapRoomResponse } from '../../../types/index.js';
 import { NetworkInfo, RawRoomMappingData, RequestMessage } from '../../models/index.js';
 
@@ -38,4 +39,5 @@ export interface AbstractMessageDispatcher {
 
 	getConsumableStatus?(duid: string): Promise<ConsumableStatus | undefined>;
 	resetFilterConsumable?(duid: string): Promise<void>;
+	getMapState?(duid: string): Promise<DeviceMapState | undefined>;
 }

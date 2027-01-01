@@ -9,6 +9,7 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 
 ## Decisions Made (archived)
 
+- Persist-cleaning-state (Oct 12, 2026): `platform.cleaningRunStateStore` exists only when flag ON; after restart seed mirror flag true + `activeMapId`, confirm-or-discard on first update; validate by `mapId:areaId:roomId` fingerprint (areaIds positional). See `workspace/feature-persist-cleaning-state/plan.md`.
 - Filter monitoring (Sep 23, 2026 plan): `matterbridge@^3.10.9` already has built-in `MatterbridgeEndpoint.createDefaultHepaFilterMonitoringClusterServer()` (`@matterbridge/core` `matterbridgeEndpoint.js:1270`) — call directly, no `addClusterServer(HepaFilterMonitoringServer.with(...))` needed. Reset hook is `addCommandHandler('HepaFilterMonitoring.resetCondition', ...)` (distinct key from bare `'resetCondition'`), same `configureHandler` pipeline as IDENTIFY/PAUSE/etc.
 - Q10 reconnect race fix (Sep 20, 2026): `AreaManagementService.pendingQ10RoomResolution` cache (30s TTL) filled on silent-failure branches of `resolveAreaFromCleaningInfo`; retried via `deviceConfigurator.ts` `registerAreasListener` callback → `PlatformRunner.updateRobotWithPayload` (single subscriber; see `workspace/q10-room-resolution-race-fix/plan.md`).
 
@@ -279,3 +280,11 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 
 - Common Pitfalls (Dec 31, 2026): Picker key is the serial number (`setSelectDevice(sn || duid)`); a duid key makes Matterbridge list the vacuum twice. Moved from memory.md (cap).
 - Test Patterns (Dec 2026): settings-validation tests read the schema via `fs`; private `platform['snackbarMessage'] = vi.fn()` (`vi.spyOn` type-fails). Moved from memory.md (cap).
+- Filter monitoring config flag (Sep 25, 2026 addendum): opt-in `advancedFeature.settings.enableFilterMonitoring` (default `false`) gates cluster creation + reset-command + consumable polling. Gates at: `roborockVacuumCleaner` line 280 (AND with `isV1Device`), stored as `private readonly supportsFilterMonitoring` field, reset handler at line 226, consumable polling in `roborockService.activateDeviceNotify`. Follows exact pattern of `enableLiveMapUpdates`/`enableEstimatedEndTime`.
+- **Hello-order tests (Jan 1, 2027):** `createClient(hint)` and `vi.mocked(waitFor).mock.calls.map(([v]) => v)` give the hello order.
+- **Startup multi-map tests (Jan 1, 2027):** fake timers + `vi.runAllTimersAsync()` around `resolveInitialAreas`; a stateful `switchMap`/`getMapState` pair simulates the robot. `RoomDto.id` is the numeric `iot_name_id`.
+
+## Common Pitfalls (archived Jan 1, 2027, Section cap)
+
+- vitest 4 `vi.mock` constructor fakes: use `vi.fn(function () { return obj; })`, not arrow impls (`new` fails). `vi.fn<Fn>()` for typed toast/restart mocks. `platform.log` is a FilterLogger: `vi.spyOn(platform.log, 'debug')`.
+- `axios-logger` `errorLogger` uses `console.log` and bypasses `FilterLogger`; pass `{ data: false }` (it prints response bodies by default).

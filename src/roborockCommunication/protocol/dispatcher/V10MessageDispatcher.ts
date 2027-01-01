@@ -4,11 +4,28 @@ import { CleanModeSetting } from '../../../behaviors/roborock.vacuum/core/CleanM
 import { MopRoute, MopWaterFlow } from '../../../behaviors/roborock.vacuum/enums/index.js';
 import { MapInfo } from '../../../core/application/models/index.js';
 import { ConsumableStatus } from '../../../model/ConsumableStatus.js';
+import type { DeviceMapState } from '../../../model/DeviceMapState.js';
+import { resolveActiveMapId } from '../../../share/mapStatus.js';
 import { MapRoomResponse } from '../../../types/index.js';
+import { OperationStatusCode } from '../../enums/index.js';
 import { MultipleMapDto, RawRoomMappingData } from '../../models/home/index.js';
-import { DpsPayload, NetworkInfo, Protocol, RequestMessage, ResponseMessage } from '../../models/index.js';
+import {
+	CloudMessageResult,
+	DpsPayload,
+	NetworkInfo,
+	Protocol,
+	RequestMessage,
+	ResponseMessage,
+} from '../../models/index.js';
 import { Client } from '../../routing/client.js';
 import { AbstractMessageDispatcher } from './abstractMessageDispatcher.js';
+
+const IDLE_STATUS_CODES: readonly number[] = [
+	OperationStatusCode.Sleeping,
+	OperationStatusCode.Idle,
+	OperationStatusCode.Charging,
+	OperationStatusCode.FullyCharged,
+];
 
 function parseV1Result(msg: ResponseMessage, messageId: number): unknown {
 	if (!msg.body) return undefined;
@@ -77,6 +94,21 @@ export class V10MessageDispatcher implements AbstractMessageDispatcher {
 			(msg) => parseV1Result(msg, request.messageId) as MultipleMapDto | undefined,
 		);
 		return new MapInfo(response ?? { max_multi_map: 0, max_bak_map: 0, multi_map_count: 0, map_info: [] });
+	}
+
+	public async getMapState(duid: string): Promise<DeviceMapState | undefined> {
+		const request = new RequestMessage({ method: 'get_prop', params: ['get_status'] });
+		const status = await this.client.query<CloudMessageResult>(
+			duid,
+			request,
+			(msg) => parseV1Result(msg, request.messageId) as CloudMessageResult | undefined,
+		);
+		if (!status || typeof status !== 'object') return undefined;
+		return {
+			mapId: resolveActiveMapId(status),
+			// in_cleaning covers a job paused for recharge
+			isIdle: IDLE_STATUS_CODES.includes(status.state) && !status.in_cleaning && !status.in_returning,
+		};
 	}
 
 	public getMapInfoV2(duid: string): Promise<void> {

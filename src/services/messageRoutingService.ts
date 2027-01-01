@@ -5,6 +5,7 @@ import { MapInfo } from '../core/application/models/index.js';
 import { DeviceError } from '../errors/index.js';
 import { CleanCommand } from '../model/CleanCommand.js';
 import { ConsumableStatus } from '../model/ConsumableStatus.js';
+import type { DeviceMapState } from '../model/DeviceMapState.js';
 import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
 import { RawRoomMappingData, RequestMessage } from '../roborockCommunication/models/index.js';
 import { AbstractMessageDispatcher } from '../roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.js';
@@ -36,6 +37,10 @@ export class MessageRoutingService {
 
 	public getMapInfo(duid: string): Promise<MapInfo> {
 		return this.getMessageDispatcher(duid).getMapInfo(duid);
+	}
+
+	public async getMapState(duid: string): Promise<DeviceMapState | undefined> {
+		return this.getMessageDispatcher(duid).getMapState?.(duid);
 	}
 
 	public getMapInfoV2(duid: string): Promise<void> {

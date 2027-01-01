@@ -3,6 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { MapInfo } from '../../../../core/application/models/MapInfo.js';
 import { MultipleMapDto } from '../../../../roborockCommunication/models/home/index.js';
 
+describe('MapInfo addTime', () => {
+	it('should read addTime from add_time when building map entries', () => {
+		// Arrange
+		const mapInfo = new MapInfo({
+			max_multi_map: 1,
+			max_bak_map: 0,
+			multi_map_count: 1,
+			map_info: [{ mapFlag: 0, add_time: 1234, length: 0, name: 'Ground', bak_maps: [], rooms: [] }],
+		} satisfies MultipleMapDto);
+		// Act
+		const map = mapInfo.maps[0];
+		// Assert
+		expect(map?.addTime).toBe(1234);
+	});
+});
+
 describe('MapInfo', () => {
 	describe('constructor', () => {
 		it('should parse map info with rooms', () => {

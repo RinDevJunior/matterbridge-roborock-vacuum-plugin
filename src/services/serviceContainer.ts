@@ -19,6 +19,7 @@ import { AuthenticationService } from './authenticationService.js';
 import ClientManager from './clientManager.js';
 import { ConnectionService } from './connectionService.js';
 import { DeviceManagementService } from './deviceManagementService.js';
+import { MapRoomStore } from './mapRoomStore.js';
 import { MessageRoutingService } from './messageRoutingService.js';
 import { PollingService } from './pollingService.js';
 
@@ -152,6 +153,7 @@ export class ServiceContainer {
 			this.getMessageRoutingService(),
 			this.config.configManager.isLiveMapUpdatesEnabled,
 			this.config.configManager.isMultipleMapEnabled,
+			new MapRoomStore(this.config.persist, this.logger),
 		);
 		return this.areaManagementService;
 	}

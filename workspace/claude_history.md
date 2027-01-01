@@ -4,6 +4,25 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — T80: do not switch maps on every startup (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review item 6: save each floor's room list and switch maps at startup only when idle and the list is unknown or re-saved.
+**Changes:**
+
+- `workspace/startup-maps/` — task folder (plan, answers)
+- `src/services/mapRoomStore.ts` (new) — per-map room list store (`mapRooms-<duid>`, keyed by `add_time`)
+- `src/model/DeviceMapState.ts` (new) — per-device map state model
+- `src/share/mapStatus.ts` (new) — map status helper
+- `src/services/areaManagementService.ts`, `src/services/messageRoutingService.ts`, `src/services/serviceContainer.ts` — startup map switch only when idle and unknown or re-saved; confirm via `map_status` before reading
+- `src/cli/mapListHelpers.ts`, `src/core/application/models/MapInfo.ts`, `src/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.ts`, `src/roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.ts` — supporting changes for the map flow
+- `src/constants/timeouts.ts` — timeout values used by the map flow
+- `src/tests/services/mapRoomStore.test.ts` (new), `src/tests/services/areaManagementService.startupMaps.test.ts` (new) — tests added
+- `src/tests/services/areaManagementService.test.ts`, `src/tests/services/areaManagementService.gaps.test.ts`, `src/tests/services/messageRoutingService.gaps.test.ts`, `src/tests/core/application/models/MapInfo.test.ts`, `src/tests/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.gaps.test.ts` — tests updated
+
+**Outcome:** Reviewer requested changes: the robot could be left on the wrong floor, and a failed load could overwrite saved rooms. Both fixed and tested. Gates pass, including `test:ci`. Not tried on a real robot. A saved list can be old, so a room choice may clean a different area until it is refreshed. Uncommitted, unmerged (to_do T80 `[~]`). Deferred follow-ups: T99–T103.
+
+---
+
 ## 2027-01-01 — T79: shorter connection waits at startup (branch fix/shutdown-and-log-volume, uncommitted)
 
 **Task:** Review item 5: shorten connection waits at startup: remember each vacuum's last working local protocol, wait on an event instead of polling, and connect local vacuums in parallel.
