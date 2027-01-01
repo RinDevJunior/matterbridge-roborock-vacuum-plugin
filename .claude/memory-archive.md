@@ -276,6 +276,7 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 
 ## Decisions Made (archived Jan 1, 2027, Section cap)
 
+- Downgrade (Dec 26): mirrorOldSettings copies back at first start and on saves (saveConfig/onConfigChanged, only with oldSettingsCopied marker), never on normal starts.
 - Settings restructure: 8 sections, no master switch; step 2 gated = master AND old; no schema `default` on moved keys.
 
 - Common Pitfalls (Dec 31, 2026): Picker key is the serial number (`setSelectDevice(sn || duid)`); a duid key makes Matterbridge list the vacuum twice. Moved from memory.md (cap).

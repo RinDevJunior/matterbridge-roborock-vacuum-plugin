@@ -4,6 +4,21 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — T82, T85–T88: review items 9, 12–15 (branch fix/shutdown-and-log-volume, committed locally, unpushed)
+
+**Task:** Review items 9, 12, 13, 14, 15: V1 map request send-only; keep partial TCP frames; break import cycles; split the service area handler and group per-vacuum state; remove dead code and small duplicates.
+**Changes:**
+
+- `694af26` (items 9, 12): `src/services/areaManagementService.ts`, `src/services/messageRoutingService.ts`, `src/constants/timeouts.ts`, `src/roborockCommunication/local/localClient.ts`, `src/roborockCommunication/helper/chunkBuffer.ts`, `src/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.ts`, `src/roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.ts` — send-only map request; partial frame kept in buffer; tests updated
+- `d82fc7e` (item 15): `src/core/**`, `src/platform/deviceRegistry.ts`, `src/services/clientManager.ts`, `src/services/deviceManagementService.ts`, `src/services/serviceContainer.ts`, `src/roborockCommunication/routing/**`, `src/share/helper.ts` — dead code and duplicates removed; matching tests removed or updated
+- `6ce492f` (item 13): `src/core/domain/**` (moved `CleanModeSetting`, `AreaInfo`, enums), `src/core/application/models/**`, `src/behaviors/roborock.vacuum/**`, `src/roborockCommunication/**`, `src/services/**`, `.oxlintrc.json` — import cycles removed; `import/no-cycle` added to lint
+- `306e716` (item 14): `src/runtimes/handlers/serviceAreaHandler.ts`, `src/runtimes/handlers/serviceAreaStates.ts` (new), `src/runtimes/handlers/cleaningRunRestore.ts` (new), `src/core/application/areaProgress.ts` (new), `src/services/areaManagementService.ts`, `src/types/roborockVacuumCleaner.ts`, `src/behaviors/roborockServiceAreaServer.ts` — handler split; per-vacuum state grouped; tests in `src/tests/services/areaManagementService.test.ts`
+- `.claude/memory.md` — memory notes added (see Decisions Made)
+
+**Outcome:** Reviewer approved all phases. Gates pass, including `test:ci` and build. Not tried on a real robot. Committed locally as 694af26, d82fc7e, 6ce492f, 306e716; unpushed, unmerged (to_do T82, T85–T88 `[~]`). Deferred follow-ups: T104, T105.
+
+---
+
 ## 2027-01-01 — T80: do not switch maps on every startup (branch fix/shutdown-and-log-volume, uncommitted)
 
 **Task:** Review item 6: save each floor's room list and switch maps at startup only when idle and the list is unknown or re-saved.

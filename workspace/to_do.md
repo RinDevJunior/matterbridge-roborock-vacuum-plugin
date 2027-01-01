@@ -47,6 +47,8 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T101 **Map id reuse detected only by `add_time`** — a reused map id is caught only when the `add_time` differs. **Why deferred:** no real robot has shown a reused id; the check is the only signal available. **Revisit when:** a wrong room list is reported after a map is recreated.
 - [ ] T102 **Room list read right after a switch may be wrong and gets saved** — the list read just after a switch can belong to the old floor and is then saved. **Why deferred:** needs a real-robot timing check before changing the read. **Revisit when:** a real robot run shows a saved list that does not match its floor.
 - [ ] T103 **`switchFirst` option has no production caller** — the option exists only for tests. **Why deferred:** no caller needed yet; removing or wiring it is a separate choice. **Revisit when:** the map switch flow is next changed, or the option is needed.
+- [ ] T104 **Handlers still take the whole platform after the T87 split** — the service area handlers get the full platform; the edges are type-only. **Why deferred:** the full handler-context refactor was judged high churn with no behaviour gain (see memory). **Revisit when:** a handler needs a new dependency, or the handler context is next refactored.
+- [ ] T105 **MapInfo/MapRoom still use cloud data types and `nameDecoder` from the communication layer** — `core/application/models` depends on cloud shapes. **Why deferred:** moving them needs a new core model and mapper; no bug or cycle remains. **Revisit when:** a core model is next changed, or a second transport needs these types.
 - [ ] T75 **debugStringify still runs with debug off** — in `runtimes/handlers`, `areaManagementService`, `mqttClient` and `deviceDiscovery`; cost paid even when nothing is printed. **Why deferred:** out of scope of the log privacy fix. **Revisit when:** FilterLogger is next touched.
 
 ### Proposed, not started
@@ -59,12 +61,12 @@ Source: `workspace/codebase-improvement-review/answer.md` (numbers match its ite
 - [~] T79 **Review item 5: shorten connection waits at startup** — last working protocol first; wait on an event, not polling; parallel vacuum setup; not tried on a real vacuum; uncommitted, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T95–T98
 - [~] T80 **Review item 6: do not switch maps on every startup** — room lists saved per map (`mapRooms-<duid>`); switch only when idle and the list is unknown or re-saved, confirmed via `map_status`; not tried on a real robot; uncommitted, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T99–T103
 - [~] T81 **Review item 7: less log output and fewer overlapping status requests** — log at `notice` only on change; status requests limited to one per 2.5 s (a robot push is deferred, not dropped); not tried on a real robot; coverage not measured; uncommitted, unmerged (same branch as T83)
-- [ ] T82 **Review item 9: V1 map request waits for a filtered-out reply** — send-only map request; one open request per vacuum
+- [~] T82 **Review item 9: V1 map request waits for a filtered-out reply** — send-only map request; one open request per vacuum; not tried on a real robot; committed locally as 694af26, unpushed, unmerged (branch fix/shutdown-and-log-volume)
 - [~] T83 **Review item 10: client shutdown and unawaited sends** — sends and disconnects awaited; disconnect cleans up when offline; pending reconnect cancelled and polling stopped first; not tried on a real robot; uncommitted, unmerged (same branch as T81)
-- [ ] T85 **Review item 12: partial TCP frames dropped** — `isMessageComplete` keeps the rest in the buffer
-- [ ] T86 **Review item 13: import cycles and layer direction** — move `CleanModeSetting`, `AreaInfo`, `SegmentInfo` to `core/`; add a cycle check to CI
-- [ ] T87 **Review item 14: split the service area handler, group per-vacuum state** — `serviceAreaHandler.ts` (638 lines); do with T2
-- [ ] T88 **Review item 15: dead code and small duplicates** — remove unused members and their tests; search each name first
+- [~] T85 **Review item 12: partial TCP frames dropped** — `isMessageComplete` keeps the rest in the buffer; committed locally as 694af26, unpushed, unmerged (branch fix/shutdown-and-log-volume)
+- [~] T86 **Review item 13: import cycles and layer direction** — types moved to `core/`; `import/no-cycle` added to lint; committed locally as 6ce492f, unpushed, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T105
+- [~] T87 **Review item 14: split the service area handler, group per-vacuum state** — committed locally as 306e716, unpushed, unmerged (branch fix/shutdown-and-log-volume). Follow-up: T104
+- [~] T88 **Review item 15: dead code and small duplicates** — unused members and tests removed; committed locally as d82fc7e, unpushed, unmerged (branch fix/shutdown-and-log-volume)
 
 ### Finished, not yet archived
 
