@@ -669,13 +669,13 @@ describe('AreaManagementService startup with several maps', () => {
 			expect(savedAfterStart()).toMatchObject({ '0': { addTime: 100, rooms: ROOMS_MAP_0 } });
 		});
 
-		it('should read the current floor exactly twice and still read other floors when both answers are empty', async () => {
+		it('should read the current floor twice, check it once after the switch back and save the other floor when all answers are empty', async () => {
 			// Arrange
 			simulateRobot(0, { 0: [], 2: ROOMS_MAP_2 });
 			// Act
 			await startService();
 			// Assert
-			expect(readsOf(0)).toBe(2);
+			expect(readsOf(0)).toBe(3);
 			expect(readsOf(2)).toBe(1);
 			expect(savedAfterStart()).toEqual({ '2': { addTime: 100, rooms: ROOMS_MAP_2 } });
 		});
@@ -688,6 +688,244 @@ describe('AreaManagementService startup with several maps', () => {
 			await startService();
 			// Assert
 			expect(readsOf(0)).toBe(1);
+		});
+	});
+
+	describe('starting floor list unknown', () => {
+		type Answer = RawRoomMappingData | Error;
+
+		const NOT_CHECKED = 'could not be checked';
+
+		/** Answers each room read of a map in order; the last answer repeats. */
+		function answerRooms(answers: Partial<Record<number, Answer[]>>): void {
+			const counts = new Map<number, number>();
+			vi.mocked(routing.getRoomMap).mockImplementation(async (_duid, mapId) => {
+				const list = answers[mapId] ?? [];
+				const count = counts.get(mapId) ?? 0;
+				counts.set(mapId, count + 1);
+				const answer = list[Math.min(count, list.length - 1)] ?? [];
+				if (answer instanceof Error) throw answer;
+				return answer;
+			});
+		}
+
+		function readsOf(mapId: number): number {
+			return vi.mocked(routing.getRoomMap).mock.calls.filter((call) => call[1] === mapId).length;
+		}
+
+		function areasOf(areas: { mapId: number | null }[], mapId: number): unknown[] {
+			return areas.filter((area) => area.mapId === mapId);
+		}
+
+		function threeMaps(): MapInfo {
+			return createMapInfo([
+				{ id: 0, addTime: 100 },
+				{ id: 2, addTime: 100 },
+				{ id: 3, addTime: 100 },
+			]);
+		}
+
+		beforeEach(() => {
+			vi.mocked(routing.getMapInfo).mockResolvedValue(twoMaps());
+			simulateRobot(0, {});
+		});
+
+		it('should save both floors when the check read differs from the target list', async () => {
+			// Arrange
+			answerRooms({ 0: [[], [], ROOMS_MAP_0], 2: [ROOMS_MAP_2] });
+			// Act
+			const result = await startService();
+			// Assert
+			expect(savedAfterStart()).toEqual({
+				'0': { addTime: 100, rooms: ROOMS_MAP_0 },
+				'2': { addTime: 100, rooms: ROOMS_MAP_2 },
+			});
+			expect(areasOf(result.supportedAreas, 0)).toHaveLength(ROOMS_MAP_0.length);
+			expect(areasOf(result.supportedAreas, 2)).toHaveLength(ROOMS_MAP_2.length);
+		});
+
+		it('should save the target floor when the check read is empty', async () => {
+			// Arrange
+			answerRooms({ 0: [[]], 2: [ROOMS_MAP_2] });
+			// Act
+			const result = await startService();
+			// Assert
+			expect(savedAfterStart()).toEqual({ '2': { addTime: 100, rooms: ROOMS_MAP_2 } });
+			expect(areasOf(result.supportedAreas, 2)).toHaveLength(ROOMS_MAP_2.length);
+		});
+
+		it('should show but save neither floor when the check read matches the target list twice', async () => {
+			// Arrange
+			answerRooms({ 0: [[], [], ROOMS_MAP_2], 2: [ROOMS_MAP_2] });
+			// Act
+			const result = await startService();
+			// Assert
+			expect(readsOf(0)).toBe(4);
+			expect(savedAfterStart()).toEqual({});
+			expect(areasOf(result.supportedAreas, 2)).toHaveLength(ROOMS_MAP_2.length);
+			expect(logger.info).toHaveBeenCalledWith(expect.stringContaining(NOT_CHECKED));
+		});
+
+		it('should read the starting floor again after the settle delay when the first check read is stale', async () => {
+			// Arrange
+			const readTimes: number[] = [];
+			const startingFloor: RawRoomMappingData[] = [[], [], ROOMS_MAP_2, ROOMS_MAP_0];
+			vi.mocked(routing.getRoomMap).mockImplementation(async (_duid, mapId) => {
+				if (mapId !== 0) return ROOMS_MAP_2;
+				readTimes.push(Date.now());
+				return startingFloor[readTimes.length - 1] ?? [];
+			});
+			// Act
+			await startService();
+			// Assert
+			expect((readTimes[3] ?? 0) - (readTimes[2] ?? 0)).toBe(MAP_SWITCH_SETTLE_DELAY_MS);
+			expect(savedAfterStart()).toEqual({
+				'0': { addTime: 100, rooms: ROOMS_MAP_0 },
+				'2': { addTime: 100, rooms: ROOMS_MAP_2 },
+			});
+		});
+
+		it('should save neither floor when the check read matches the target list and the re-read is empty', async () => {
+			// Arrange
+			answerRooms({ 0: [[], [], ROOMS_MAP_2, []], 2: [ROOMS_MAP_2] });
+			// Act
+			const result = await startService();
+			// Assert
+			expect(readsOf(0)).toBe(4);
+			expect(savedAfterStart()).toEqual({});
+			expect(areasOf(result.supportedAreas, 2)).toHaveLength(ROOMS_MAP_2.length);
+			expect(logger.info).toHaveBeenCalledWith(expect.stringContaining(NOT_CHECKED));
+		});
+
+		it('should not save the starting floor when its check read keeps matching the last target list', async () => {
+			// Arrange
+			vi.mocked(routing.getMapInfo).mockResolvedValue(threeMaps());
+			answerRooms({ 0: [[], [], ROOMS_OLD], 2: [ROOMS_MAP_2], 3: [ROOMS_OLD] });
+			// Act
+			await startService();
+			// Assert
+			expect(readsOf(0)).toBe(4);
+			expect(savedAfterStart()).toEqual({ '3': { addTime: 100, rooms: ROOMS_OLD } });
+		});
+
+		it.each([
+			{ label: 'is empty', answer: [] },
+			{ label: 'rejects', answer: new Error('read failed') },
+		])('should make no check read and save neither floor when the last target read $label', async ({ answer }) => {
+			// Arrange
+			vi.mocked(routing.getMapInfo).mockResolvedValue(threeMaps());
+			answerRooms({ 0: [[], [], ROOMS_MAP_0], 2: [ROOMS_MAP_2], 3: [answer] });
+			// Act
+			const result = await startService();
+			// Assert
+			expect(readsOf(0)).toBe(2);
+			expect(savedAfterStart()).toEqual({});
+			expect(areasOf(result.supportedAreas, 2)).toHaveLength(ROOMS_MAP_2.length);
+			expect(routing.switchMap).toHaveBeenLastCalledWith(DUID, 0);
+		});
+
+		it('should not save the first target or the starting floor when both keep answering the same list', async () => {
+			// Arrange
+			vi.mocked(routing.getMapInfo).mockResolvedValue(threeMaps());
+			answerRooms({ 0: [[], [], ROOMS_MAP_0], 2: [ROOMS_MAP_0], 3: [ROOMS_OLD] });
+			// Act
+			await startService();
+			// Assert
+			expect(savedAfterStart()).toEqual({
+				'3': { addTime: 100, rooms: ROOMS_OLD },
+			});
+		});
+
+		it.each([
+			{ label: 'is empty', answer: [] },
+			{ label: 'rejects', answer: new Error('read failed') },
+		])('should check the next target list when the first target read $label', async ({ answer }) => {
+			// Arrange
+			vi.mocked(routing.getMapInfo).mockResolvedValue(threeMaps());
+			answerRooms({ 0: [[], [], ROOMS_MAP_0], 2: [answer], 3: [ROOMS_OLD] });
+			// Act
+			await startService();
+			// Assert
+			expect(savedAfterStart()).toEqual({
+				'0': { addTime: 100, rooms: ROOMS_MAP_0 },
+				'3': { addTime: 100, rooms: ROOMS_OLD },
+			});
+		});
+
+		it('should log an error and save nothing when the check read rejects', async () => {
+			// Arrange
+			answerRooms({ 0: [[], [], new Error('read failed')], 2: [ROOMS_MAP_2] });
+			// Act
+			const result = await startService();
+			// Assert
+			expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('reading rooms of map 0 failed'));
+			expect(savedAfterStart()).toEqual({});
+			expect(areasOf(result.supportedAreas, 2)).toHaveLength(ROOMS_MAP_2.length);
+		});
+
+		it('should keep the older saved entry when the check read fails', async () => {
+			// Arrange
+			seedStore({ '2': { addTime: 50, rooms: ROOMS_OLD } });
+			answerRooms({ 0: [[], [], new Error('read failed')], 2: [ROOMS_MAP_2] });
+			// Act
+			const result = await startService();
+			// Assert
+			expect(savedAfterStart()).toEqual({ '2': { addTime: 50, rooms: ROOMS_OLD } });
+			expect(areasOf(result.supportedAreas, 2)).toHaveLength(ROOMS_OLD.length);
+			expect(logger.info).not.toHaveBeenCalledWith(expect.stringContaining(NOT_CHECKED));
+		});
+
+		it('should make no check read and not save the target when the switch back is not confirmed', async () => {
+			// Arrange
+			let active = 0;
+			vi.mocked(routing.switchMap).mockImplementation(async (_duid, mapId) => {
+				if (mapId === 2) active = 2;
+			});
+			vi.mocked(routing.getMapState).mockImplementation(async () => ({ mapId: active, isIdle: true }));
+			answerRooms({ 0: [[]], 2: [ROOMS_MAP_2] });
+			// Act
+			await startService();
+			// Assert
+			expect(readsOf(0)).toBe(2);
+			expect(savedAfterStart()).toEqual({});
+			expect(logger.info).toHaveBeenCalledWith(expect.stringContaining(NOT_CHECKED));
+		});
+
+		it('should not save the target when a later map never loads although the switch back is confirmed', async () => {
+			// Arrange
+			vi.mocked(routing.getMapInfo).mockResolvedValue(threeMaps());
+			let active = 0;
+			vi.mocked(routing.switchMap).mockImplementation(async (_duid, mapId) => {
+				if (mapId !== 3) active = mapId;
+			});
+			vi.mocked(routing.getMapState).mockImplementation(async () => ({ mapId: active, isIdle: true }));
+			answerRooms({ 0: [[], [], ROOMS_MAP_0], 2: [ROOMS_MAP_2] });
+			// Act
+			await startService();
+			// Assert
+			expect(readsOf(0)).toBe(2);
+			expect(savedAfterStart()).toEqual({});
+			expect(logger.info).toHaveBeenCalledWith(expect.stringContaining(NOT_CHECKED));
+		});
+
+		it('should read no rooms without checking when service routing is missing', async () => {
+			// Arrange
+			const unrouted = new AreaManagementService(logger, undefined, false, true, store);
+			const [currentMap, targetMap] = twoMaps().maps;
+			const next: SavedMapRoomsById = {};
+			// Act
+			const rooms = await unrouted['readUncheckedRooms'](DUID, 2);
+			await unrouted['applyUnverifiedRooms'](
+				DUID,
+				{ map: targetMap, rooms: ROOMS_MAP_2 },
+				currentMap,
+				ROOMS_MAP_2,
+				next,
+				true,
+			);
+			// Assert
+			expect(rooms).toBeUndefined();
+			expect(next).toEqual({});
 		});
 	});
 

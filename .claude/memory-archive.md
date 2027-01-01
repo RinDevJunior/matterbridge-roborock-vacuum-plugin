@@ -309,3 +309,7 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Known Patterns (archived Jan 1, 2027, PR 235 cap)
 
 - **Subagent toolsets (macOS, Jul 10 2026):** native `Glob`/`Grep` absent from Task subagents — use `mcp__glob-grep__*`. `LSP` only reachable via deferred ToolSearch in wildcard-tools subagents — don't rely on it in agent definitions.
+
+## Common Pitfalls (archived Jan 1, 2027, Common Pitfalls cap)
+
+- A single-target restore marker overwritten per switch loses the floor when a run stops between switches.

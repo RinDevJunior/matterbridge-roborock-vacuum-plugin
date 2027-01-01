@@ -52,6 +52,11 @@ interface VacuumAreaState {
 	v1MapRequestSentAt?: number;
 }
 
+interface UnverifiedRooms {
+	map: MapEntry;
+	rooms: RawRoomMappingData;
+}
+
 /** Manages cleaning areas, rooms, maps, and scenes. */
 export class AreaManagementService {
 	private readonly vacuums = new Map<string, VacuumAreaState>();
@@ -414,7 +419,7 @@ export class AreaManagementService {
 		}
 
 		if (canSwitch && currentMap && pending.length > 0) {
-			await this.readMapsBySwitching(duid, pending, currentMap.id, next);
+			await this.readMapsBySwitching(duid, pending, currentMap, next);
 		}
 
 		await this.mapRoomStore?.save(duid, next);
@@ -461,15 +466,77 @@ export class AreaManagementService {
 		}
 	}
 
+	/** One read with nothing to compare against; undefined when empty or failed. */
+	private async readUncheckedRooms(duid: string, mapId: number): Promise<RawRoomMappingData | undefined> {
+		try {
+			const rooms = await this.serviceRouting?.getRoomMap(duid, mapId);
+			return rooms && rooms.length > 0 ? rooms : undefined;
+		} catch (err) {
+			this.logger.error(`AreaManagementService - reading rooms of map ${mapId} failed for ${duid}: ${String(err)}`);
+			return undefined;
+		}
+	}
+
+	/**
+	 * A list read with nothing to compare against may describe the floor just left.
+	 * The starting floor is read after the switch back and used to check it.
+	 */
+	private async applyUnverifiedRooms(
+		duid: string,
+		unverified: UnverifiedRooms,
+		currentMap: MapEntry,
+		lastRooms: RawRoomMappingData,
+		next: SavedMapRoomsById,
+		canCheck: boolean,
+	): Promise<void> {
+		const { map, rooms } = unverified;
+		let proven = false;
+		if (canCheck && this.serviceRouting) {
+			try {
+				let currentRooms = await this.serviceRouting.getRoomMap(duid, currentMap.id);
+				const describesTarget = (list: RawRoomMappingData | undefined): boolean =>
+					isDeepStrictEqual(list, lastRooms) || isDeepStrictEqual(list, rooms);
+				const firstMatched = describesTarget(currentRooms);
+				if (firstMatched) {
+					await this.delay(MAP_SWITCH_SETTLE_DELAY_MS);
+					currentRooms = await this.serviceRouting.getRoomMap(duid, currentMap.id);
+				}
+				if (!currentRooms || currentRooms.length === 0) {
+					// Starting floor reports no rooms, so there is no list to confuse this one with, unless it just answered one
+					proven = !firstMatched;
+				} else if (!describesTarget(currentRooms)) {
+					next[currentMap.id] = { addTime: currentMap.addTime, rooms: currentRooms };
+					this.applyRoomMapData(duid, currentRooms, currentMap.id);
+					proven = true;
+				}
+			} catch (err) {
+				this.logger.error(
+					`AreaManagementService - reading rooms of map ${currentMap.id} failed for ${duid}: ${String(err)}`,
+				);
+			}
+		}
+		if (proven) {
+			next[map.id] = { addTime: map.addTime, rooms };
+		} else {
+			// A saved list of this floor is safer than an unchecked one
+			if (next[map.id]) return;
+			this.logger.info(`[${duid}] Map ${map.id} rooms could not be checked against another floor, not saving them`);
+		}
+		this.applyRoomMapData(duid, rooms, map.id);
+	}
+
 	private async readMapsBySwitching(
 		duid: string,
 		maps: MapEntry[],
-		currentMapId: number,
+		currentMap: MapEntry,
 		next: SavedMapRoomsById,
 	): Promise<void> {
+		const currentMapId = currentMap.id;
 		let switched = false;
 		let unconfirmed = false;
 		let previousRooms = next[currentMapId]?.rooms;
+		let unverified: UnverifiedRooms | undefined;
+		let lastTargetListed = false;
 		const targetMapIds: number[] = [];
 		for (const map of maps) {
 			const state = await this.readMapState(duid);
@@ -489,9 +556,18 @@ export class AreaManagementService {
 				unconfirmed = true;
 				break;
 			}
-			// Only an accepted read replaces the list of the floor just left
-			if (await this.readMapRooms(duid, map, next, previousRooms)) {
+			lastTargetListed = false;
+			if (previousRooms === undefined) {
+				const rooms = await this.readUncheckedRooms(duid, map.id);
+				if (rooms) {
+					unverified = { map, rooms };
+					previousRooms = rooms;
+					lastTargetListed = true;
+				}
+			} else if (await this.readMapRooms(duid, map, next, previousRooms)) {
+				// Only an accepted read replaces the list of the floor just left
 				previousRooms = next[map.id]?.rooms ?? previousRooms;
+				lastTargetListed = true;
 			}
 		}
 
@@ -499,15 +575,22 @@ export class AreaManagementService {
 		if (unconfirmed) {
 			await this.delay(MAP_SWITCH_SETTLE_DELAY_MS);
 		}
-		if (await this.switchAndConfirm(duid, currentMapId)) {
+		const switchedBack = await this.switchAndConfirm(duid, currentMapId);
+		if (switchedBack) {
 			await this.mapRoomStore?.clearRestoreMarker(duid);
-			return;
+		} else {
+			this.logger.warn(
+				unconfirmed
+					? `[${duid}] Could not confirm switch back to map ${currentMapId}, the robot may be on a different floor`
+					: `[${duid}] Could not switch back to map ${currentMapId}, please select it in the Roborock app`,
+			);
 		}
-		this.logger.warn(
-			unconfirmed
-				? `[${duid}] Could not confirm switch back to map ${currentMapId}, the robot may be on a different floor`
-				: `[${duid}] Could not switch back to map ${currentMapId}, please select it in the Roborock app`,
-		);
+		if (unverified && previousRooms) {
+			// A confirmation proves nothing while a target switch is still pending,
+			// and without the last floor's list a late answer describing it cannot be recognised
+			const canCheck = switchedBack && !unconfirmed && lastTargetListed;
+			await this.applyUnverifiedRooms(duid, unverified, currentMap, previousRooms, next, canCheck);
+		}
 	}
 
 	private delay(ms: number): Promise<void> {
