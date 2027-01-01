@@ -1,4 +1,5 @@
 import { AnsiLogger } from 'matterbridge/logger';
+import type NodePersist from 'node-persist';
 
 import {
 	CONNECTION_RETRY_DELAY_MS,
@@ -10,6 +11,7 @@ import { DeviceConnectionError, DeviceError, DeviceInitializationError } from '.
 import { PlatformConfigManager } from '../platform/platformConfigManager.js';
 import { ProtocolVersion } from '../roborockCommunication/enums/index.js';
 import { BackoffTimer } from '../roborockCommunication/helper/backoffTimer.js';
+import type { LocalProtocolHint } from '../roborockCommunication/local/localClient.js';
 import { LocalNetworkUDPClient } from '../roborockCommunication/local/udpClient.js';
 import {
 	Device,
@@ -33,6 +35,8 @@ import { AreaManagementService } from './areaManagementService.js';
 import ClientManager from './clientManager.js';
 import { EmailNotificationService } from './emailNotificationService.js';
 import { MessageRoutingService } from './messageRoutingService.js';
+
+const LOCAL_PROTOCOL_KEY_PREFIX = 'localProtocol-';
 
 /** Manages device connections (MQTT and local network). */
 export class ConnectionService {
@@ -58,6 +62,7 @@ export class ConnectionService {
 		private readonly configManager?: PlatformConfigManager,
 		private readonly areaManagementService?: AreaManagementService,
 		private readonly requestStatusOnUpdate?: (duid: string) => Promise<void>,
+		private readonly persist?: NodePersist.LocalStorage,
 	) {}
 
 	private getEmailService(): EmailNotificationService | undefined {
@@ -102,6 +107,8 @@ export class ConnectionService {
 		}
 
 		try {
+			const protocolHint = this.persist ? await this.loadProtocolHint(device.duid, this.persist) : undefined;
+
 			this.clientRouter = this.clientManager.get(userdata);
 			if (!this.clientRouter) {
 				throw new DeviceInitializationError(device.duid, 'Failed to get ClientRouter from ClientManager');
@@ -110,6 +117,7 @@ export class ConnectionService {
 			this.logger.debug('Initializing message client for device:', device.duid);
 
 			this.clientRouter.registerDevice(device.duid, device.localKey, device.pv, undefined);
+			if (protocolHint) this.clientRouter.setLocalProtocolHint(device.duid, protocolHint);
 			this.clientRouter.connect();
 
 			// Register email notification listener if enabled (covers both MQTT and local via shared broadcaster)
@@ -328,6 +336,32 @@ export class ConnectionService {
 	 */
 	private async sleep(ms: number): Promise<void> {
 		return new Promise((resolve) => setTimeout(resolve, ms));
+	}
+
+	/** Helper: Read the hello version saved for this vacuum, and return how to save a new one. */
+	private async loadProtocolHint(duid: string, persist: NodePersist.LocalStorage): Promise<LocalProtocolHint> {
+		const key = `${LOCAL_PROTOCOL_KEY_PREFIX}${duid}`;
+		const onError = (action: string, error: unknown): void => {
+			this.logger.debug(
+				`Could not ${action} the local protocol for ${duid}: ${error instanceof Error ? error.message : String(error)}`,
+			);
+		};
+
+		let version: string | undefined;
+		try {
+			version = (await persist.getItem(key)) as string | undefined;
+		} catch (error) {
+			onError('read', error);
+		}
+
+		const write = async (worked: string): Promise<void> => {
+			try {
+				await persist.setItem(key, worked);
+			} catch (error) {
+				onError('save', error);
+			}
+		};
+		return { version, save: (worked: string) => void write(worked) };
 	}
 
 	/**

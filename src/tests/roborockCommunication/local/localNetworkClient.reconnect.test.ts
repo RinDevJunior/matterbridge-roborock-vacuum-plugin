@@ -6,7 +6,8 @@ declare global {
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LocalNetworkClient } from '../../../roborockCommunication/local/localClient.js';
+import { ProtocolVersion } from '../../../roborockCommunication/enums/index.js';
+import { LocalNetworkClient, type LocalProtocolHint } from '../../../roborockCommunication/local/localClient.js';
 import { MessageContext } from '../../../roborockCommunication/models/messageContext.js';
 import { V1ResponseBroadcaster } from '../../../roborockCommunication/routing/listeners/v1ResponseBroadcaster.js';
 import { asPartial, createMockLogger, mkUser } from '../../helpers/testUtils.js';
@@ -47,7 +48,7 @@ function makeMockSocket(): MockSocket {
 	});
 }
 
-function createClient(): LocalNetworkClient {
+function createClient(protocolHint?: LocalProtocolHint): LocalNetworkClient {
 	const logger = createMockLogger();
 	const user = mkUser();
 	const context = new MessageContext(user);
@@ -55,7 +56,7 @@ function createClient(): LocalNetworkClient {
 
 	const broadcaster = new V1ResponseBroadcaster(logger);
 
-	const client = new LocalNetworkClient(logger, context, DUID, IP, broadcaster);
+	const client = new LocalNetworkClient(logger, context, DUID, IP, broadcaster, protocolHint);
 	Object.defineProperty(client, 'serializer', {
 		value: asPartial({ serialize: vi.fn().mockReturnValue({ buffer: Buffer.from([1, 2, 3]), messageId: 1 }) }),
 		writable: true,
@@ -680,5 +681,171 @@ describe('LocalNetworkClient – reconnect backoff', () => {
 		// Assert
 		expect(onDisconnected).not.toHaveBeenCalled();
 		expect(globalThis.mockSocketQueue).toHaveLength(1);
+	});
+});
+
+describe('LocalNetworkClient – protocol hint', () => {
+	let client: LocalNetworkClient;
+	let hint: LocalProtocolHint;
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		globalThis.mockSocketQueue = [];
+		hint = { version: undefined, save: vi.fn<(version: string) => void>() };
+		client = createClient(hint);
+	});
+
+	afterEach(() => {
+		vi.clearAllTimers();
+		vi.useRealTimers();
+		vi.clearAllMocks();
+	});
+
+	/** Start the connection on a socket and let the first hello go out. */
+	async function connectOn(socket: ReturnType<typeof makeMockSocket>): Promise<void> {
+		globalThis.mockSocketQueue = [socket];
+		client.connect();
+		socket.emit('connect');
+		await vi.advanceTimersByTimeAsync(0);
+	}
+
+	it('should send the hinted L01 hello first and skip V1 when L01 answers', async () => {
+		// Arrange
+		hint.version = ProtocolVersion.L01;
+		const waitFor = vi.fn().mockResolvedValue({ header: { nonce: 9999, version: ProtocolVersion.L01 } });
+		client['helloResponseListener'].waitFor = waitFor;
+		// Act
+		await connectOn(makeMockSocket());
+		// Assert
+		expect(vi.mocked(waitFor).mock.calls.map(([version]) => version)).toEqual([ProtocolVersion.L01]);
+		expect(hint.save).not.toHaveBeenCalled();
+	});
+
+	it('should send V1 first and save L01 when the hint is empty and L01 answers', async () => {
+		// Arrange
+		const waitFor = vi
+			.fn()
+			.mockRejectedValueOnce(new Error('no V1 response'))
+			.mockResolvedValueOnce({ header: { nonce: 9999, version: ProtocolVersion.L01 } });
+		client['helloResponseListener'].waitFor = waitFor;
+		// Act
+		await connectOn(makeMockSocket());
+		// Assert
+		expect(vi.mocked(waitFor).mock.calls.map(([version]) => version)).toEqual([
+			ProtocolVersion.V1,
+			ProtocolVersion.L01,
+		]);
+		expect(hint.version).toBe(ProtocolVersion.L01);
+		expect(hint.save).toHaveBeenCalledTimes(1);
+		expect(hint.save).toHaveBeenCalledWith(ProtocolVersion.L01);
+	});
+
+	it('should send V1 first when the hint holds V1 and V1 answers', async () => {
+		// Arrange
+		hint.version = ProtocolVersion.V1;
+		const waitFor = vi.fn().mockResolvedValue({ header: { nonce: 9999, version: ProtocolVersion.V1 } });
+		client['helloResponseListener'].waitFor = waitFor;
+		// Act
+		await connectOn(makeMockSocket());
+		// Assert
+		expect(vi.mocked(waitFor).mock.calls.map(([version]) => version)).toEqual([ProtocolVersion.V1]);
+		expect(hint.save).not.toHaveBeenCalled();
+	});
+
+	it('should fall back to V1 and update the hint to V1 when the hinted L01 hello fails', async () => {
+		// Arrange
+		hint.version = ProtocolVersion.L01;
+		const waitFor = vi
+			.fn()
+			.mockRejectedValueOnce(new Error('no L01 response'))
+			.mockResolvedValueOnce({ header: { nonce: 9999, version: ProtocolVersion.V1 } });
+		client['helloResponseListener'].waitFor = waitFor;
+		// Act
+		await connectOn(makeMockSocket());
+		// Assert
+		expect(vi.mocked(waitFor).mock.calls.map(([version]) => version)).toEqual([
+			ProtocolVersion.L01,
+			ProtocolVersion.V1,
+		]);
+		expect(hint.version).toBe(ProtocolVersion.V1);
+		expect(hint.save).toHaveBeenCalledWith(ProtocolVersion.V1);
+	});
+
+	it('should clear the hint and send V1 first on the next attempt when both hinted hellos fail', async () => {
+		// Arrange
+		hint.version = ProtocolVersion.L01;
+		const waitFor = vi.fn().mockRejectedValue(new Error('no hello response'));
+		client['helloResponseListener'].waitFor = waitFor;
+		const s1 = makeMockSocket();
+		const s2 = makeMockSocket();
+		globalThis.mockSocketQueue = [s1, s2];
+		client.connect();
+		s1.emit('connect');
+		await vi.advanceTimersByTimeAsync(0);
+		// Act: the retry opens the second socket and sends its hellos
+		await vi.advanceTimersByTimeAsync(5000);
+		s2.emit('connect');
+		await vi.advanceTimersByTimeAsync(0);
+		// Assert
+		expect(hint.version).toBeUndefined();
+		expect(hint.save).not.toHaveBeenCalled();
+		expect(vi.mocked(waitFor).mock.calls.map(([version]) => version)).toEqual([
+			ProtocolVersion.L01,
+			ProtocolVersion.V1,
+			ProtocolVersion.V1,
+			ProtocolVersion.L01,
+		]);
+	});
+
+	it('should clear the hint and not send a hello on the new socket when the socket drops while the hinted L01 hello waits', async () => {
+		// Arrange
+		hint.version = ProtocolVersion.L01;
+		const s1 = makeMockSocket();
+		const s2 = makeMockSocket();
+		globalThis.mockSocketQueue = [s1, s2];
+		let rejectL01: (error: Error) => void = () => undefined;
+		const waitFor = vi
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise((_resolve, reject) => {
+						rejectL01 = reject;
+					}),
+			)
+			.mockRejectedValue(new Error('no hello response'));
+		client['helloResponseListener'].waitFor = waitFor;
+		client.connect();
+		s1.emit('connect');
+		await vi.advanceTimersByTimeAsync(0);
+		// Act: the socket drops while the L01 hello is pending, then the hello times out
+		s1.emit('close', false);
+		await vi.advanceTimersByTimeAsync(0);
+		rejectL01(new Error('L01 hello timed out'));
+		await vi.advanceTimersByTimeAsync(0);
+		// Assert
+		expect(hint.version).toBeUndefined();
+		expect(waitFor).toHaveBeenCalledTimes(1);
+		expect(globalThis.mockSocketQueue).toHaveLength(1);
+	});
+
+	it('should keep the hint version when disconnect() is called while the hinted hello waits', async () => {
+		// Arrange
+		hint.version = ProtocolVersion.L01;
+		let rejectL01: (error: Error) => void = () => undefined;
+		const waitFor = vi.fn().mockImplementationOnce(
+			() =>
+				new Promise((_resolve, reject) => {
+					rejectL01 = reject;
+				}),
+		);
+		client['helloResponseListener'].waitFor = waitFor;
+		await connectOn(makeMockSocket());
+		// Act
+		await client.disconnect();
+		rejectL01(new Error('hello cancelled'));
+		await vi.advanceTimersByTimeAsync(0);
+		// Assert
+		expect(hint.version).toBe(ProtocolVersion.L01);
+		expect(hint.save).not.toHaveBeenCalled();
 	});
 });

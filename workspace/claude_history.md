@@ -4,6 +4,20 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — T79: shorter connection waits at startup (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review item 5: shorten connection waits at startup: remember each vacuum's last working local protocol, wait on an event instead of polling, and connect local vacuums in parallel.
+**Changes:**
+
+- `workspace/startup-waits/` — task folder (plan, answers)
+- `src/constants/timeouts.ts`, `src/platform/deviceConfigurator.ts`, `src/roborockCommunication/local/localClient.ts`, `src/roborockCommunication/routing/clientRouter.ts`, `src/services/connectionService.ts`, `src/services/serviceContainer.ts` — startup connect: protocol hint, event-based waits, parallel local connect
+- `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/roborockCommunication/broadcast/clientRouter.test.ts`, `src/tests/roborockCommunication/local/localNetworkClient.reconnect.test.ts` — tests updated
+- `src/tests/services/connectionService.protocolHint.test.ts` (new) — tests added
+
+**Outcome:** Reviewer APPROVE. Reviewer found a stale-hello hint race; fixed with a `!this.connected` guard (no test for that case yet, T95). Gates pass, including `test:ci` and build. Not tried on a real vacuum. Uncommitted, unmerged (to_do T79 `[~]`). Deferred follow-ups: T95–T98.
+
+---
+
 ## 2027-01-01 — T78: real status right after startup (branch fix/shutdown-and-log-volume, uncommitted)
 
 **Task:** Review item 4: the first status after startup should come from the vacuum, not the cloud; filter read at start.

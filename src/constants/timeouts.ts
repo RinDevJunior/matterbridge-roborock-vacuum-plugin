@@ -67,14 +67,14 @@ export const MAX_RETRY_COUNT = 10;
 export const HELLO_RESPONSE_TIMEOUT_MS = 10000;
 
 /**
- * Delay between connection retry attempts (500ms).
+ * Delay between connection retry attempts (100ms).
  */
-export const CONNECTION_RETRY_DELAY_MS = 1000;
+export const CONNECTION_RETRY_DELAY_MS = 100;
 
 /**
- * Maximum number of connection attempts before timeout (20 attempts).
+ * Maximum number of connection attempts before timeout (300 attempts, 30 seconds in total).
  */
-export const MAX_CONNECTION_ATTEMPTS = 30;
+export const MAX_CONNECTION_ATTEMPTS = 300;
 
 /**
  * First delay before retrying a lost local connection or a missing robot IP (5 seconds). Doubles on each retry.

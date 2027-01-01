@@ -1,6 +1,6 @@
 import { AnsiLogger } from 'matterbridge/logger';
 
-import { LocalNetworkClient } from '../local/localClient.js';
+import { LocalNetworkClient, type LocalProtocolHint } from '../local/localClient.js';
 import { MessageContext, RequestMessage, ResponseMessage, UserData } from '../models/index.js';
 import { MQTTClient } from '../mqtt/mqttClient.js';
 import { AbstractClient } from './abstractClient.js';
@@ -17,6 +17,7 @@ export class ClientRouter implements Client {
 
 	private readonly context: MessageContext;
 	private readonly localClients = new Map<string, AbstractClient>();
+	private readonly localProtocolHints = new Map<string, LocalProtocolHint>();
 	private mqttClient: MQTTClient;
 
 	public constructor(
@@ -33,6 +34,10 @@ export class ClientRouter implements Client {
 
 	public registerDevice(duid: string, localKey: string, pv: string, nonce: number | undefined): void {
 		this.context.registerDevice(duid, localKey, pv, nonce);
+	}
+
+	public setLocalProtocolHint(duid: string, hint: LocalProtocolHint): void {
+		this.localProtocolHints.set(duid, hint);
 	}
 
 	public updateNonce(duid: string, nonce: number): void {
@@ -53,7 +58,14 @@ export class ClientRouter implements Client {
 			});
 		}
 
-		const localClient = new LocalNetworkClient(this.logger, this.context, duid, ip, this.broadcasterFactory);
+		const localClient = new LocalNetworkClient(
+			this.logger,
+			this.context,
+			duid,
+			ip,
+			this.broadcasterFactory,
+			this.localProtocolHints.get(duid),
+		);
 		localClient.registerConnectionListener(this.connectionBroadcaster);
 
 		this.localClients.set(duid, localClient);

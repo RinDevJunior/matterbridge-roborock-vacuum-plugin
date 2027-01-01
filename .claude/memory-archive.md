@@ -272,3 +272,10 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 
 - **selectAreas same-list no-op tests (Oct 18, 2026):** `spyOnParentSelectAreas(server)` helper; `it.each` objects with `$label`. Mocked super never writes, so no-op guards also need `setProgress`/`trySwitchMap` not-called asserts.
 - **Select-key tests (Dec 31, 2026):** `makeDevice` in deviceDiscovery.test sets `serialNumber` not `sn`; use `Object.assign(makeDevice(...), { sn })`. Configurator no-serial case selects `'mock-serial'` (testUtils `getSerialNumber`).
+
+## Decisions Made (archived Jan 1, 2027, Section cap)
+
+- Settings restructure: 8 sections, no master switch; step 2 gated = master AND old; no schema `default` on moved keys.
+
+- Common Pitfalls (Dec 31, 2026): Picker key is the serial number (`setSelectDevice(sn || duid)`); a duid key makes Matterbridge list the vacuum twice. Moved from memory.md (cap).
+- Test Patterns (Dec 2026): settings-validation tests read the schema via `fs`; private `platform['snackbarMessage'] = vi.fn()` (`vi.spyOn` type-fails). Moved from memory.md (cap).

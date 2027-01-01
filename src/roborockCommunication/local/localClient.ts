@@ -14,6 +14,12 @@ import { HelloResponseListener } from '../routing/listeners/implementation/hello
 import { ResponseBroadcaster } from '../routing/listeners/responseBroadcaster.js';
 import { LocalPingResponseListener } from './localPingResponseListener.js';
 
+/** The hello version that last worked for one vacuum, and how to keep it. */
+export interface LocalProtocolHint {
+	version: string | undefined;
+	save(version: string): void;
+}
+
 export class LocalNetworkClient extends AbstractClient {
 	protected override clientName = 'LocalNetworkClient';
 
@@ -35,6 +41,7 @@ export class LocalNetworkClient extends AbstractClient {
 		private readonly duid: string,
 		private readonly ip: string,
 		responseBroadcaster: ResponseBroadcaster,
+		private readonly protocolHint?: LocalProtocolHint,
 	) {
 		super(logger, context, responseBroadcaster);
 		this.messageIdSeq = new Sequence(100000, 999999);
@@ -307,10 +314,19 @@ export class LocalNetworkClient extends AbstractClient {
 
 	private async trySendHelloRequest(): Promise<void> {
 		const socket = this.socket;
-		if (await this.sendHelloMessage(ProtocolVersion.V1)) return;
-		if (this.socket !== socket) return;
-		if (await this.sendHelloMessage(ProtocolVersion.L01)) return;
-		if (this.socket !== socket) return;
+		const versions =
+			this.protocolHint?.version === ProtocolVersion.L01
+				? [ProtocolVersion.L01, ProtocolVersion.V1]
+				: [ProtocolVersion.V1, ProtocolVersion.L01];
+
+		for (const version of versions) {
+			if (await this.sendHelloMessage(version)) return;
+			// A version that stopped answering must not stay first on the next attempt
+			if (!this.intentionalDisconnect && !this.connected && this.protocolHint?.version === version) {
+				this.protocolHint.version = undefined;
+			}
+			if (this.socket !== socket) return;
+		}
 		this.dropConnection();
 		await this.reportOutage(`Hello response not received for ${this.duid}`);
 	}
@@ -350,6 +366,11 @@ export class LocalNetworkClient extends AbstractClient {
 
 		this.context.updateNonce(this.duid, response.header.nonce);
 		this.context.updateLocalProtocolVersion(this.duid, response.header.version);
+		const { version } = response.header;
+		if (this.protocolHint && this.protocolHint.version !== version) {
+			this.protocolHint.version = version;
+			this.protocolHint.save(version);
+		}
 		this.connected = true;
 		if (this.reconnectBackoff.attempts > 0) {
 			this.logger.notice(`[LocalNetworkClient]: ${this.duid} local connection restored`);

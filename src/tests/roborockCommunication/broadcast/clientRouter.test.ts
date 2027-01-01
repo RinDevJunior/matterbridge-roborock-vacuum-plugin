@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LocalNetworkClient } from '../../../roborockCommunication/local/localClient.js';
+import { LocalNetworkClient, type LocalProtocolHint } from '../../../roborockCommunication/local/localClient.js';
 import { RequestMessage, UserData } from '../../../roborockCommunication/models/index.js';
 import { ClientRouter } from '../../../roborockCommunication/routing/clientRouter.js';
 import { AbstractConnectionListener } from '../../../roborockCommunication/routing/listeners/abstractConnectionListener.js';
@@ -309,6 +309,46 @@ describe('ClientRouter', () => {
 			expect(mockLogger.error).toHaveBeenCalledWith(
 				expect.stringContaining('Failed to close the previous local client for duid1: close failed'),
 			);
+		});
+	});
+
+	describe('setLocalProtocolHint', () => {
+		function createHint(): LocalProtocolHint {
+			return { version: 'L01', save: vi.fn<(version: string) => void>() };
+		}
+
+		it('should give the registered local client the hint for its duid', () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const hint = createHint();
+			router.setLocalProtocolHint('duid1', hint);
+			// Act
+			const client = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			// Assert
+			expect(client['protocolHint']).toBe(hint);
+		});
+
+		it('should give a replacement local client for the same duid the same hint object', () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const hint = createHint();
+			router.setLocalProtocolHint('duid1', hint);
+			const first = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			vi.spyOn(first, 'dispose').mockResolvedValue(undefined);
+			// Act
+			const second = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.2'));
+			// Assert
+			expect(second['protocolHint']).toBe(hint);
+		});
+
+		it('should give no hint to a local client for a different duid', () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			router.setLocalProtocolHint('duid1', createHint());
+			// Act
+			const client = asType<LocalNetworkClient>(router.registerClient('duid2', '10.0.0.3'));
+			// Assert
+			expect(client['protocolHint']).toBeUndefined();
 		});
 	});
 });

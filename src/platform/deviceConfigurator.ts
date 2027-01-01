@@ -59,7 +59,13 @@ export class DeviceConfigurator {
 			await platformRunner.updateRobotWithPayload(payload);
 		});
 
-		for (const vacuum of this.registry.getAllDevices()) {
+		const vacuums = this.registry.getAllDevices();
+
+		// Connect all at once, so one unreachable vacuum does not hold back the others
+		await Promise.all(vacuums.map((vacuum) => this.connectDevice(vacuum, roborockService)));
+
+		// Set up and register one by one to keep the Matter order
+		for (const vacuum of vacuums) {
 			await this.configureDevice(vacuum, roborockService);
 			this.rrHomeId = vacuum.rrHomeId;
 		}
@@ -88,7 +94,7 @@ export class DeviceConfigurator {
 		this.log.info('onConfigureDevice finished');
 	}
 
-	private async configureDevice(vacuum: Device, roborockService: RoborockService): Promise<void> {
+	private async connectDevice(vacuum: Device, roborockService: RoborockService): Promise<void> {
 		const connectedToLocalNetwork = await roborockService.initializeMessageClientForLocal(vacuum);
 
 		if (!connectedToLocalNetwork) {
@@ -104,7 +110,9 @@ export class DeviceConfigurator {
 		if (!vacuum.serialNumber) {
 			vacuum.serialNumber = await roborockService.getSerialNumber(vacuum.duid);
 		}
+	}
 
+	private async configureDevice(vacuum: Device, roborockService: RoborockService): Promise<void> {
 		const homeData = vacuum.store.homeData;
 		roborockService.setDeviceRooms(vacuum.duid, homeData.rooms);
 		const homeInfo = new HomeEntity(homeData.id, homeData.name, RoomMap.empty(), MapInfo.empty(), -1);

@@ -178,6 +178,7 @@ export class ServiceContainer {
 				this.config.configManager,
 				this.getAreaManagementService(),
 				(duid) => pollingService.requestStatusOnUpdate(duid),
+				this.config.persist,
 			);
 		}
 		return this.connectionService;
