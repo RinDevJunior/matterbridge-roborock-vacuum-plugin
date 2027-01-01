@@ -20,6 +20,10 @@ export class ConnectionStateListener implements AbstractConnectionListener {
 
 	public stop(): void {
 		this.shouldReconnect = false;
+		if (this.manualReconnectTimer) {
+			clearTimeout(this.manualReconnectTimer);
+			this.manualReconnectTimer = undefined;
+		}
 	}
 
 	public async onConnected(duid: string): Promise<void> {

@@ -4,6 +4,22 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — T83 + T81: client shutdown, unawaited sends, log volume and status requests (branch fix/shutdown-and-log-volume)
+
+**Task:** Review items 10 and 7: await sends and disconnects, clean up on shutdown, cut repeated log output and overlapping status requests.
+**Changes:**
+
+- `src/roborockCommunication/routing/abstractClient.ts`, `src/roborockCommunication/local/localClient.ts`, `src/roborockCommunication/mqtt/mqttClient.ts` — sends and disconnect awaited; disconnect cleans up when offline; internal send errors reported
+- `src/roborockCommunication/routing/listeners/implementation/connectionStateListener.ts` — pending reconnect cancelled on stop
+- `src/services/serviceContainer.ts`, `src/services/connectionService.ts` — polling stopped first on shutdown; disconnects awaited
+- `src/services/pollingService.ts`, `src/services/connectionService.ts`, `src/constants/timeouts.ts` — status requests limited to one per 2.5 s; a robot push is deferred to the end of the gap, not dropped; clock step-back handled
+- `src/platform/burstPollingManager.ts`, `src/runtimes/handlers/deviceStateHandler.ts`, `src/runtimes/handlers/cleanModeHandler.ts` — three repeating log lines at notice only on change
+- `src/tests/platform/burstPollingManager.test.ts`, `src/tests/roborockCommunication/broadcast/*`, `src/tests/roborockCommunication/routing/abstractClient.gaps.test.ts`, `src/tests/roborockCommunication/routing/listeners/implementation/connectionStateListener.gaps.test.ts`, `src/tests/runtimes/handlers/*`, `src/tests/services/connectionService*.test.ts`, `src/tests/services/pollingService.test.ts`, `src/tests/services/serviceContainer.test.ts` — tests updated
+
+**Outcome:** Reviewer APPROVE. All gates pass, including `test:ci`. Coverage not measured. Not tried on a real robot. Unmerged (to_do T83 and T81 `[~]`). Plan approved as one plan, one PR.
+
+---
+
 ## 2027-01-01 — T84: one disconnect email per outage (branch fix/log-privacy, uncommitted)
 
 **Task:** One email per event, not one per vacuum (review item 11).

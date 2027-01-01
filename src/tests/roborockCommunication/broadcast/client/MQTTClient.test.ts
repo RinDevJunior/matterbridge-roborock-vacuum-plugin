@@ -2,6 +2,7 @@ import { AnsiLogger } from 'matterbridge/logger';
 import mqtt, { ErrorWithReasonCode, IConnackPacket, MqttClient as MqttLibClient } from 'mqtt';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AUTH_ERROR_BACKOFF_MS } from '../../../../constants/index.js';
 import { MessageContext, RequestMessage } from '../../../../roborockCommunication/models/index.js';
 import { MQTTClient } from '../../../../roborockCommunication/mqtt/mqttClient.js';
 import { ConnectionBroadcaster } from '../../../../roborockCommunication/routing/listeners/connectionBroadcaster.js';
@@ -454,12 +455,59 @@ describe('MQTTClient', () => {
 		vi.useRealTimers();
 	});
 
-	it('disconnect should return early if not connected', async () => {
+	it('should force-end the client and clear it when disconnecting while offline', async () => {
+		// Arrange
 		const mqttClient = createMQTTClient();
 		mqttClient['mqttClient'] = client;
 		mqttClient['connected'] = false;
+		// Act
 		await mqttClient.disconnect();
-		expect(client.end).not.toHaveBeenCalled();
+		// Assert
+		expect(client.end).toHaveBeenCalledWith(true);
+		expect(mqttClient['mqttClient']).toBeUndefined();
+	});
+
+	it('should clear keepConnectionAliveInterval when disconnecting while offline', async () => {
+		// Arrange
+		const mqttClient = createMQTTClient();
+		mqttClient['mqttClient'] = client;
+		mqttClient['connected'] = false;
+		mqttClient['keepConnectionAliveInterval'] = setInterval(() => {}, 1000);
+		// Act
+		await mqttClient.disconnect();
+		// Assert
+		expect(mqttClient['keepConnectionAliveInterval']).toBeUndefined();
+	});
+
+	it('should clear authErrorBackoffTimeout and not reconnect when disconnecting during auth backoff', async () => {
+		// Arrange
+		vi.useFakeTimers();
+		const mqttClient = createMQTTClient();
+		const connectSpy = vi.spyOn(mqttClient, 'connect').mockImplementation(() => undefined);
+		const authError = Object.assign(new Error('Not authorized'), { code: 5 });
+		for (let i = 0; i < 5; i++) {
+			await mqttClient['onError'](authError);
+		}
+		expect(mqttClient['authErrorBackoffTimeout']).toBeDefined();
+		// Act
+		await mqttClient.disconnect();
+		await vi.advanceTimersByTimeAsync(AUTH_ERROR_BACKOFF_MS);
+		// Assert
+		expect(mqttClient['authErrorBackoffTimeout']).toBeUndefined();
+		expect(connectSpy).not.toHaveBeenCalled();
+		vi.useRealTimers();
+	});
+
+	it('should end the client without force when disconnecting while connected', async () => {
+		// Arrange
+		const mqttClient = createMQTTClient();
+		mqttClient['mqttClient'] = client;
+		mqttClient['connected'] = true;
+		// Act
+		await mqttClient.disconnect();
+		// Assert
+		expect(client.end).toHaveBeenCalledWith(false);
+		expect(mqttClient['mqttClient']).toBeUndefined();
 	});
 
 	it('onClose should call onClose only if connected', async () => {

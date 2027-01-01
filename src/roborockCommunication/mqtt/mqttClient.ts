@@ -74,22 +74,15 @@ export class MQTTClient extends AbstractClient {
 
 	public override async disconnect(): Promise<void> {
 		await super.disconnect();
-		if (!this.mqttClient || !this.connected) {
-			return Promise.resolve();
+		this.clearTimers();
+		if (!this.mqttClient) {
+			this.connected = false;
+			return;
 		}
 
 		try {
-			if (this.keepConnectionAliveInterval) {
-				clearInterval(this.keepConnectionAliveInterval);
-				this.keepConnectionAliveInterval = undefined;
-			}
-
-			if (this.authErrorBackoffTimeout) {
-				clearTimeout(this.authErrorBackoffTimeout);
-				this.authErrorBackoffTimeout = undefined;
-			}
-
-			this.mqttClient.end();
+			// When offline, force the close so the library drops its own reconnect.
+			this.mqttClient.end(!this.connected);
 			this.mqttClient = undefined;
 			this.connected = false;
 		} catch (error) {
@@ -211,7 +204,7 @@ export class MQTTClient extends AbstractClient {
 		}
 	}
 
-	private terminateConnection(): void {
+	private clearTimers(): void {
 		if (this.keepConnectionAliveInterval) {
 			clearInterval(this.keepConnectionAliveInterval);
 			this.keepConnectionAliveInterval = undefined;
@@ -221,6 +214,10 @@ export class MQTTClient extends AbstractClient {
 			clearTimeout(this.authErrorBackoffTimeout);
 			this.authErrorBackoffTimeout = undefined;
 		}
+	}
+
+	private terminateConnection(): void {
+		this.clearTimers();
 
 		if (this.mqttClient) {
 			this.mqttClient.end(true);

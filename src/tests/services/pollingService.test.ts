@@ -1,7 +1,11 @@
 import { AnsiLogger } from 'matterbridge/logger';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LOCAL_REFRESH_INTERVAL_MULTIPLIER, MQTT_REFRESH_INTERVAL_MULTIPLIER } from '../../constants/index.js';
+import {
+	LOCAL_REFRESH_INTERVAL_MULTIPLIER,
+	MIN_STATUS_REQUEST_GAP_MS,
+	MQTT_REFRESH_INTERVAL_MULTIPLIER,
+} from '../../constants/index.js';
 import { Device } from '../../roborockCommunication/models/index.js';
 import { AbstractMessageDispatcher } from '../../roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.js';
 import { MessageRoutingService } from '../../services/messageRoutingService.js';
@@ -391,6 +395,110 @@ describe('PollingService', () => {
 
 			expect(service['consumableIntervals'].size).toBe(0);
 			expect(service['localIntervals'].size).toBe(0);
+		});
+	});
+
+	describe('status request gap', () => {
+		const GAP_TEST_INTERVAL_MS = TEST_REFRESH_INTERVAL * LOCAL_REFRESH_INTERVAL_MULTIPLIER;
+
+		it('should send once when requestStatusOnce is called twice within the gap', async () => {
+			// Arrange
+			// Act
+			await service.requestStatusOnce(mockDevice.duid);
+			await service.requestStatusOnce(mockDevice.duid);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(1);
+		});
+
+		it('should send again when requestStatusOnce is called after the gap', async () => {
+			// Arrange
+			await service.requestStatusOnce(mockDevice.duid);
+			await vi.advanceTimersByTimeAsync(MIN_STATUS_REQUEST_GAP_MS);
+			// Act
+			await service.requestStatusOnce(mockDevice.duid);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(2);
+		});
+
+		it('should track the gap per duid', async () => {
+			// Arrange
+			// Act
+			await service.requestStatusOnce(mockDevice.duid);
+			await service.requestStatusOnce(mockDevice2.duid);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(2);
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenNthCalledWith(2, mockDevice2.duid);
+		});
+
+		it('should not block the next request when a send fails', async () => {
+			// Arrange
+			const testError = new Error('Send failed');
+			vi.mocked(mockMessageDispatcher.getDeviceStatus)
+				.mockRejectedValueOnce(testError)
+				.mockResolvedValueOnce(undefined);
+			// Act
+			await service.requestStatusOnce(mockDevice.duid);
+			await service.requestStatusOnce(mockDevice.duid);
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith('Failed to get device status:', testError);
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(2);
+		});
+
+		it('should skip the interval poll when a status request was just sent', async () => {
+			// Arrange
+			service.activateDeviceNotifyOverLocal(mockDevice);
+			await vi.advanceTimersByTimeAsync(GAP_TEST_INTERVAL_MS - 1000);
+			await service.requestStatusOnce(mockDevice.duid);
+			// Act
+			await vi.advanceTimersByTimeAsync(1000);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(1);
+		});
+
+		it('should send at once when requestStatusOnUpdate has no recent request', async () => {
+			// Arrange
+			// Act
+			await service.requestStatusOnUpdate(mockDevice.duid);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(1);
+		});
+
+		it('should defer requestStatusOnUpdate inside the gap and send exactly once at the end of the gap', async () => {
+			// Arrange
+			await service.requestStatusOnce(mockDevice.duid);
+			// Act
+			await service.requestStatusOnUpdate(mockDevice.duid);
+			await service.requestStatusOnUpdate(mockDevice.duid);
+			await service.requestStatusOnUpdate(mockDevice.duid);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(1);
+			await vi.advanceTimersByTimeAsync(MIN_STATUS_REQUEST_GAP_MS);
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(2);
+			await vi.advanceTimersByTimeAsync(MIN_STATUS_REQUEST_GAP_MS);
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(2);
+		});
+
+		it('should cancel a deferred request on shutdown and send nothing after shutdown', async () => {
+			// Arrange
+			await service.requestStatusOnce(mockDevice.duid);
+			await service.requestStatusOnUpdate(mockDevice.duid);
+			await service.shutdown();
+			// Act
+			await vi.advanceTimersByTimeAsync(MIN_STATUS_REQUEST_GAP_MS * 2);
+			await service.requestStatusOnUpdate(mockDevice.duid);
+			await vi.advanceTimersByTimeAsync(MIN_STATUS_REQUEST_GAP_MS * 2);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(1);
+		});
+
+		it('should send the next request when the clock steps backwards after a status request', async () => {
+			// Arrange
+			await service.requestStatusOnce(mockDevice.duid);
+			vi.setSystemTime(Date.now() - 1000);
+			// Act
+			await service.requestStatusOnce(mockDevice.duid);
+			// Assert
+			expect(mockMessageDispatcher.getDeviceStatus).toHaveBeenCalledTimes(2);
 		});
 	});
 });

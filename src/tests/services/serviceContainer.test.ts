@@ -341,6 +341,24 @@ describe('ServiceContainer', () => {
 			expect(shutdownSpy).toHaveBeenCalled();
 		});
 
+		it('should call polling shutdown before connection shutdown when destroyed', async () => {
+			// Arrange
+			const pollingService = container.getPollingService();
+			const connectionService = container.getConnectionService();
+			const pollingShutdownSpy = vi.spyOn(pollingService, 'shutdown');
+			const connectionShutdownSpy = vi.spyOn(connectionService, 'shutdown');
+
+			// Act
+			await container.destroy();
+
+			// Assert
+			expect(pollingShutdownSpy).toHaveBeenCalledTimes(1);
+			expect(connectionShutdownSpy).toHaveBeenCalledTimes(1);
+			expect(pollingShutdownSpy.mock.invocationCallOrder[0]).toBeLessThan(
+				connectionShutdownSpy.mock.invocationCallOrder[0],
+			);
+		});
+
 		it('should clear IoT API on destroy', async () => {
 			container.setUserData(mockUserData);
 

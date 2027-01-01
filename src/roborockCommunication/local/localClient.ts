@@ -100,19 +100,18 @@ export class LocalNetworkClient extends AbstractClient {
 	public override async disconnect(): Promise<void> {
 		await super.disconnect();
 
-		if (!this.socket) {
-			return Promise.resolve();
-		}
-
 		if (this.checkConnectionInterval) {
 			clearInterval(this.checkConnectionInterval);
 			this.checkConnectionInterval = undefined;
 		}
 
 		this.intentionalDisconnect = true;
-		this.socket.destroy();
-		this.socket = undefined;
 		this.connected = false;
+
+		if (this.socket) {
+			this.socket.destroy();
+			this.socket = undefined;
+		}
 	}
 
 	protected async sendInternal(duid: string, request: RequestMessage): Promise<void> {
@@ -281,8 +280,8 @@ export class LocalNetworkClient extends AbstractClient {
 
 		try {
 			const responsePromise = this.helloResponseListener.waitFor(version);
-			await this.send(this.duid, request);
-			const response = await responsePromise;
+			// Promise.all also handles the later timeout rejection when the send fails.
+			const [response] = await Promise.all([responsePromise, this.send(this.duid, request)]);
 			await this.processHelloResponse(response);
 			return true;
 		} catch (error) {
@@ -325,12 +324,19 @@ export class LocalNetworkClient extends AbstractClient {
 				this.logger.warn(
 					`[LocalNetworkClient]: There is no local ping response for device ${this.duid} for 15s, try reconnect now`,
 				);
-				await this.disconnect();
+				// Without a socket there is nothing to close, and disconnect() would stop this retry timer.
+				if (this.socket) {
+					await this.disconnect();
+				}
 				this.connect();
 				return;
 			}
 
 			await this.sendPingRequest();
+		} catch (error) {
+			this.logger.error(
+				`[LocalNetworkClient]: connection check failed for ${this.duid}: ${error instanceof Error ? error.message : String(error)}`,
+			);
 		} finally {
 			this.checkingConnection = false;
 		}

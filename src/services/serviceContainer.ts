@@ -169,13 +169,18 @@ export class ServiceContainer {
 	}
 
 	getConnectionService(): ConnectionService {
-		return (this.connectionService ??= new ConnectionService(
-			this.clientManager,
-			this.logger,
-			this.getMessageRoutingService(),
-			this.config.configManager,
-			this.getAreaManagementService(),
-		));
+		if (!this.connectionService) {
+			const pollingService = this.getPollingService();
+			this.connectionService = new ConnectionService(
+				this.clientManager,
+				this.logger,
+				this.getMessageRoutingService(),
+				this.config.configManager,
+				this.getAreaManagementService(),
+				(duid) => pollingService.requestStatusOnUpdate(duid),
+			);
+		}
+		return this.connectionService;
 	}
 
 	public synchronizeMessageClients(): void {
@@ -202,6 +207,12 @@ export class ServiceContainer {
 
 	/** Destroy all services and clear cached instances. */
 	async destroy(): Promise<void> {
+		// Stop polling first so nothing is sent while the connections close.
+		if (this.pollingService) {
+			await this.pollingService.shutdown();
+			this.pollingService = undefined;
+		}
+
 		if (this.connectionService) {
 			await this.connectionService.shutdown();
 			this.connectionService = undefined;
@@ -224,11 +235,6 @@ export class ServiceContainer {
 
 		if (this.authenticationCoordinator) {
 			this.authenticationCoordinator = undefined;
-		}
-
-		if (this.pollingService) {
-			await this.pollingService.shutdown();
-			this.pollingService = undefined;
 		}
 
 		// Clear user data

@@ -108,6 +108,11 @@ export const BACKOFF_DELAY_MS = 30 * 60 * 1000;
 export const BURST_POLLING_INTERVAL_MS = 10000;
 
 /**
+ * Minimum gap between two status requests to the same vacuum (2.5 seconds).
+ */
+export const MIN_STATUS_REQUEST_GAP_MS = 2500;
+
+/**
  * Threshold for watchdog to log an error if no update received (5 minutes).
  */
 export const WATCHDOG_THRESHOLD_MS = 5 * 60 * 1000;

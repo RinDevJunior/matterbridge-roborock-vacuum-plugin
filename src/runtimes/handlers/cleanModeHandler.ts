@@ -8,6 +8,8 @@ import { getCleanModeName } from '../../share/matterStateNames.js';
 import { getCleanModeResolver } from '../../share/runtimeHelper.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
 
+const lastLoggedCleanModes = new WeakMap<RoborockVacuumCleaner, number>();
+
 export async function handleCleanModeUpdate(
 	robot: RoborockVacuumCleaner,
 	message: {
@@ -36,7 +38,13 @@ export async function handleCleanModeUpdate(
 		const currentCleanMode = currentCleanModeResolver.resolve(currentCleanModeSetting);
 
 		if (currentCleanMode) {
-			platform.log.notice(`Calculated current clean mode: ${getCleanModeName(currentCleanMode)}`);
+			const logMessage = `Calculated current clean mode: ${getCleanModeName(currentCleanMode)}`;
+			if (lastLoggedCleanModes.get(robot) === currentCleanMode) {
+				platform.log.debug(logMessage);
+			} else {
+				platform.log.notice(logMessage);
+			}
+			lastLoggedCleanModes.set(robot, currentCleanMode);
 			await robot.updateAttribute(RvcCleanMode.id, 'currentMode', currentCleanMode, platform.log);
 		}
 	}

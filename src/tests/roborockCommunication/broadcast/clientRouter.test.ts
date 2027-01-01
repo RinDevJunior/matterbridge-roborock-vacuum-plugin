@@ -129,6 +129,37 @@ describe('ClientRouter', () => {
 		expect(mockMQTTClient.send).toHaveBeenCalledWith('duid', request);
 	});
 
+	it('send should reject when the chosen client send rejects', async () => {
+		// Arrange
+		mockMQTTClient = {
+			isConnected: vi.fn().mockReturnValue(false),
+			send: vi.fn().mockRejectedValue(new Error('mqtt publish failed')),
+		};
+		const router = new ClientRouter(mockLogger, mockUserData);
+		router['mqttClient'] = mockMQTTClient;
+		const request = asPartial<RequestMessage>({ secure: true });
+		// Act & Assert
+		await expect(router.send('duid', request)).rejects.toThrow('mqtt publish failed');
+	});
+
+	it('query should resolve undefined, log the error, and deregister the listener when send rejects', async () => {
+		// Arrange
+		mockMQTTClient = {
+			isConnected: vi.fn().mockReturnValue(false),
+			send: vi.fn().mockRejectedValue(new Error('send failed')),
+		};
+		const router = new ClientRouter(mockLogger, mockUserData);
+		router['mqttClient'] = mockMQTTClient;
+		const deregisterSpy = vi.spyOn(router['broadcasterFactory'], 'deregister');
+		const request = asPartial<RequestMessage>({ secure: true });
+		// Act
+		const result = await router.query<string>('duid', request, () => undefined, 1000);
+		// Assert
+		expect(result).toBeUndefined();
+		expect(mockLogger.error).toHaveBeenCalledWith('send failed');
+		expect(deregisterSpy).toHaveBeenCalledTimes(1);
+	});
+
 	it('send should use localClient for non-secure requests', async () => {
 		const router = new ClientRouter(mockLogger, mockUserData);
 		router.registerClient('duid', '127.0.0.1');

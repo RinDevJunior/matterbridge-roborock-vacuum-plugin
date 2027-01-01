@@ -369,6 +369,61 @@ describe('ConnectionService', () => {
 		it('should handle shutdown when nothing is initialized', async () => {
 			await expect(service.shutdown()).resolves.not.toThrow();
 		});
+
+		it('should not resolve shutdown until the router and each local client disconnect resolve', async () => {
+			// Arrange
+			let resolveRouter: () => void = () => undefined;
+			let resolveLocal: () => void = () => undefined;
+			const routerDisconnect = new Promise<void>((resolve) => {
+				resolveRouter = resolve;
+			});
+			const localDisconnect = new Promise<void>((resolve) => {
+				resolveLocal = resolve;
+			});
+			const routerDisconnectMock = vi.fn().mockReturnValue(routerDisconnect);
+			const localDisconnectMock = vi.fn().mockReturnValue(localDisconnect);
+			service.clientRouter = asPartial<ClientRouter>({ disconnect: routerDisconnectMock });
+			service.localClientMap.set('test-duid', asPartial<Client>({ disconnect: localDisconnectMock }));
+			let settled = false;
+
+			// Act
+			const shutdownPromise = service.shutdown().then(() => {
+				settled = true;
+			});
+			const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+			await flush();
+
+			// Assert
+			expect(routerDisconnectMock).toHaveBeenCalledTimes(1);
+			expect(settled).toBe(false);
+
+			resolveRouter();
+			await flush();
+			expect(localDisconnectMock).toHaveBeenCalledTimes(1);
+			expect(settled).toBe(false);
+
+			resolveLocal();
+			await shutdownPromise;
+			expect(settled).toBe(true);
+		});
+
+		it('should log the error and still complete shutdown when the router disconnect rejects', async () => {
+			// Arrange
+			const error = new Error('router down');
+			service.clientRouter = asPartial<ClientRouter>({
+				disconnect: vi.fn().mockRejectedValue(error),
+			});
+			service.localClientMap.set('test-duid', asPartial<Client>({ disconnect: vi.fn().mockResolvedValue(undefined) }));
+
+			// Act
+			await service.shutdown();
+
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith('Error disconnecting message client:', error);
+			expect(service.clientRouter).toBeUndefined();
+			expect(service.localClientMap.size).toBe(0);
+			expect(service.deviceNotify).toBeUndefined();
+		});
 	});
 
 	describe('integration scenarios', () => {

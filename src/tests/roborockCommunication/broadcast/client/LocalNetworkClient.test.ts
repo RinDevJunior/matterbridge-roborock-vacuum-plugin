@@ -8,6 +8,7 @@ declare global {
 }
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { HELLO_RESPONSE_TIMEOUT_MS } from '../../../../constants/index.js';
 import { ProtocolVersion } from '../../../../roborockCommunication/enums/protocolVersion.js';
 import { ChunkBuffer } from '../../../../roborockCommunication/helper/chunkBuffer.js';
 import { LocalNetworkClient } from '../../../../roborockCommunication/local/localClient.js';
@@ -520,6 +521,7 @@ describe('LocalNetworkClient', () => {
 
 	it('checkConnection() should reconnect when no ping response for 15s', async () => {
 		client['connected'] = true;
+		client['socket'] = mockSocket;
 		client['pingResponseListener'].lastPingResponse = Date.now() - 20000;
 		const disconnectSpy = vi.spyOn(client, 'disconnect').mockResolvedValue(undefined);
 		const connectSpy = vi.spyOn(client, 'connect').mockImplementation(() => {});
@@ -623,5 +625,55 @@ describe('LocalNetworkClient', () => {
 		await new Promise((r) => setTimeout(r, 10));
 		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('unhandled error'));
 		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('string error'));
+	});
+
+	it('disconnect() should clear checkConnectionInterval and mark reconnecting when there is no socket', async () => {
+		// Arrange
+		client['socket'] = undefined;
+		client['checkConnectionInterval'] = setInterval(() => {}, 1000);
+		// Act
+		await client.disconnect();
+		// Assert
+		expect(client['checkConnectionInterval']).toBeUndefined();
+		expect(client.isReconnecting()).toBe(true);
+	});
+
+	it('checkConnection() should reconnect without disconnecting when ping is stale and there is no socket', async () => {
+		// Arrange
+		client['connected'] = true;
+		client['socket'] = undefined;
+		client['pingResponseListener'].lastPingResponse = Date.now() - 20000;
+		client['checkConnectionInterval'] = setInterval(() => {}, 1000);
+		const disconnectSpy = vi.spyOn(client, 'disconnect').mockResolvedValue(undefined);
+		const connectSpy = vi.spyOn(client, 'connect').mockImplementation(() => {});
+		// Act
+		await client['checkConnection']();
+		// Assert
+		expect(disconnectSpy).not.toHaveBeenCalled();
+		expect(connectSpy).toHaveBeenCalled();
+		expect(client['checkConnectionInterval']).toBeDefined();
+	});
+
+	it('checkConnection() should resolve, log the error, and reset checkingConnection when the ping send rejects', async () => {
+		// Arrange
+		client['connected'] = true;
+		client['pingResponseListener'].lastPingResponse = Date.now();
+		client['sendPingRequest'] = vi.fn().mockRejectedValue(new Error('ping send failed'));
+		// Act & Assert
+		await expect(client['checkConnection']()).resolves.toBeUndefined();
+		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('connection check failed'));
+		expect(client['checkingConnection']).toBe(false);
+	});
+
+	it('sendHelloMessage() should return false and raise no unhandled rejection when the hello send rejects', async () => {
+		// Arrange
+		vi.useFakeTimers();
+		vi.spyOn(client, 'send').mockRejectedValue(new Error('hello send failed'));
+		// Act
+		const result = await client['sendHelloMessage'](ProtocolVersion.V1);
+		await vi.advanceTimersByTimeAsync(HELLO_RESPONSE_TIMEOUT_MS + 1000);
+		// Assert
+		expect(result).toBe(false);
+		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('failed to receive hello response'));
 	});
 });

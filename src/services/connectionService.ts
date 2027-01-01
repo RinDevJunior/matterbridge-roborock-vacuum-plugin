@@ -12,6 +12,7 @@ import {
 	RPC_Request_Segments,
 	UserData,
 } from '../roborockCommunication/models/index.js';
+import { type AbstractMessageDispatcher } from '../roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.js';
 import { MessageDispatcherFactory } from '../roborockCommunication/protocol/dispatcher/dispatcherFactory.js';
 import { Client } from '../roborockCommunication/routing/client.js';
 import { ClientRouter } from '../roborockCommunication/routing/clientRouter.js';
@@ -44,6 +45,7 @@ export class ConnectionService {
 		private readonly messageRoutingService: MessageRoutingService,
 		private readonly configManager?: PlatformConfigManager,
 		private readonly areaManagementService?: AreaManagementService,
+		private readonly requestStatusOnUpdate?: (duid: string) => Promise<void>,
 	) {}
 
 	private getEmailService(): EmailNotificationService | undefined {
@@ -164,7 +166,7 @@ export class ConnectionService {
 			const v1StatusListener = new V1StatusListener(
 				device.duid,
 				this.logger,
-				() => void messageDispatcher.getDeviceStatus(device.duid),
+				() => void this.refreshDeviceStatus(device.duid, messageDispatcher),
 			);
 			v1StatusListener.registerHandler(new SimpleMessageHandler(device.duid, this.logger, this.deviceNotify));
 			this.clientRouter.registerMessageListener(v1StatusListener);
@@ -281,7 +283,7 @@ export class ConnectionService {
 		// Disconnect main message client
 		if (this.clientRouter) {
 			try {
-				this.clientRouter.disconnect();
+				await this.clientRouter.disconnect();
 			} catch (error) {
 				this.logger.error('Error disconnecting message client:', error);
 			}
@@ -292,7 +294,7 @@ export class ConnectionService {
 		for (const [duid, client] of this.localClientMap) {
 			try {
 				this.logger.debug('Disconnecting local client:', duid);
-				client.disconnect();
+				await client.disconnect();
 			} catch (error) {
 				this.logger.error(`Error disconnecting local client ${duid}:`, error);
 			}
@@ -320,6 +322,17 @@ export class ConnectionService {
 	 */
 	private async sleep(ms: number): Promise<void> {
 		return new Promise((resolve) => setTimeout(resolve, ms));
+	}
+
+	/**
+	 * Helper: Refresh device status after a robot message, through polling when it is wired.
+	 */
+	private async refreshDeviceStatus(duid: string, messageDispatcher: AbstractMessageDispatcher): Promise<void> {
+		try {
+			await (this.requestStatusOnUpdate ? this.requestStatusOnUpdate(duid) : messageDispatcher.getDeviceStatus(duid));
+		} catch (error) {
+			this.logger.error(`Failed to get device status for ${duid}:`, error);
+		}
 	}
 
 	/**

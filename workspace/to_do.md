@@ -6,10 +6,6 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 ## Pending
 
-### In progress, not merged
-
-- [~] T72 **Log privacy: secrets out of the log at every level** — `workspace/log-privacy/`; code changed, uncommitted, not tried on a real robot, coverage not measured; reviewer APPROVE (2027-01-01)
-
 ### Code to do
 
 - [ ] T1 **UDP discovery: bad packet causes an unhandled rejection** — `udpClient.ts` `onMessage` has no try/catch (older than the upgrade)
@@ -42,15 +38,14 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 
 Source: `workspace/codebase-improvement-review/answer.md` (numbers match its items). Items 1 and 8 are covered by T72. **Why deferred:** proposals only; the user has not picked the order. **Revisit when:** the user picks the next flow (the review suggests connection and transport first).
 
-- [ ] T76 **Review item 2: local connection not retried after some failures** — `local/localClient.ts`; one reconnect loop with backoff
+- [ ] T76 **Review item 2: local connection not retried after some failures** — `local/localClient.ts`; one reconnect loop with backoff; reviewer confirmed local clients have no ConnectionStateListener, so a failed checkConnection reconnect is never retried
 - [ ] T77 **Review item 3: UDP discovery accepts any robot and leaks connections** — match on `duid`, close old clients; do with T1
 - [ ] T78 **Review item 4: real status right after startup** — handlers active before first home data request; filter read at start
 - [ ] T79 **Review item 5: shorten connection waits at startup** — last working protocol first; wait on an event, not polling; parallel vacuum setup
 - [ ] T80 **Review item 6: do not switch maps on every startup** — cache room lists per map; switch only for new maps, and only when idle
-- [ ] T81 **Review item 7: less log output and fewer overlapping status requests** — log at `notice` only on change; skip a poll if one was sent in the last 2-3 s
+- [~] T81 **Review item 7: less log output and fewer overlapping status requests** — log at `notice` only on change; status requests limited to one per 2.5 s (a robot push is deferred, not dropped); not tried on a real robot; coverage not measured; uncommitted, unmerged (same branch as T83)
 - [ ] T82 **Review item 9: V1 map request waits for a filtered-out reply** — send-only map request; one open request per vacuum
-- [ ] T83 **Review item 10: client shutdown and unawaited sends** — await `sendInternal`; clean up in `disconnect()`; stop polling first
-- [~] T84 **Review item 11: one email per event, not one per vacuum** — done, uncommitted; one listener per connection, 60 s quiet period per duid; not tried against a real outage
+- [~] T83 **Review item 10: client shutdown and unawaited sends** — sends and disconnects awaited; disconnect cleans up when offline; pending reconnect cancelled and polling stopped first; not tried on a real robot; uncommitted, unmerged (same branch as T81)
 - [ ] T85 **Review item 12: partial TCP frames dropped** — `isMessageComplete` keeps the rest in the buffer
 - [ ] T86 **Review item 13: import cycles and layer direction** — move `CleanModeSetting`, `AreaInfo`, `SegmentInfo` to `core/`; add a cycle check to CI
 - [ ] T87 **Review item 14: split the service area handler, group per-vacuum state** — `serviceAreaHandler.ts` (638 lines); do with T2
@@ -58,6 +53,8 @@ Source: `workspace/codebase-improvement-review/answer.md` (numbers match its ite
 
 ### Finished, not yet archived
 
+- [x] T72 **Log privacy: secrets out of the log at every level** — not tried on a real robot — merged in PR #233
+- [x] T84 **Review item 11: one email per event, not one per vacuum** — one listener per connection, 60 s quiet period per duid; not tried against a real outage — merged in PR #234
 - [x] T5 **CI skip: Markdown is not format-checked on skipped PRs** — `build.yml` checks changed `.md` files on the Node 24.x Ubuntu job; not yet seen running on GitHub (2027-01-01) — merged in PR #226
 - [x] T7 **README screenshots are no longer in the npm package** — the six links are now absolute `raw.githubusercontent.com` URLs on `main` — merged in PR #226
 - [x] T19 **wiki/ submodule** — wiki pushed (5a2d397..1.3.0-rc01) and pointer updated (2027-01-01) — merged in PR #226

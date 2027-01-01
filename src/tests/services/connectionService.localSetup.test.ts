@@ -110,13 +110,17 @@ describe('ConnectionService local setup', () => {
 	let localClient: ReturnType<typeof makeLocalClientStub>;
 	let service: ConnectionService;
 
-	function createService(configManager?: PlatformConfigManager): ConnectionService {
+	function createService(
+		configManager?: PlatformConfigManager,
+		requestStatusOnUpdate?: (duid: string) => Promise<void>,
+	): ConnectionService {
 		return new ConnectionService(
 			mockClientManager,
 			asType<AnsiLogger>(mockLogger),
 			mockMessageRoutingService,
 			configManager,
 			mockAreaManagementService,
+			requestStatusOnUpdate,
 		);
 	}
 
@@ -246,6 +250,57 @@ describe('ConnectionService local setup', () => {
 			);
 
 			expect(getDeviceStatusSpy).toHaveBeenCalledWith(V1_DUID);
+		});
+
+		it('should pass the duid to requestStatusOnUpdate instead of the dispatcher when additional props arrive', async () => {
+			// Arrange
+			const requestStatusOnUpdate = vi.fn().mockResolvedValue(undefined);
+			const serviceWithPolling = createService(undefined, requestStatusOnUpdate);
+			serviceWithPolling.setDeviceNotify(mockDeviceNotify);
+			serviceWithPolling.clientRouter = mockClientRouter;
+			await serviceWithPolling.initializeMessageClientForLocal(createV1Device());
+			const dispatcher = vi.mocked(mockMessageRoutingService.registerMessageDispatcher).mock.calls[0][1];
+			const getDeviceStatusSpy = vi.spyOn(dispatcher, 'getDeviceStatus').mockResolvedValue(undefined);
+			const listener = getRegisteredListener('V1StatusListener');
+
+			// Act
+			await listener.onMessage(
+				asPartial<ResponseMessage>({
+					duid: V1_DUID,
+					body: asType<ResponseMessage['body']>({
+						get: (protocol: Protocol) => (protocol === Protocol.additional_props ? {} : undefined),
+					}),
+				}),
+			);
+
+			// Assert
+			expect(requestStatusOnUpdate).toHaveBeenCalledWith(V1_DUID);
+			expect(getDeviceStatusSpy).not.toHaveBeenCalled();
+		});
+
+		it('should log the error when the requestStatusOnUpdate refresh rejects', async () => {
+			// Arrange
+			const error = new Error('refresh failed');
+			const requestStatusOnUpdate = vi.fn().mockRejectedValue(error);
+			const serviceWithPolling = createService(undefined, requestStatusOnUpdate);
+			serviceWithPolling.setDeviceNotify(mockDeviceNotify);
+			serviceWithPolling.clientRouter = mockClientRouter;
+			await serviceWithPolling.initializeMessageClientForLocal(createV1Device());
+			const listener = getRegisteredListener('V1StatusListener');
+
+			// Act
+			await listener.onMessage(
+				asPartial<ResponseMessage>({
+					duid: V1_DUID,
+					body: asType<ResponseMessage['body']>({
+						get: (protocol: Protocol) => (protocol === Protocol.additional_props ? {} : undefined),
+					}),
+				}),
+			);
+			await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith(`Failed to get device status for ${V1_DUID}:`, error);
 		});
 	});
 

@@ -50,10 +50,10 @@ export abstract class AbstractClient implements Client {
 	}
 
 	public async send(duid: string, request: RequestMessage): Promise<void> {
-		this.sendInternal(duid, request);
+		await this.sendInternal(duid, request);
 	}
 
-	protected abstract sendInternal(duid: string, request: RequestMessage): void;
+	protected abstract sendInternal(duid: string, request: RequestMessage): Promise<void>;
 
 	public connect(): void {
 		if (this.connectionStateListener) {
@@ -79,8 +79,9 @@ export abstract class AbstractClient implements Client {
 		const listener = new OneShotResponseListener<T>(duid, parseFn, timeoutMs);
 		this.responseBroadcaster.register(listener);
 		try {
-			this.sendInternal(duid, request);
-			return await listener.waitFor();
+			const response = listener.waitFor();
+			const [result] = await Promise.all([response, this.send(duid, request)]);
+			return result;
 		} catch (error) {
 			this.logger.error(error instanceof Error ? error.message : String(error));
 			return undefined;
