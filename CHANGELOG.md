@@ -4,6 +4,33 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [1.3.0-rc02] - 2027-01-01
+
+### Added
+
+- **Vacuum dropdown in the settings popup** — You now choose your vacuums by name from a dropdown with checkboxes.
+
+### Changed
+
+- **Saved vacuum choices** — Your saved choices still work, old DUIDs show as the vacuum name, and a saved vacuum that is not in your account shows as unknown and can be unticked.
+- **Before login** — A short note is shown instead of the dropdown until you log in and restart Matterbridge.
+- **No typing of IDs** — You can no longer type a vacuum ID by hand in the popup.
+- **README** — The README has a new layout and a full quick start guide.
+- **Q10 series** — The Q10 series is now listed as partially supported.
+
+### Fixed
+
+- **Package license** — The package now says Apache-2.0 instead of MIT, to match the `LICENSE` file.
+
+### Updated Dependencies
+
+- `axios`, `mqtt`, `nodemailer`, `protobufjs` and `semver` minimum versions raised, so new installs do not accept releases with known security issues.
+- `@stylistic/eslint-plugin`, `@types/node`, `@types/semver`, `jscpd`, `oxlint`, `prettier` and `rimraf` updated.
+
+<a href="https://www.buymeacoffee.com/rinnvspktr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+
+---
+
 ## [1.3.0-rc01] - 2026-12-31
 
 ### Updated Dependencies
