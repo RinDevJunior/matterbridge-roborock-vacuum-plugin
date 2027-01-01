@@ -64,32 +64,11 @@ export class DeviceManagementService {
 
 			const result = devices.map((device) => {
 				return {
-					...device,
-					rrHomeId: homeInfo.rrHomeId,
-					localKey: device.localKey,
-					pv: device.pv,
-					serialNumber: device.sn,
+					...this.toDevice(device, homeInfo.rrHomeId, products, homeData),
 					scenes: scenes.filter(
 						(sc) =>
 							sc.param && (JSON.parse(sc.param) as SceneParam).action.items.some((x) => x.entityId == device.duid),
 					),
-					specs: {
-						id: device.duid,
-						firmwareVersion: device.fv,
-						serialNumber: device.sn,
-						model: products.get(device.productId)?.model as DeviceModel,
-						protocol: device.pv,
-						category: products.get(device.productId)?.category as DeviceCategory,
-						batteryLevel: Number(device.deviceStatus?.[Protocol.battery] ?? 100),
-						hasRealTimeConnection: false,
-					} satisfies DeviceSpecs,
-					store: {
-						userData: this.userdata as UserData,
-						localKey: device.localKey,
-						pv: device.pv,
-						model: products.get(device.productId)?.model as DeviceModel,
-						homeData: homeData,
-					} satisfies DeviceInformation,
 				} satisfies Device;
 			});
 
@@ -133,43 +112,7 @@ export class DeviceManagementService {
 			homeData.products.forEach((p) => products.set(p.id, { model: p.model, category: p.category }));
 			const devices: Device[] = homeData.devices.length > 0 ? homeData.devices : homeData.receivedDevices;
 
-			// Fallback to older API versions if rooms are missing
-			if (homeData.rooms.length === 0) {
-				const homeDataV3 = await this.iotApi.getHomev3(homeid);
-				if (homeDataV3?.rooms && homeDataV3.rooms.length > 0) {
-					homeData.rooms = homeDataV3.rooms;
-				} else {
-					const homeDataV1 = await this.iotApi.getHome(homeid);
-					if (homeDataV1?.rooms && homeDataV1.rooms.length > 0) {
-						homeData.rooms = homeDataV1.rooms;
-					}
-				}
-			}
-
-			const dvs = devices.map((device) => {
-				return {
-					...device,
-					rrHomeId: homeid,
-					serialNumber: device.sn,
-					specs: {
-						id: device.duid,
-						firmwareVersion: device.fv,
-						serialNumber: device.sn,
-						model: products.get(device.productId)?.model as DeviceModel,
-						protocol: device.pv,
-						category: products.get(device.productId)?.category as DeviceCategory,
-						batteryLevel: Number(device.deviceStatus?.[Protocol.battery] ?? 100),
-						hasRealTimeConnection: false,
-					} satisfies DeviceSpecs,
-					store: {
-						userData: this.userdata as UserData,
-						localKey: device.localKey,
-						pv: device.pv,
-						model: products.get(device.productId)?.model as DeviceModel,
-						homeData: homeData,
-					} satisfies DeviceInformation,
-				};
-			}) satisfies Device[];
+			const dvs = devices.map((device) => this.toDevice(device, homeid, products, homeData));
 
 			return {
 				...homeData,
@@ -179,6 +122,36 @@ export class DeviceManagementService {
 			this.logger.error('Failed to get home data for updating:', error);
 			return undefined;
 		}
+	}
+
+	private toDevice(
+		device: Device,
+		rrHomeId: number,
+		products: Map<string, { model: DeviceModel; category: DeviceCategory }>,
+		homeData: Home,
+	): Device {
+		return {
+			...device,
+			rrHomeId,
+			serialNumber: device.sn,
+			specs: {
+				id: device.duid,
+				firmwareVersion: device.fv,
+				serialNumber: device.sn,
+				model: products.get(device.productId)?.model as DeviceModel,
+				protocol: device.pv,
+				category: products.get(device.productId)?.category as DeviceCategory,
+				batteryLevel: Number(device.deviceStatus?.[Protocol.battery] ?? 100),
+				hasRealTimeConnection: false,
+			} satisfies DeviceSpecs,
+			store: {
+				userData: this.userdata as UserData,
+				localKey: device.localKey,
+				pv: device.pv,
+				model: products.get(device.productId)?.model as DeviceModel,
+				homeData: homeData,
+			} satisfies DeviceInformation,
+		} satisfies Device;
 	}
 
 	/**

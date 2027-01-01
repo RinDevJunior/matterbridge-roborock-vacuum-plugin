@@ -221,14 +221,6 @@ describe('ClientRouter', () => {
 		expect(mockMQTTClient.isReady).toHaveBeenCalled();
 	});
 
-	it('unregisterClient should remove client from localClients', () => {
-		const router = new ClientRouter(mockLogger, mockUserData);
-		router.registerClient('duid', '127.0.0.1');
-		expect(router['localClients'].has('duid')).toBe(true);
-		router.unregisterClient('duid');
-		expect(router['localClients'].has('duid')).toBe(false);
-	});
-
 	it('query should return undefined and log on timeout', async () => {
 		const router = new ClientRouter(mockLogger, mockUserData);
 		router['mqttClient'] = { ...mockMQTTClient, isReady: vi.fn().mockReturnValue(false), send: vi.fn() };

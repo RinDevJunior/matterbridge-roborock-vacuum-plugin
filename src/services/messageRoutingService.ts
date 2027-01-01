@@ -60,12 +60,6 @@ export class MessageRoutingService {
 		return this.getMessageDispatcher(duid).getRoomMapV2(duid, activeMap);
 	}
 
-	/** Get vacuum's current room from map. */
-	public async getRoomIdFromMap(duid: string): Promise<number | undefined> {
-		const data = await this.getMessageDispatcher(duid).getHomeMap(duid);
-		return data?.vacuumRoom;
-	}
-
 	public async requestHomeMapPush(duid: string): Promise<void> {
 		await this.getMessageDispatcher(duid).requestHomeMapPush?.(duid);
 	}

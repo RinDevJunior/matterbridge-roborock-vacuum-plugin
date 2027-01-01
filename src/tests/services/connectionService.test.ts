@@ -91,7 +91,6 @@ describe('ConnectionService', () => {
 		return {
 			get: vi.fn().mockReturnValue(mockClientRouter),
 			destroy: vi.fn(),
-			destroyAll: vi.fn(),
 			logger: mockLogger,
 			clients: new Map(),
 		} as Partial<ClientManager> as ClientManager;

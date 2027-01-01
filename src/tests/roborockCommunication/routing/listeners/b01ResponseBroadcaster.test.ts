@@ -50,6 +50,22 @@ describe('B01ResponseBroadcaster', () => {
 		expect(listener2.onMessage).toHaveBeenCalledWith(response);
 	});
 
+	it('should still deliver a simple ok response when dispatching', async () => {
+		const listener: AbstractMessageListener = {
+			name: 'Listener',
+			requiresBody: false,
+			duid: 'test-duid',
+			onMessage: vi.fn().mockResolvedValue(undefined),
+		};
+		broadcaster.register(listener);
+		const response = makeResponse();
+		vi.spyOn(response, 'isSimpleOkResponse').mockReturnValue(true);
+
+		await broadcaster.onMessage(response);
+
+		expect(listener.onMessage).toHaveBeenCalledWith(response);
+	});
+
 	it('should catch errors from listeners and continue dispatching', () => {
 		const failingListener: AbstractMessageListener = {
 			name: 'FailListener',

@@ -193,21 +193,6 @@ export class ServiceContainer {
 		}
 	}
 
-	/**
-	 * Get all services as a bundle.
-	 * Useful for passing to RoborockService facade.
-	 */
-	getAllServices() {
-		return {
-			authenticationCoordinator: this.getAuthenticationCoordinator(),
-			deviceManagement: this.getDeviceManagementService(),
-			areaManagement: this.getAreaManagementService(),
-			messageRouting: this.getMessageRoutingService(),
-			polling: this.getPollingService(),
-			connection: this.getConnectionService(),
-		};
-	}
-
 	/** Destroy all services and clear cached instances. */
 	async destroy(): Promise<void> {
 		// Stop polling first so nothing is sent while the connections close.
@@ -250,16 +235,6 @@ export class ServiceContainer {
 	/** Get logger instance. */
 	getLogger(): AnsiLogger {
 		return this.logger;
-	}
-
-	/** Get ClientManager instance. */
-	getClientManager(): ClientManager {
-		return this.clientManager;
-	}
-
-	/** Get current user data (undefined if not authenticated). */
-	getUserData(): UserData | undefined {
-		return this.userdata;
 	}
 
 	/** Get IoT API (undefined if not authenticated). */

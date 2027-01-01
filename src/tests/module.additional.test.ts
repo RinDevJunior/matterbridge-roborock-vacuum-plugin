@@ -17,7 +17,6 @@ describe('module additional tests', () => {
 		mockMatterbridge = createMockMatterbridge();
 		mockRegistry = {
 			robotsMap: new Map(),
-			devicesMap: new Map(),
 			getRobot: (duid: string) => mockRegistry.robotsMap.get(duid),
 			registerRobot: vi.fn((robot: any) => {
 				if (robot && robot.serialNumber) {
@@ -26,7 +25,6 @@ describe('module additional tests', () => {
 			}),
 			clear: () => {
 				mockRegistry.robotsMap.clear();
-				mockRegistry.devicesMap.clear();
 			},
 		};
 		mockConfigManager = {

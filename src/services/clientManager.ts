@@ -37,16 +37,4 @@ export default class ClientManager {
 			this.clients.delete(username);
 		}
 	}
-
-	/** Disconnect all clients (for shutdown). */
-	public destroyAll(): void {
-		for (const [username, client] of this.clients) {
-			try {
-				client.disconnect();
-			} catch (error) {
-				this.logger.error(`Error disconnecting client for ${username}:`, error);
-			}
-		}
-		this.clients.clear();
-	}
 }

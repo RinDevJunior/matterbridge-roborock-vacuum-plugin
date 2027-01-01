@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import { type Device } from '../roborockCommunication/models/index.js';
-import { getVacuumProperty, isStatusUpdate, isSupportedDevice } from '../share/helper.js';
+import { getVacuumProperty, isSupportedDevice } from '../share/helper.js';
 import { asType } from './testUtils.js';
 
 describe('helper utilities', () => {
@@ -22,13 +22,6 @@ describe('helper utilities', () => {
 	test('isSupportedDevice', () => {
 		expect(isSupportedDevice('roborock.vacuum.s5')).toBe(true);
 		expect(isSupportedDevice('other.model')).toBe(false);
-	});
-
-	test('isStatusUpdate positive and negative', () => {
-		expect(isStatusUpdate([{ msg_ver: '1' }])).toBe(true);
-		expect(isStatusUpdate([])).toBe(false);
-		expect(isStatusUpdate([asType(null)])).toBe(false);
-		expect(isStatusUpdate([{}])).toBe(false);
 	});
 });
 

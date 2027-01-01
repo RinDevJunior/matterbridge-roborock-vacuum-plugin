@@ -21,11 +21,6 @@ export const OUTAGE_EMAIL_QUIET_PERIOD_MS = 60000;
 export const MESSAGE_TIMEOUT_MS = 10000;
 
 /**
- * Delay before attempting to reconnect after disconnection (10 seconds).
- */
-export const RECONNECT_DELAY_MS = 10000;
-
-/**
  * Interval for forcing an MQTT reconnect to avoid silently stale connections (60 minutes).
  */
 export const MQTT_FORCE_RECONNECT_INTERVAL_MS = 60 * 60 * 1000;
@@ -101,16 +96,6 @@ export const LOCAL_REFRESH_INTERVAL_MULTIPLIER = 1000;
  * Rated life spans hundreds of hours, so frequent polling is unnecessary.
  */
 export const CONSUMABLE_STATUS_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
-/**
- * Number of consecutive failures before entering backoff mode (5 failures).
- */
-export const FAILURE_THRESHOLD = 5;
-
-/**
- * Backoff delay after consecutive failures (30 minutes).
- */
-export const BACKOFF_DELAY_MS = 30 * 60 * 1000;
 
 /**
  * Polling interval during burst mode after a vacuum command is triggered (10 seconds).

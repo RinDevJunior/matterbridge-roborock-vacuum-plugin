@@ -72,10 +72,6 @@ export class ClientRouter implements Client {
 		return localClient;
 	}
 
-	public unregisterClient(duid: string): void {
-		this.localClients.delete(duid);
-	}
-
 	public registerConnectionListener(listener: AbstractConnectionListener): void {
 		this.connectionBroadcaster.register(listener);
 	}

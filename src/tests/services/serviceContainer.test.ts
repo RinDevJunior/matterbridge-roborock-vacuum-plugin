@@ -78,7 +78,7 @@ describe('ServiceContainer', () => {
 		it('should create container with provided dependencies', () => {
 			expect(container).toBeInstanceOf(ServiceContainer);
 			expect(container.getLogger()).toBe(mockLogger);
-			expect(container.getClientManager()).not.toBeUndefined();
+			expect(container['clientManager']).not.toBeUndefined();
 		});
 
 		it('should use custom factories when provided', () => {
@@ -106,7 +106,7 @@ describe('ServiceContainer', () => {
 			container.setUserData(mockUserData);
 
 			expect(config.iotApiFactory).toHaveBeenCalledWith(mockLogger, mockUserData);
-			expect(container.getUserData()).toBe(mockUserData);
+			expect(container['userdata']).toBe(mockUserData);
 		});
 
 		it('should update existing DeviceManagementService when user data is set', () => {
@@ -267,36 +267,6 @@ describe('ServiceContainer', () => {
 		});
 	});
 
-	describe('getAllServices', () => {
-		it('should return all services in a bundle', () => {
-			const services = container.getAllServices();
-
-			expect(services).toHaveProperty('authenticationCoordinator');
-			expect(services).toHaveProperty('deviceManagement');
-			expect(services).toHaveProperty('areaManagement');
-			expect(services).toHaveProperty('messageRouting');
-			expect(services).toHaveProperty('polling');
-			expect(services).toHaveProperty('connection');
-
-			expect(services.authenticationCoordinator).toBeInstanceOf(AuthenticationCoordinator);
-			expect(services.deviceManagement).toBeInstanceOf(DeviceManagementService);
-			expect(services.areaManagement).toBeInstanceOf(AreaManagementService);
-			expect(services.messageRouting).toBeInstanceOf(MessageRoutingService);
-		});
-
-		it('should return same instances on multiple calls', () => {
-			const services1 = container.getAllServices();
-			const services2 = container.getAllServices();
-
-			expect(services1.authenticationCoordinator).toBe(services2.authenticationCoordinator);
-			expect(services1.deviceManagement).toBe(services2.deviceManagement);
-			expect(services1.areaManagement).toBe(services2.areaManagement);
-			expect(services1.messageRouting).toBe(services2.messageRouting);
-			expect(services1.polling).toBe(services2.polling);
-			expect(services1.connection).toBe(services2.connection);
-		});
-	});
-
 	describe('destroy', () => {
 		it('should clear all service references', async () => {
 			// Create all services first
@@ -315,11 +285,11 @@ describe('ServiceContainer', () => {
 		it('should clear user data', async () => {
 			container.setUserData(mockUserData);
 
-			expect(container.getUserData()).toBe(mockUserData);
+			expect(container['userdata']).toBe(mockUserData);
 
 			await container.destroy();
 
-			expect(container.getUserData()).toBeUndefined();
+			expect(container['userdata']).toBeUndefined();
 		});
 
 		it('should create new instances after destroy', async () => {
@@ -378,26 +348,6 @@ describe('ServiceContainer', () => {
 		});
 	});
 
-	describe('getClientManager', () => {
-		it('should return the ClientManager instance', () => {
-			const clientManager = container.getClientManager();
-
-			expect(clientManager).not.toBeUndefined();
-		});
-	});
-
-	describe('getUserData', () => {
-		it('should return undefined when not authenticated', () => {
-			expect(container.getUserData()).toBeUndefined();
-		});
-
-		it('should return user data after authentication', () => {
-			container.setUserData(mockUserData);
-
-			expect(container.getUserData()).toBe(mockUserData);
-		});
-	});
-
 	describe('integration scenarios', () => {
 		it('should support complete workflow: login -> set user data -> get services', () => {
 			// 1. Get authentication coordinator
@@ -408,13 +358,17 @@ describe('ServiceContainer', () => {
 			container.setUserData(mockUserData);
 
 			// 3. Get device services
-			const services = container.getAllServices();
+			const services = {
+				deviceManagement: container.getDeviceManagementService(),
+				areaManagement: container.getAreaManagementService(),
+				messageRouting: container.getMessageRoutingService(),
+			};
 			expect(services.deviceManagement).toBeInstanceOf(DeviceManagementService);
 			expect(services.areaManagement).toBeInstanceOf(AreaManagementService);
 			expect(services.messageRouting).toBeInstanceOf(MessageRoutingService);
 
 			// 4. Verify user data is set
-			expect(container.getUserData()).toBe(mockUserData);
+			expect(container['userdata']).toBe(mockUserData);
 		});
 
 		it('should handle service creation before authentication', () => {
@@ -431,7 +385,7 @@ describe('ServiceContainer', () => {
 			container.setUserData(mockUserData);
 
 			// Services should be updated
-			expect(container.getUserData()).toBe(mockUserData);
+			expect(container['userdata']).toBe(mockUserData);
 		});
 	});
 });

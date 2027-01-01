@@ -460,19 +460,6 @@ describe('MessageRoutingService', () => {
 			await messageService.getRoomMapV2(testDuid, 2);
 			expect(mockDispatcher.getRoomMapV2).toHaveBeenCalledWith(testDuid, 2);
 		});
-
-		it('getRoomIdFromMap returns vacuumRoom from dispatcher.getHomeMap', async () => {
-			mockDispatcher.getHomeMap.mockResolvedValue({ vacuumRoom: 42 });
-			const result = await messageService.getRoomIdFromMap(testDuid);
-			expect(result).toBe(42);
-			expect(mockDispatcher.getHomeMap).toHaveBeenCalledWith(testDuid);
-		});
-
-		it('getRoomIdFromMap returns undefined when getHomeMap returns undefined data', async () => {
-			mockDispatcher.getHomeMap.mockResolvedValue(undefined);
-			const result = await messageService.getRoomIdFromMap(testDuid);
-			expect(result).toBeUndefined();
-		});
 	});
 
 	describe('Error Handling', () => {

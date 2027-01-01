@@ -21,12 +21,6 @@ import {
 	setReadOnlyProperty,
 } from '../helpers/testUtils.js';
 
-vi.mock('../../core/application/models/index.js', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('../../core/application/models/index.js')>();
-	vi.spyOn(actual.RoomMap, 'fromMapInfo').mockResolvedValue(undefined);
-	return actual;
-});
-
 vi.mock('../../share/behaviorFactory.js', () => ({
 	configureBehavior: vi.fn().mockReturnValue({
 		onBatteryUpdate: vi.fn(),
