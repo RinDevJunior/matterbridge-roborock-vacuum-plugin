@@ -12,7 +12,6 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
 - [ ] T4 **Q10 RvcOperationalState badge follow-up (issue #166 residual)** — Q10 raw 101/103 can still show "Error" on the Matter RvcOperationalState badge; may need stateResolver.ts or function.ts
-- [~] T70 **Vacuum checkbox dropdown in settings popup** — "Only use these vacuums" becomes a checkbox dropdown of vacuum names (branch feat/vacuum-dropdown, PR open); live-checked on one vacuum; RE-LOGIN, CLEAR STORAGE and two real vacuums not yet checked
 
 ### Check on real device
 
@@ -87,6 +86,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [x] T65 **.claude/memory.md over cap** — all sections back to 10 bullets or fewer (2026-12-25)
 - [x] T66 **Merge the shared project memory into `.claude/memory.md`** — seven missing notes copied (2026-12-25)
 - [x] T69 **Raise dependency versions (12 packages)** — 5 runtime minimums and 7 dev dependencies; merged in PR #229 (2027-01-01)
+- [x] T70 **Vacuum checkbox dropdown in settings popup** — merged in PR #231 (2027-01-01); live-checked on one vacuum; RE-LOGIN, CLEAR STORAGE and two real vacuums not yet checked
 - [x] T71 **README restyle, license and Q10 text** — merged in PR #230 (2027-01-01)
 
 ### Open Feature Gaps
