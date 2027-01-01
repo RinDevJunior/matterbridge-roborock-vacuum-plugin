@@ -51,6 +51,24 @@ function getLoginCodeParams(post: ReturnType<typeof createAxiosStub>['post']): R
 	return asType<{ params?: Record<string, unknown> } | undefined>(config)?.params;
 }
 
+describe('RoborockAuthenticateApi request error handler (gaps)', () => {
+	it('should reject with the original error when the request error handler runs', async () => {
+		// Arrange
+		const mockLogger = createMockLogger();
+		const stub = createAxiosStub({});
+		const api = new RoborockAuthenticateApi(mockLogger, createFactory(stub.instance));
+		await api['apiForUser'](EMAIL);
+		const onRejected = vi.mocked(stub.instance.interceptors.request.use).mock.calls.find(([, handler]) => handler)?.[1];
+		if (typeof onRejected !== 'function') {
+			throw new Error('request error handler was not registered');
+		}
+		const error = new Error('boom');
+
+		// Act & Assert
+		await expect(onRejected(error)).rejects.toBe(error);
+	});
+});
+
 describe('RoborockAuthenticateApi (gap coverage)', () => {
 	let mockLogger: ReturnType<typeof createMockLogger>;
 

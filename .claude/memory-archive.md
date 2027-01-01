@@ -242,9 +242,13 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 - `handleCleaningWithoutInfo`'s `selectedAreas[0]` pin (`serviceAreaHandler.ts:311`) reuses last-known `currentArea` first (PR #150) — sole call site of that read; re-verified Aug 3 against real-S8 log (34/34). `AreaManagementService.lastKnownAreaCache` never existed in `src/` — don't rely on it.
 - `errorStateHandler.ts` `handleErrorOccurred` (fixed Sep 13 2026): `!includeDockStationStatus` guard did bare `return;` without clearing `operationalError`, sticking a vacuum `errorStateId` forever. Fix: `buildOperationalError` helper clears before early return; `errorStateDetails` on all writes.
 
+- Picker dropdown tests must set `discovery.devices` first.
+
 ## Test Patterns (archived, moved from memory.md Jan 1, 2027)
 
 - **Command-handler wrapper tests (Oct 18, 2026):** `vi.spyOn(vacuum,'addCommandHandler')` pre-configureHandler, then invoke `mock.calls` handler with `asType<CommandHandlerPayload>`; `describeCommandSender` returns exact strings (no regex on PASE parens).
+
+- **Picker-schema tests (Jan 1, 2027):** type platform mocks as `MockedFunction<MatterbridgeDynamicPlatform['getSchema']>` (not `ReturnType<typeof vi.fn>`, TS2322).
 
 ## Decisions Made (archived, moved from memory.md Jan 1, 2027)
 

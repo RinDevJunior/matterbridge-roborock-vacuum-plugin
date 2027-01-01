@@ -4,6 +4,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FilterLogger, isLogEnabled } from '../../share/filterLogger.js';
 import { asType, createMockLogger } from '../helpers/testUtils.js';
 
+describe('FilterLogger threshold without a configured level (gaps)', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('should drop a debug message when the delegate is at ERROR and the global callback has no level', () => {
+		// Arrange
+		const delegate = createMockLogger();
+		delegate.logLevel = LogLevel.ERROR;
+		const filterLogger = new FilterLogger(delegate);
+		vi.spyOn(AnsiLogger, 'getGlobalCallback').mockReturnValue(vi.fn());
+		vi.spyOn(AnsiLogger, 'getGlobalCallbackLevel').mockReturnValue(asType<LogLevel>(undefined));
+		vi.spyOn(AnsiLogger, 'getGlobalLogfile').mockReturnValue(undefined);
+
+		// Act
+		const enabled = filterLogger.isLevelEnabled(LogLevel.DEBUG);
+
+		// Assert
+		expect(enabled).toBe(false);
+	});
+});
+
 describe('FilterLogger (gaps)', () => {
 	let delegate: AnsiLogger;
 	let filterLogger: FilterLogger;

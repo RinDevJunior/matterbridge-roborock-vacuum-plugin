@@ -10,6 +10,56 @@ import { asPartial, asType } from '../helpers/testUtils.js';
 
 const ESC = '\u001b';
 const colorRed = (text: string): string => `${ESC}[31m${text}${ESC}[0m`;
+
+describe('logSafety edge cases (gaps)', () => {
+	it('should redact a brace-delimited value up to its matching closing brace', () => {
+		// Arrange
+		const text = 'token={"a":{"b":1}} tail';
+
+		// Act
+		const result = redactSecretText(text);
+
+		// Assert
+		expect(result).toBe('token=[TOKEN_REDACTED] tail');
+	});
+
+	it('should skip an escaped quote inside a quoted bracket value when finding the end', () => {
+		// Arrange
+		const text = 'localKey=["a\\"b"] after';
+
+		// Act
+		const result = redactSecretText(text);
+
+		// Assert
+		expect(result).toBe('localKey=[REDACTED] after');
+	});
+
+	it('should leave the text unchanged when the secret assignment has no redactable value', () => {
+		// Arrange
+		const text = 'token=,abc';
+
+		// Act
+		const result = redactSecretText(text);
+
+		// Assert
+		expect(result).toBe('token=,abc');
+	});
+
+	it('should rebuild an HTTP error with only its message when the source error has no stack', () => {
+		// Arrange
+		const error = Object.assign(new Error('request failed'), {
+			config: { method: 'get', url: 'https://api.example/x' },
+		});
+		error.stack = undefined;
+
+		// Act
+		const safe = asType<Error>(redactSecrets(error));
+
+		// Assert
+		expect(safe).toBeInstanceOf(Error);
+		expect(safe.stack).toBe(`Error: ${safe.message}`);
+	});
+});
 const colorGreen = (text: string): string => `${ESC}[32m${text}${ESC}[0m`;
 
 function makeAxiosError(): Error {
