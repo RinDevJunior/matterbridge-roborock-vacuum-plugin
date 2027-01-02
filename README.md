@@ -78,10 +78,14 @@ Requires matterbridge@3.11.8
 
 ### Log in
 
-1. Open the plugin settings and enter your Roborock account. Choose the **Email code** authentication method.
+1. Open the plugin settings and enter your Roborock account. Leave **Roborock account region** on **Automatic**. Choose the **Email code** authentication method.
 2. Press **SEND CODE** to email a 6-digit code to your Roborock account.
 3. Enter the code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your email, region and authentication method. The settings stay open.
 4. Click **Confirm** to close the settings and save any other changes, then restart Matterbridge when it asks you to. If you closed the settings with **Cancel** instead, reload the web page before you open them again.
+
+To use your password instead, choose **Password** in step 1, type it, press **LOG IN**, then continue with step 4.
+
+After you log in and restart, the settings show **Logged in as** with your email and hide the code and password steps. Change the email or region to see them again. They also stay visible if the saved login no longer works after a restart.
 
 ### Pair with your Home app
 
@@ -133,7 +137,7 @@ Email alerts are optional. Turn on **Send me email alerts** and pick your **Emai
 
 | Button                              | What it does                                                                 | What to do next                                 |
 | ----------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------- |
-| **RE-LOGIN** (Roborock account)     | Deletes the saved Roborock login now.                                        | Restart Matterbridge. The plugin logs in again. |
+| **RE-LOGIN** (Roborock account)     | Deletes the saved Roborock login now (shown when a login is saved).          | Restart Matterbridge. The plugin logs in again. |
 | **CLEAR STORAGE** (Troubleshooting) | Type CLEAR first. Deletes all data the plugin saved and removes its devices. | Restart Matterbridge, then log in again.        |
 
 <details>

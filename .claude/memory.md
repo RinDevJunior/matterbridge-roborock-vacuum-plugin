@@ -42,7 +42,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- Architectural and design decisions with rationale -->
 
-- V1 map request (Jan 2027): send-only, at least 10 s apart per vacuum; room confirmation needs 2 map pushes, so a new current room can take 10 s or more.
 - Q7 has zero brush/filter/consumable data source at any layer (`Q7RequestCode.ts` string-prop system, no numeric DPS keyspace) — permanent exclusion for any consumable-monitoring feature, not a gap to fill later.
 - Settings popup (Jan 2, 2027): `PlatformConfigManager.username` returns the trimmed email; `loadUserData` compares both sides trimmed. Saved config and login are not rewritten.
 - Log privacy (Jan 2027, planned): secrets redacted by key name always (`share/logSafety.ts`); `sanitizeSensitiveLogs` covers personal data only; `FilterLogger` level-gates (delegate, global callback, log file).
@@ -55,6 +54,8 @@ It is version-controlled — commit and push changes so teammates can pull the l
   unknown/re-saved, confirm via `map_status` before reading. Empty room reply = maybe timeout, never save.
 - Email presets (Jan 2027, planned): `SMTP_PROVIDER_PRESETS` overrides host/port/TLS on read, never saved; schema hides them
   with a nested `if` in `email` (keep every field in its `ui:order`). RJSF 6.11.1 keeps hidden nested values.
+- Login popup (Jan 2, 2027, planned): region `AUTO` asks four servers; `userData.selectedRegion` keeps logins after
+  Confirm rewrites region; `platform/loginSchema.ts` shows "Logged in" only for a token that worked this run.
 
 ## Test Patterns
 
@@ -77,15 +78,16 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 - **node-persist before first start (Jan 2, 2027):** `persist.init()` only runs in `onStart`; buttons before that throw in `setItem`. Use memoised `initStorage()`, never a second `init()`.
 - Picker option lists are `items.enum` + `ui:enumNames` on the list (Jan 2, 2027): zip both arrays in tests; `items.oneOf` asserts now read `undefined`.
-- `container.destroy()` does not cancel a running `resolveInitialAreas`; restore steps are lost on shutdown.
-- The constructor fills missing sections, so test fixtures on the old layout still pass while their settings are ignored.
+- **`getSchema` in module tests (Jan 2, 2027):** Matterbridge 3.11.9 `getSchema` times out after 250 ms per try (`onStart` via `loginSchema.publish`); unstubbed it fails under fake timers. Stub it to resolve `undefined`.
 - matter.js structs: build with `new <Cluster>.<Struct>(...)`; a direct `this.state.x =` write keeps class instances by reference (`structuredClone` first), `updateAttribute` copies.
 - Axios interceptor tests: authClient registers its request interceptor in private `apiForUser`, iotClient in the constructor; read the error handler as arg 2 of `request.use` mock calls.
 - `redactSecrets` matches exact key names only and does not walk an `Error`'s `cause`/`metadata` or a `Map`; redact at the call site for new secret shapes.
 - **Emit on a socket not yet created throws** (no `error` listener): advance the timer to the retry first so the queued socket exists. Check `mockSocketQueue` length to confirm.
 
-- `LocalNetworkClient.onMessage` now keeps a trailing partial frame; `ChunkBuffer.consume` must exist on every buffer mock or onMessage logs "read socket buffer error" (Jan 1, 2027).
+- **regionUrls mocks (Jan 2, 2027):** a `vi.mock` of `regionUrls.js` with only `getBaseUrl` throws for region `AUTO`; add `REGION_URLS` (`getLookupUrls` reads it).
 - V10 `getRoomMap` returns `[]` on timeout, so an empty answer never proves a floor has no rooms.
+- Cached login: `refreshToken` makes no server call and `UserData` has no expiry; a rejected token fails at `getHomeDetail`,
+  userData kept. Matterbridge logs button `value` (notice) and the whole ws message (debug).
 
 ## Tooling & Environment
 
@@ -108,7 +110,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 - Matterbridge popup (3.11.9): `buttonSave` saves the values from popup open (no validation); snackbar `timeout` is in seconds;
   a plugin `saveConfig` does not refresh the plugin list, so a reopened popup is stale until page reload.
-- Q10 map format: python-roborock's `lz4_block_decompress` (`b01_q10_map_parser.py:190-237`) is a hand-rolled zero-dep LZ4 _block_-format decoder, NOT a call into the Python `lz4` package — no size param, decodes until input exhausted.
 - ioBroker's Q10 parser lives at `ioBroker.roborock/src/lib/map/q10/Q10YxMapParser.ts` (not `b01/`) — a structurally different "YxMap" format (28-byte header, version/pixLen/pixLzLen fields) vs python-roborock's `01 01`+offset-27/29 layout; only LZ4-block-format + big-endian u16 width/height are cross-corroborated.
 - Q10 fix: `b01MapParser.ts.parseRoomsFromEncryptedBinary` routes `0x01 0x01` payloads to `b01Q10MapParser.ts`/`lz4BlockDecompressor.ts` (zero-dep); Q7 AES+zlib untouched. `0x02 0x01` trace packets → `b01Q10TraceParser.ts` (`parseQ10TracePacket` → `B01MapInfo.currentPose` = last point; rooms/mapId/roomMatrix empty).
 - `0x02 0x01` = python-roborock `Q10TracePacket` (10B header + i16be x/y pairs, position = last point); not in ioBroker. Real Q10 S5+: 598B active vs 7076B full map; live-validated. `mapInfoListener.ts`/`roomMatrixResolver.ts` needed no changes; area wiring out of scope.
@@ -118,6 +119,8 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - Battery pipeline (Nov 6, 2026, bug investigation — no fix needed): `batteryStateHandler.ts:22` `batPercentRemaining = batteryLevel*2` is spec-correct (Matter half-percent 0-200); confirmed in real log (94%→75%, 20 clean writes, exact math, no errors). Endpoint default is hardcoded 80% in `@matterbridge/core` `roboticVacuumCleaner.js:47`, not 100 — not the "stuck 100%" source. If reported again, suspect Apple Home's own battery-tile client cache, not this plugin; see `workspace/battery-percent-stuck-100-apple-home/answer.md`.
 - Vacuum dropdown (Jan 2027): `platform/vacuumPickerSchema.ts` rewrites the schema; every saved entry needs one option. `selectFrom` only works top-level.
   Implemented: list = `items.enum` + `ui:enumNames` on the property (title/box needs `uniqueItems`); name picker uses `oneOf` in the array item; model-only toggles hidden unless on.
+- Settings popup (Jan 2027): Confirm writes the old form region over what VERIFY / LOG IN saved, so `userData.selectedRegion`
+  also keeps a login (`savedLoginRegions`). `platform/loginSchema.ts` owns `properties.authentication` at runtime.
 
 ## Open Questions
 

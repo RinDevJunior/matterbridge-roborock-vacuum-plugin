@@ -4,6 +4,7 @@ import type { AnsiLogger } from 'matterbridge/logger';
 import { debugStringify } from 'matterbridge/logger';
 import NodePersist from 'node-persist';
 
+import { getLookupUrls } from '../initialData/regionChoice.js';
 import { getBaseUrl } from '../initialData/regionUrls.js';
 import { RoborockAuthenticateApi } from '../roborockCommunication/api/authClient.js';
 import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
@@ -31,6 +32,7 @@ export class DeviceDiscovery {
 		private readonly getPersistanceStorage: () => NodePersist.LocalStorage,
 		private readonly toastMessage: WssSendSnackbarMessage,
 		private readonly log: AnsiLogger,
+		private readonly onLoginWorked: () => Promise<void> = () => Promise.resolve(),
 	) {}
 
 	public async discoverDevices(): Promise<boolean> {
@@ -50,11 +52,13 @@ export class DeviceDiscovery {
 		const axiosInstance: Pick<axios.AxiosStatic, 'create'> = axios.default ?? axios;
 		const region = this.configManager.region;
 		const baseUrl = getBaseUrl(region);
-		this.log.debug(`Using region: ${region} (${baseUrl})`);
+		const lookupUrls = getLookupUrls(region);
+		this.log.debug(`Using region: ${region} (${lookupUrls ? 'automatic lookup' : baseUrl})`);
 
 		this.roborockService = new RoborockService(
 			{
-				authenticateApiFactory: (_, url) => new RoborockAuthenticateApi(this.log, axiosInstance, sessionId, url),
+				authenticateApiFactory: (_, url) =>
+					new RoborockAuthenticateApi(this.log, axiosInstance, sessionId, url, lookupUrls),
 				iotApiFactory: (_, ud) => new RoborockIoTApi(ud, this.log, axiosInstance),
 				refreshInterval: this.configManager.refreshInterval,
 				baseUrl,
@@ -74,6 +78,7 @@ export class DeviceDiscovery {
 
 		this.log.debug('Initializing - userData:', debugStringify(redactSecrets(userData)));
 		const devices = await this.roborockService.listDevices();
+		await this.onLoginWorked();
 		this.log.notice('Initializing - devices: ', devices.map((d) => summarizeDevice(d)).join('; '));
 
 		this.registerSelectableDevices(devices);

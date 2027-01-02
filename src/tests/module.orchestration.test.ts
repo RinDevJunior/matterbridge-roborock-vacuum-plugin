@@ -58,6 +58,8 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 		setReadOnlyProperty(target, 'log', mockLogger);
 		(target as { ready?: Promise<void> }).ready = Promise.resolve();
 		target.persist = mockPersist;
+		// Without a running Matterbridge the real getSchema waits on fake timers.
+		Object.defineProperty(target, 'getSchema', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
 		vi.spyOn(target.configManager, 'validateConfig');
 		Object.defineProperty(target, 'clearSelect', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
 		Object.defineProperty(target, 'unregisterAllDevices', {
@@ -138,6 +140,16 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 
 			expect(platform.log.error).toHaveBeenCalledWith('Device discovery failed to start.');
 			expect(platform.state.isStartupCompleted).toBe(false);
+		});
+
+		it('should publish the login schema before discovering devices', async () => {
+			const publishSpy = vi.spyOn(platform['loginSchema'], 'publish').mockResolvedValue(undefined);
+			const discoverSpy = vi.spyOn(platform.discovery, 'discoverDevices').mockResolvedValue(false);
+
+			await platform.onStart('test');
+
+			expect(publishSpy).toHaveBeenCalledTimes(1);
+			expect(publishSpy.mock.invocationCallOrder[0]).toBeLessThan(discoverSpy.mock.invocationCallOrder[0]);
 		});
 
 		it('should wait for platform to be ready', async () => {
@@ -355,6 +367,20 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 	});
 
 	describe('onConfigure', () => {
+		it('should publish the login schema again after the legacy storage clear', async () => {
+			platform['pendingLegacyClearStorage'] = true;
+			platform.state.setStartupCompleted(false);
+			const clearSpy = vi
+				.spyOn(platform['maintenanceActionHandler'], 'clearStorageWithoutConfirmation')
+				.mockResolvedValue(undefined);
+			const publishSpy = vi.spyOn(platform['loginSchema'], 'publish').mockResolvedValue(undefined);
+
+			await platform.onConfigure();
+
+			expect(publishSpy).toHaveBeenCalledTimes(1);
+			expect(clearSpy.mock.invocationCallOrder[0]).toBeLessThan(publishSpy.mock.invocationCallOrder[0]);
+		});
+
 		it('should set up polling interval when startup is completed', async () => {
 			platform.state.setStartupCompleted(true);
 			platform.platformRunner = asPartial<PlatformRunner>({

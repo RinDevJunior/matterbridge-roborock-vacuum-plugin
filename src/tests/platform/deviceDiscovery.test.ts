@@ -6,8 +6,10 @@ import { DeviceDiscovery } from '../../platform/deviceDiscovery.js';
 import type { DeviceRegistry } from '../../platform/deviceRegistry.js';
 import type { PlatformConfigManager } from '../../platform/platformConfigManager.js';
 import type { PlatformSchema } from '../../platform/schemaWatcher.js';
+import { RoborockAuthenticateApi } from '../../roborockCommunication/api/authClient.js';
 import { DeviceModel } from '../../roborockCommunication/models/deviceModel.js';
 import type { Device, DeviceSpecs } from '../../roborockCommunication/models/index.js';
+import { RoborockService } from '../../services/roborockService.js';
 import type { WssSendSnackbarMessage } from '../../types/WssSendSnackbarMessage.js';
 import { asType } from '../helpers/testUtils.js';
 import {
@@ -26,7 +28,14 @@ vi.mock('axios', () => ({
 	default: { get: vi.fn(), post: vi.fn() },
 }));
 
+vi.mock('../../roborockCommunication/api/authClient.js', () => ({
+	RoborockAuthenticateApi: vi.fn(function () {
+		return {};
+	}),
+}));
+
 vi.mock('../../initialData/regionUrls.js', () => ({
+	REGION_URLS: { US: 'https://US', EU: 'https://EU', CN: 'https://CN', RU: 'https://RU' },
 	getBaseUrl: vi.fn().mockReturnValue('https://api.example.com'),
 }));
 
@@ -132,6 +141,69 @@ describe('DeviceDiscovery', () => {
 		const result = await discovery.discoverDevices();
 
 		expect(result).toBe(false);
+	});
+
+	describe('region lookup', () => {
+		it.each([
+			{ region: 'AUTO', lookupUrls: ['https://US', 'https://EU', 'https://CN', 'https://RU'] },
+			{ region: 'US', lookupUrls: undefined },
+		])('should build the auth api with lookup urls $lookupUrls when region is $region', async (testCase) => {
+			// Arrange
+			Object.defineProperty(configManager, 'region', { get: () => testCase.region, configurable: true });
+			await discovery.discoverDevices();
+			const factories = vi.mocked(RoborockService).mock.calls[0][0];
+			// Act
+			factories.authenticateApiFactory?.(log, 'https://base');
+			// Assert
+			expect(RoborockAuthenticateApi).toHaveBeenCalledWith(
+				log,
+				expect.anything(),
+				'existing-session-id',
+				'https://base',
+				testCase.lookupUrls,
+			);
+		});
+	});
+
+	describe('onLoginWorked', () => {
+		let onLoginWorked: MockedFunction<() => Promise<void>>;
+
+		beforeEach(() => {
+			onLoginWorked = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+			const persist = createMockLocalStorage({ getItem: vi.fn().mockResolvedValue('existing-session-id') });
+			discovery = new DeviceDiscovery(
+				platform,
+				configManager,
+				registry,
+				() => persist,
+				toastMessage,
+				log,
+				onLoginWorked,
+			);
+		});
+
+		it('should call it once after listDevices resolves', async () => {
+			await discovery.discoverDevices();
+
+			expect(onLoginWorked).toHaveBeenCalledTimes(1);
+			expect(mockListDevices.mock.invocationCallOrder[0]).toBeLessThan(onLoginWorked.mock.invocationCallOrder[0]);
+		});
+
+		it('should not call it when authentication fails', async () => {
+			mockAuthenticate.mockResolvedValue({ userData: undefined, shouldContinue: false, isSuccess: false });
+
+			await discovery.discoverDevices();
+
+			expect(onLoginWorked).not.toHaveBeenCalled();
+		});
+
+		it('should not call it when listDevices rejects', async () => {
+			mockListDevices.mockRejectedValue(new Error('token rejected'));
+
+			await expect(discovery.discoverDevices()).rejects.toThrow('token rejected');
+
+			expect(onLoginWorked).not.toHaveBeenCalled();
+		});
 	});
 
 	it('should return false when no vacuums found after filtering', async () => {

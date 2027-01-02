@@ -5,7 +5,7 @@
 	"configVersion": 2,
 	"authentication": {
 		"username": "",
-		"region": "US",
+		"region": "AUTO",
 		"authenticationMethod": "VerificationCode",
 		"password": ""
 	},

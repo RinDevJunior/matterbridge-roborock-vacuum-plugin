@@ -326,13 +326,13 @@ describe('settings validation schema', () => {
 			expect(enumValues).toBeUndefined();
 		});
 
-		it('should list region consts in order US, EU, CN, RU', () => {
+		it('should list region consts in order AUTO, US, EU, CN, RU', () => {
 			// Arrange
 			const region = schema.properties.authentication?.properties?.['region'];
 			// Act
 			const consts = region?.oneOf?.map((option) => option.const);
 			// Assert
-			expect(consts).toEqual(['US', 'EU', 'CN', 'RU']);
+			expect(consts).toEqual(['AUTO', 'US', 'EU', 'CN', 'RU']);
 		});
 
 		it('should label region options with display names', () => {
@@ -341,17 +341,17 @@ describe('settings validation schema', () => {
 			// Act
 			const titles = region?.oneOf?.map((option) => option.title);
 			// Assert
-			expect(titles).toEqual(['United States / Americas', 'Europe', 'China', 'Russia']);
+			expect(titles).toEqual(['Automatic', 'United States / Americas', 'Europe', 'China', 'Russia']);
 		});
 
-		it('should default to US and use a value that is one of the consts', () => {
+		it('should default to AUTO and use a value that is one of the consts', () => {
 			// Arrange
 			const region = schema.properties.authentication?.properties?.['region'];
 			// Act
 			const defaultValue = region?.default;
 			const consts = region?.oneOf?.map((option) => option.const) ?? [];
 			// Assert
-			expect(defaultValue).toBe('US');
+			expect(defaultValue).toBe('AUTO');
 			expect(consts).toContain(defaultValue);
 		});
 	});

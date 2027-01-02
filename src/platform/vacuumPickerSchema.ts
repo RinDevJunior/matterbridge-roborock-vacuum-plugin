@@ -31,13 +31,13 @@ interface ModelSetting {
 	readonly worksWith: (vacuum: PickerVacuum) => boolean;
 }
 
-function isRecord(value: unknown): value is JsonObject {
+export function isRecord(value: unknown): value is JsonObject {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 const SCHEMA_TRIES = 3;
 
-function messageOf(error: unknown): string {
+export function messageOf(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
@@ -88,7 +88,7 @@ function createOptionList(): OptionList {
 	};
 }
 
-function findRecord(root: unknown, path: readonly string[]): JsonObject | undefined {
+export function findRecord(root: unknown, path: readonly string[]): JsonObject | undefined {
 	let current: unknown = root;
 	for (const step of path) {
 		if (!isRecord(current)) return undefined;
@@ -239,15 +239,10 @@ export function buildVacuumPickerSchema(
 	return next;
 }
 
-/** Fetches the current schema, applies the vacuum list and publishes it. Never rejects. */
-export async function publishVacuumPicker(
-	platform: Pick<MatterbridgeDynamicPlatform, 'getSchema' | 'setSchema'>,
-	vacuums: readonly PickerVacuum[],
-	savedEntries: readonly string[],
-	log: AnsiLogger,
-	settings?: PickerSettings,
-): Promise<void> {
-	if (!vacuums.some((vacuum) => isSupportedDevice(vacuum.specs.model))) return;
+/** Reads the current schema, trying a few times. */
+export async function fetchSchema(
+	platform: Pick<MatterbridgeDynamicPlatform, 'getSchema'>,
+): Promise<{ schema: PlatformSchema | undefined; reason: string }> {
 	let schema: PlatformSchema | undefined;
 	let reason = 'no schema returned';
 	let tries = 0;
@@ -259,6 +254,19 @@ export async function publishVacuumPicker(
 			reason = messageOf(error);
 		}
 	}
+	return { schema, reason };
+}
+
+/** Fetches the current schema, applies the vacuum list and publishes it. Never rejects. */
+export async function publishVacuumPicker(
+	platform: Pick<MatterbridgeDynamicPlatform, 'getSchema' | 'setSchema'>,
+	vacuums: readonly PickerVacuum[],
+	savedEntries: readonly string[],
+	log: AnsiLogger,
+	settings?: PickerSettings,
+): Promise<void> {
+	if (!vacuums.some((vacuum) => isSupportedDevice(vacuum.specs.model))) return;
+	const { schema, reason } = await fetchSchema(platform);
 	if (!schema) {
 		log.warn(`Could not update the vacuum list on the settings page: ${reason}`);
 		return;

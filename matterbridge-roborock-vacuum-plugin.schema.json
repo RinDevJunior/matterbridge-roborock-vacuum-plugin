@@ -22,7 +22,7 @@
 		},
 		"authentication": {
 			"title": "Roborock account",
-			"description": "Log in to your Roborock account. With Email code, a successful VERIFY saves your email, region and authentication method.",
+			"description": "Log in to your Roborock account. A successful VERIFY (Email code) or LOG IN (Password) saves your email, region and authentication method.",
 			"type": "object",
 			"ui:order": [
 				"username",
@@ -31,6 +31,7 @@
 				"sendVerificationCode",
 				"verifyCode",
 				"password",
+				"passwordLogin",
 				"*",
 				"reLogin"
 			],
@@ -42,8 +43,13 @@
 				},
 				"region": {
 					"title": "Roborock account region",
+					"description": "Automatic finds your account's server. Pick a region only if that fails.",
 					"type": "string",
 					"oneOf": [
+						{
+							"const": "AUTO",
+							"title": "Automatic"
+						},
 						{
 							"const": "US",
 							"title": "United States / Americas"
@@ -61,7 +67,7 @@
 							"title": "Russia"
 						}
 					],
-					"default": "US"
+					"default": "AUTO"
 				},
 				"authenticationMethod": {
 					"title": "Authentication method",
@@ -133,6 +139,14 @@
 									"description": "Password for your Roborock account.",
 									"type": "string",
 									"format": "password"
+								},
+								"passwordLogin": {
+									"type": "boolean",
+									"buttonText": "LOG IN",
+									"buttonClose": false,
+									"buttonSave": false,
+									"default": false,
+									"description": "Check the password and save the login, then click Confirm and restart"
 								}
 							},
 							"required": ["password"]

@@ -213,6 +213,34 @@ describe('UserDataRepository', () => {
 		});
 	});
 
+	describe('saved login regions', () => {
+		it.each([
+			{ configRegion: 'AUTO', saved: { region: 'eu' } },
+			{ configRegion: 'US', saved: { region: 'eu', selectedRegion: 'US' } },
+		])('should load and keep the login when config is $configRegion', async ({ configRegion, saved }) => {
+			// Arrange
+			Object.defineProperty(mockConfigManager, 'region', { get: () => configRegion, configurable: true });
+			const data = { ...mockUserData, ...saved };
+			vi.mocked(mockPersist.getItem).mockResolvedValue(data);
+			// Act
+			const result = await repository.loadUserData('test@example.com');
+			// Assert
+			expect(result).toEqual(data);
+			expect(mockPersist.removeItem).not.toHaveBeenCalled();
+		});
+
+		it('should remove the login when config matches neither saved region', async () => {
+			// Arrange
+			Object.defineProperty(mockConfigManager, 'region', { get: () => 'CN', configurable: true });
+			vi.mocked(mockPersist.getItem).mockResolvedValue({ ...mockUserData, region: 'eu', selectedRegion: 'US' });
+			// Act
+			const result = await repository.loadUserData('test@example.com');
+			// Assert
+			expect(result).toBeUndefined();
+			expect(mockPersist.removeItem).toHaveBeenCalledWith('userData');
+		});
+	});
+
 	describe('saveUserData', () => {
 		it('should save user data to persist', async () => {
 			vi.mocked(mockPersist.setItem).mockResolvedValue(undefined as never);

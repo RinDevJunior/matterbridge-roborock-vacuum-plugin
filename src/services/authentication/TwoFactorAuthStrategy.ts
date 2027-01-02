@@ -82,6 +82,7 @@ export class TwoFactorAuthStrategy extends BaseAuthStrategy implements IAuthStra
 
 	private async saveAuthenticationState(userData: UserData, username: string): Promise<void> {
 		userData.username = username;
+		userData.selectedRegion = this.configManager.region;
 
 		try {
 			await this.userDataRepository.saveUserData(userData);

@@ -3,6 +3,8 @@ import type { PlatformConfig } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
 import type NodePersist from 'node-persist';
 
+import { AuthenticationError, InvalidCredentialsError } from '../errors/AuthenticationError.js';
+import { getLookupUrls, toRegionCode } from '../initialData/regionChoice.js';
 import { getBaseUrl } from '../initialData/regionUrls.js';
 import type {
 	AuthenticationConfiguration,
@@ -21,14 +23,31 @@ import { getOrCreateSessionId } from './sessionIdStore.js';
 
 export const SEND_VERIFICATION_CODE_ACTION = 'sendVerificationCode';
 export const VERIFY_CODE_ACTION = 'verifyCode';
+export const PASSWORD_LOGIN_ACTION = 'passwordLogin';
 
 const VERIFICATION_CODE_PATTERN = /^\d{6}$/;
+const SERVER_REJECTION_PREFIX = 'Authentication failed: ';
 
 /** The account details saved to the plugin config after a successful login. */
-export type LoginSettings = Pick<AuthenticationConfiguration, 'username' | 'region' | 'authenticationMethod'>;
+export type LoginSettings = Pick<
+	AuthenticationConfiguration,
+	'username' | 'region' | 'authenticationMethod' | 'password'
+>;
+
+function describePasswordFailure(error: unknown): string {
+	if (error instanceof InvalidCredentialsError) return 'Wrong email or password.';
+	const original = error instanceof AuthenticationError ? error.metadata?.originalError : undefined;
+	const detail = typeof original === 'string' ? original : error instanceof Error ? error.message : String(error);
+	if (detail.includes('code: 9002')) return 'Too many tries. Wait a while, then try again.';
+	if (detail.startsWith(SERVER_REJECTION_PREFIX)) {
+		const reply = detail.slice(SERVER_REJECTION_PREFIX.length);
+		return `Login failed. Check your email and password, or use Email code. Roborock said: ${reply}`;
+	}
+	return `Login failed: ${detail}`;
+}
 
 /**
- * Handles the SEND CODE / VERIFY frontend buttons. Builds a short-lived auth pipeline per action
+ * Handles the SEND CODE / VERIFY / LOG IN frontend buttons. Builds a short-lived auth pipeline per action
  * from the existing auth classes; never throws.
  */
 export class AuthActionHandler {
@@ -39,9 +58,10 @@ export class AuthActionHandler {
 		private readonly requestRestart: () => void,
 		private readonly saveLoginSettings: (login: LoginSettings) => void,
 		private readonly log: AnsiLogger,
+		private readonly onLoggedIn: () => Promise<void> = () => Promise.resolve(),
 	) {}
 
-	/** Returns true when `action` was one of the two auth actions (handled), false otherwise (caller logs). Never throws. */
+	/** Returns true when `action` was one of the auth actions (handled), false otherwise (caller logs). Never throws. */
 	public async handle(
 		action: string,
 		value: string | undefined,
@@ -53,6 +73,10 @@ export class AuthActionHandler {
 		}
 		if (action === VERIFY_CODE_ACTION) {
 			await this.runSafely(action, () => this.verifyCode(value, formData));
+			return true;
+		}
+		if (action === PASSWORD_LOGIN_ACTION) {
+			await this.runSafely(action, () => this.passwordLogin(formData));
 			return true;
 		}
 		return false;
@@ -112,9 +136,12 @@ export class AuthActionHandler {
 
 		const { verificationCodeService, authenticationService, userDataRepository } = await this.createPipeline(region);
 
+		let accountRegion: LoginSettings['region'];
 		try {
 			const userData: UserData = await authenticationService.loginWithVerificationCode(username, code);
 			userData.username = username;
+			userData.selectedRegion = region;
+			accountRegion = toRegionCode(userData.region) ?? (region as LoginSettings['region']);
 			await userDataRepository.saveUserData(userData);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
@@ -130,12 +157,42 @@ export class AuthActionHandler {
 			this.log.warn(`Clearing verification code request state failed: ${message}`);
 		}
 
+		await this.finishLogin({ username, region: accountRegion, authenticationMethod: 'VerificationCode' });
+	}
+
+	private async passwordLogin(formData: PlatformConfig | undefined): Promise<void> {
+		const { username, region } = this.resolveAuth(formData);
+		if (username === '') {
+			this.toastMessage('Enter your Roborock email address / phone number first.', 8, 'error');
+			return;
+		}
+		const auth = (formData as Partial<RoborockPluginPlatformConfig> | undefined)?.authentication;
+		const password = auth?.password ?? this.configManager.password;
+		if (!password) {
+			this.toastMessage('Enter your password first.', 8, 'error');
+			return;
+		}
+
+		const { authenticationService, userDataRepository } = await this.createPipeline(region);
+		let accountRegion: LoginSettings['region'];
 		try {
-			this.saveLoginSettings({
-				username,
-				region: region as LoginSettings['region'],
-				authenticationMethod: 'VerificationCode',
-			});
+			const userData: UserData = await authenticationService.loginWithPassword(username, password);
+			userData.username = username;
+			userData.selectedRegion = region;
+			accountRegion = toRegionCode(userData.region) ?? (region as LoginSettings['region']);
+			await userDataRepository.saveUserData(userData);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			this.log.error(`Password login for ${username} (region ${region}) failed: ${message}`);
+			this.toastMessage(describePasswordFailure(error), 10, 'error');
+			return;
+		}
+		await this.finishLogin({ username, region: accountRegion, authenticationMethod: 'Password', password });
+	}
+
+	private async finishLogin(login: LoginSettings): Promise<void> {
+		try {
+			this.saveLoginSettings(login);
 			this.toastMessage(
 				'Login successful and account saved. Click Confirm, then restart Matterbridge to load your devices.',
 				10,
@@ -150,6 +207,7 @@ export class AuthActionHandler {
 				'warning',
 			);
 		}
+		await this.onLoggedIn();
 		this.requestRestart();
 	}
 
@@ -172,7 +230,13 @@ export class AuthActionHandler {
 		const persist = this.getPersistanceStorage();
 		const sessionId = await getOrCreateSessionId(persist, this.log);
 		const axiosInstance: Pick<axios.AxiosStatic, 'create'> = axios.default ?? axios;
-		const authApi = new RoborockAuthenticateApi(this.log, axiosInstance, sessionId, getBaseUrl(region));
+		const authApi = new RoborockAuthenticateApi(
+			this.log,
+			axiosInstance,
+			sessionId,
+			getBaseUrl(region),
+			getLookupUrls(region),
+		);
 		const gateway = new RoborockAuthGateway(authApi, this.log);
 		return {
 			verificationCodeService: new VerificationCodeService(

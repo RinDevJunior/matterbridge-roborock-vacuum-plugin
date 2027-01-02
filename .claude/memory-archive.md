@@ -347,3 +347,17 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Common Pitfalls (archived Jan 2, 2027, Section cap)
 
 - Confirming a switch back by `map_status` proves nothing if the first switch was never confirmed.
+- `container.destroy()` does not cancel a running `resolveInitialAreas`; restore steps are lost on shutdown.
+
+## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
+
+- V1 map request (Jan 2027): send-only, at least 10 s apart per vacuum; room confirmation needs 2 map pushes, so a new current room can take 10 s or more.
+
+## Module Notes (archived Jan 2, 2027, Module Notes cap)
+
+- Q10 map format: python-roborock's `lz4_block_decompress` (`b01_q10_map_parser.py:190-237`) is a hand-rolled zero-dep LZ4 _block_-format decoder, NOT a call into the Python `lz4` package — no size param, decodes until input exhausted.
+
+## Common Pitfalls (archived Jan 2, 2027, login-section tests)
+
+- The constructor fills missing sections, so test fixtures on the old layout still pass while their settings are ignored.
+- `LocalNetworkClient.onMessage` now keeps a trailing partial frame; `ChunkBuffer.consume` must exist on every buffer mock or onMessage logs "read socket buffer error" (Jan 1, 2027).

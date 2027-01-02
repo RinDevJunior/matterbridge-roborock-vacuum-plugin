@@ -43,6 +43,7 @@ const EXPECTED_SHAPE: readonly string[] = [
 	'authentication.region: string',
 	'authentication.authenticationMethod: string',
 	'authentication.password: string',
+	'authentication.passwordLogin: boolean',
 	'authentication.reLogin: boolean',
 	'authentication.sendVerificationCode: boolean',
 	'authentication.verifyCode: boolean',

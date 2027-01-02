@@ -49,6 +49,8 @@ describe('RoborockMatterbridgePlatform - old settings copy', () => {
 		setReadOnlyProperty(target, 'log', mockLogger);
 		(target as { ready?: Promise<void> }).ready = Promise.resolve();
 		target.persist = mockPersist;
+		// Without a running Matterbridge the real getSchema waits on fake timers.
+		Object.defineProperty(target, 'getSchema', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
 		Object.defineProperty(target, 'clearSelect', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
 		Object.defineProperty(target, 'unregisterAllDevices', {
 			value: vi.fn().mockResolvedValue(undefined),

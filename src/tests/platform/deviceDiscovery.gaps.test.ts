@@ -197,6 +197,7 @@ describe('DeviceDiscovery (gaps)', () => {
 				fakeAxiosDefault,
 				'existing-session-id',
 				'https://auth.example.com',
+				undefined,
 			);
 		});
 

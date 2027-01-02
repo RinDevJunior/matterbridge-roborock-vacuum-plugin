@@ -266,6 +266,54 @@ describe('RoborockMatterbridgePlatform.onAction', () => {
 		});
 	});
 
+	describe('account section publish', () => {
+		it.each(['reLogin', 'clearStorage'])('should publish the login schema after %s is handled', async (action) => {
+			// Arrange
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(false);
+			vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(true);
+			const publishSpy = vi.spyOn(platform['loginSchema'], 'publish').mockResolvedValue(undefined);
+			// Act
+			await platform.onAction(action, 'CLEAR', 'root_authentication');
+			// Assert
+			expect(publishSpy).toHaveBeenCalledTimes(1);
+		});
+
+		it.each([
+			{ action: 'passwordLogin', authHandles: true },
+			{ action: 'sendTestEmail', authHandles: false },
+		])('should not publish the login schema from onAction for $action', async ({ action, authHandles }) => {
+			// Arrange
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(authHandles);
+			vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(false);
+			vi.spyOn(platform['emailActionHandler'], 'handle').mockResolvedValue(true);
+			const publishSpy = vi.spyOn(platform['loginSchema'], 'publish');
+			// Act
+			await platform.onAction(action, undefined, 'id', createFormData());
+			// Assert
+			expect(publishSpy).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('login confirmation wiring', () => {
+		it('should confirm the login when discovery reports that it worked', async () => {
+			// Arrange
+			const confirmSpy = vi.spyOn(platform['loginSchema'], 'confirmLogin').mockResolvedValue(undefined);
+			// Act
+			await platform.discovery['onLoginWorked']();
+			// Assert
+			expect(confirmSpy).toHaveBeenCalledTimes(1);
+		});
+
+		it('should confirm the login when the auth handler reports a login', async () => {
+			// Arrange
+			const confirmSpy = vi.spyOn(platform['loginSchema'], 'confirmLogin').mockResolvedValue(undefined);
+			// Act
+			await platform['authActionHandler']['onLoggedIn']();
+			// Assert
+			expect(confirmSpy).toHaveBeenCalledTimes(1);
+		});
+	});
+
 	describe('unknown action', () => {
 		it('should log the action name at debug level without the value when the action is not handled', async () => {
 			// Arrange

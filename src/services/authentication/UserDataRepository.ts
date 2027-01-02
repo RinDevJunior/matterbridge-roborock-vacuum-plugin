@@ -3,6 +3,7 @@ import type NodePersist from 'node-persist';
 
 import { PlatformConfigManager } from '../../platform/platformConfigManager.js';
 import type { UserData } from '../../roborockCommunication/models/index.js';
+import { savedLoginRegions } from './savedLoginRegions.js';
 
 /** Repository for persisting and retrieving user data. */
 export class UserDataRepository {
@@ -31,7 +32,7 @@ export class UserDataRepository {
 			return undefined;
 		}
 
-		if (savedUserData.region.toUpperCase() !== this.configManager.region.toUpperCase()) {
+		if (!savedLoginRegions(savedUserData).includes(this.configManager.region.toUpperCase())) {
 			this.logger.debug('Saved userData region does not match current config, ignoring saved data');
 			await this.clearUserData();
 			return undefined;

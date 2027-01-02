@@ -73,7 +73,7 @@ export interface TroubleshootingConfiguration {
 
 export interface AuthenticationConfiguration {
 	username: string;
-	region: 'US' | 'EU' | 'CN' | 'RU';
+	region: 'AUTO' | 'US' | 'EU' | 'CN' | 'RU';
 	/** @deprecated read only for migration */
 	forceAuthentication?: boolean;
 	authenticationMethod: 'VerificationCode' | 'Password';
@@ -82,6 +82,7 @@ export interface AuthenticationConfiguration {
 	verifyCode?: boolean;
 	verificationCode?: string;
 	password?: string;
+	passwordLogin?: boolean;
 }
 
 export interface EmailNotificationSettings {

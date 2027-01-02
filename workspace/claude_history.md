@@ -4,6 +4,24 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Settings popup group C: Logged in as, automatic region, LOG IN button (branch feat/settings-popup-login, uncommitted, unmerged, stacked on six unmerged branches)
+
+**Task:** Login section shows "Logged in as ...", region "Automatic" finds the account's region, LOG IN button for the password method (items 4, 5, 6 of `workspace/rjsf-settings-ui/answer.md`).
+**Changes:**
+
+- `src/platform/loginSchema.ts` (new) — "Logged in as" only for a token that worked this run; hides login steps
+- `src/initialData/regionChoice.ts` (new) — region "Automatic" asks US, EU, CN, RU
+- `src/services/authentication/savedLoginRegions.ts` (new) — returned region saved
+- `src/roborockCommunication/api/authClient.ts`, `src/roborockCommunication/models/userData.ts` — region lookup and stored region
+- `src/services/authentication/PasswordAuthStrategy.ts`, `TwoFactorAuthStrategy.ts`, `UserDataRepository.ts` — saved region used on login
+- `src/platform/authActionHandler.ts`, `src/module.ts` — LOG IN button wiring
+- `matterbridge-roborock-vacuum-plugin.schema.json` — login section and LOG IN row
+- `src/tests/platform/loginSchema.test.ts`, `src/tests/initialData/regionChoice.test.ts`, `src/tests/services/authentication/savedLoginRegions.test.ts`, `src/tests/roborockCommunication/api/authClient.region.test.ts` (new); existing auth, module and schema tests updated
+
+**Outcome:** Reviewer APPROVE. `test:ci` passed. Not tried against real Roborock servers or in the live popup. Known limit: a cleared password field may fall back to the saved password (unverified). Uncommitted, unmerged. to_do T117 `[~]`; T110 items 4, 5, 6 moved there.
+
+---
+
 ## 2027-01-02 — Settings popup group B: vacuum list, vacuum names, vacuum-aware settings (branch feat/settings-popup-vacuum-aware, uncommitted, unmerged, stacked on five unmerged branches)
 
 **Task:** Vacuum list title and box, pick vacuums by name, hide settings that do not fit the user's vacuums (items 13, 9, 7 of `workspace/rjsf-settings-ui/answer.md`).
