@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { VACUUM_COMMANDS } from '../../../cli/vacuumCommands.js';
 import { PluginCommands } from '../../../platform/pluginCommands/pluginCommands.js';
 import { makeRobot, makeService, makeSources } from '../../helpers/statusSources.js';
 import { asType } from '../../helpers/testUtils.js';
@@ -99,6 +100,19 @@ describe('status page terminal tab', () => {
 
 	it('should offer a button for each command', () => {
 		expect(commands).toEqual(['help', 'diagnose', 'devices', 'consumable']);
+	});
+
+	it('should offer no button that acts on a vacuum', () => {
+		expect(commands.filter((command) => VACUUM_COMMANDS.get(command)?.actsOnVacuum)).toEqual([]);
+	});
+
+	it('should allow a command of 2000 characters', () => {
+		expect(attributeValues('input', 'maxlength')).toEqual(['2000']);
+	});
+
+	it('should say which commands act on the vacuum and not that commands only read', () => {
+		expect(html).toContain('start, stop, pause, resume, ping and custom act on your vacuum.');
+		expect(html).not.toMatch(/commands? (here )?only read|read-only/i);
 	});
 
 	it.each(commands)('should have a plugin answer for the button %s', async (command) => {

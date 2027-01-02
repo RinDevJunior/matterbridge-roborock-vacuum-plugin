@@ -4,6 +4,24 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Terminal tab runs all command-line tool commands (settings-popup item 17, branch feat/plugin-web-page, uncommitted, unmerged)
+
+**Task:** Wire the plugin web page Terminal tab to all command-line tool (`src/cli.ts`) commands, including start, stop and custom, run inside the running plugin; on for everyone, no opt-in setting (user decision). Task folder `workspace/plugin-terminal-cli/`.
+**Changes:**
+
+- `src/cli/runCliCommand.ts`, `src/cli/vacuumCommands.ts` (new) — CLI commands callable from the plugin
+- `src/roborockCommunication/routing/deviceConnection.ts` (new) — device connection for plugin-run commands
+- `src/platform/pluginCommands/vacuumCommand.ts`, `answerPrivacy.ts` (new) — command handling and privacy filter
+- `src/cli/commands/*.ts`, `src/cli/connection.ts`, `src/cli/main.ts`, `src/cli/waitForPush.ts` — shared with the plugin
+- `src/platform/pluginCommands/pluginCommands.ts`, `src/platform/statusPage/statusSnapshot.ts`, `src/services/roborockService.ts` — wiring
+- `apps/frontend/build/index.html`, `page.js` — Terminal tab
+- `src/tests/cli/runCliCommand.test.ts`, `vacuumCommands.test.ts`, `waitForPush.test.ts` (new); `src/tests/platform/pluginCommands/answerPrivacy.test.ts`, `vacuumCommand.test.ts` (new); `pluginCommands.test.ts`, `pageFiles.test.ts` and other existing tests updated
+- `src/tests/helpers/commandContext.ts` (new)
+
+**Outcome:** Implemented, tested and reviewed (APPROVE). Browser-checked on an empty Matterbridge with no account. Still open: real vacuum checks (status, start, stop, custom answers and privacy filter on real data), password-protected Matterbridge. Two cosmetic leftovers tracked as T121. Not committed.
+
+---
+
 ## 2027-01-02 — Read-only Terminal tab on the plugin web page (settings-popup item 17, branch feat/plugin-web-page, uncommitted, unmerged)
 
 **Task:** Add a read-only Terminal tab to the plugin web page with commands help, diagnose, devices and consumable, sent by POST command via onFetch (task folder `workspace/plugin-terminal-tab/`).

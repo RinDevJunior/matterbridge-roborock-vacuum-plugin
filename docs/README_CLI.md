@@ -391,6 +391,29 @@ npm run cli -- --command status --duid abc123 --debug
 
 ---
 
+## In the plugin page
+
+The Terminal tab of the plugin page runs the same commands inside the running plugin, on its existing connection. No device id is typed or shown.
+
+| Typed                                   | Meaning                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| `status 1`, `start 1`, ...              | The number comes from `devices`; leave it out when there is exactly one vacuum |
+| `scenes 1 --detail`                     | As in the command-line tool                                                    |
+| `custom 1 get_prop ["get_status"]`      | Ask and wait for the answer                                                    |
+| `custom 1 set_custom_mode [102] --send` | Send only                                                                      |
+
+Differences from the command-line tool:
+
+- There is no `login`: the plugin is already logged in.
+- There is no `--local` and no `--debug`: the plugin already picks the route.
+- `legacy-map-info-v2` writes no map files.
+- Private values, such as serial numbers, keys, emails and full network addresses, are hidden in the answers.
+- `help`, `diagnose`, `devices` and `consumable` give the plugin's own answers.
+
+Without a Matterbridge password, anyone on your network can run these commands, including those that act on the vacuum.
+
+---
+
 ## Session File
 
 After `login`, credentials are cached in `.cli-session.json` at the project root. This file is gitignored and contains your `UserData` and device list. Delete it to force re-login.

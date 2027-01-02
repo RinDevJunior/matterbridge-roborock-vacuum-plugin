@@ -56,12 +56,11 @@ It is version-controlled — commit and push changes so teammates can pull the l
   Confirm rewrites region; `platform/loginSchema.ts` shows "Logged in" only for a token that worked this run.
 - Status page (Jan 2027, planned): `onFetch` answers only `GET status`, built from a fixed field list in `platform/statusPage/`; no build step,
   page files in `apps/frontend/build/`. `lastUpdateAt` also counts cloud snapshots, so it does not prove the vacuum answered.
-- Terminal tab (Jan 2027, planned): `platform/pluginCommands/` owns the fixed list (later also `onCommand`); `onFetch` takes `POST command` with a JSON
-  body only, which blocks other websites (Matterbridge sets no CORS headers). `onFetch` gets no request headers, so no `Origin`/`Host` check.
+- Terminal tab (Jan 2027; CLI commands planned): `platform/pluginCommands/` runs `cli/vacuumCommands.ts` (shared table, later `onCommand`) on the plugin's connection.
+  `onFetch` takes `POST command` with a JSON body only (blocks other websites); it gets no request headers, so no `Origin`/`Host` check.
 
 ## Test Patterns
 
-- **Shared-UDP/IP-lookup tests (Jan 1, 2027):** `udpStub.registerListener` mock arg 0 is the listener; with `isReady` false, call `onMessage` without await, then `vi.runAllTimersAsync()`. `vi.getTimerCount()` proves no leftover retry.
 - **Outage-report tests (Jan 1, 2027):** `onDisconnected` spy once per outage; a retry socket needs `emit('connect')` + `advanceTimersByTimeAsync(0)` before `isReady()`. Stale events after `disconnect()` emit on the old socket.
 - **Startup-read tests (Jan 1, 2027):** mock objects need `requestStatusOnUpdate` + `requestConsumableStatusOnce`; order asserts use `mock.invocationCallOrder[0]`; `vi.waitFor` for a logged rejection.
 
@@ -73,6 +72,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Real shipped schema in picker tests (Jan 2, 2027):** `JSON.parse(readFileSync(path.join(process.cwd(), '<name>.schema.json')))` into `unknown`, then `asType<PlatformSchema>`. Protocol fixtures: `'1.0'`/`'L01'` = V1, `'B01'`+`ss..` = Q10, `'B01'`+`sc..` = Q7.
 - **Status page tests (Jan 2, 2027):** `tests/helpers/statusSources.ts` builds `StatusSources`/robot mocks; set `lastHeardAt` near `Date.now()` when going through `readStatusPage`, else the vacuum is silent.
 - **Static page tests (Jan 2, 2027):** `test:affected` misses `apps/frontend/build` edits; run `platform/statusPage/pageFiles.test.ts`. Its URL check allows `//` and one-line `/** */` comments.
+- **CLI/terminal command tests (Jan 2, 2027):** `tests/helpers/commandContext.ts` (`makeCommandContext`, `createFakeRouter().push`) drives commands without a connection; use distinct secret values in privacy tests (`SECRET-s` is a prefix of `SECRET-sn`).
 
 ## Common Pitfalls
 
@@ -112,7 +112,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 - Matterbridge popup (3.11.9): `buttonSave` saves the values from popup open (no validation); snackbar `timeout` is in seconds;
   a plugin `saveConfig` does not refresh the plugin list, so a reopened popup is stale until page reload.
-- ioBroker's Q10 parser lives at `ioBroker.roborock/src/lib/map/q10/Q10YxMapParser.ts` (not `b01/`) — a structurally different "YxMap" format (28-byte header, version/pixLen/pixLzLen fields) vs python-roborock's `01 01`+offset-27/29 layout; only LZ4-block-format + big-endian u16 width/height are cross-corroborated.
 - Q10 fix: `b01MapParser.ts.parseRoomsFromEncryptedBinary` routes `0x01 0x01` payloads to `b01Q10MapParser.ts`/`lz4BlockDecompressor.ts` (zero-dep); Q7 AES+zlib untouched. `0x02 0x01` trace packets → `b01Q10TraceParser.ts` (`parseQ10TracePacket` → `B01MapInfo.currentPose` = last point; rooms/mapId/roomMatrix empty).
 - `0x02 0x01` = python-roborock `Q10TracePacket` (10B header + i16be x/y pairs, position = last point); not in ioBroker. Real Q10 S5+: 598B active vs 7076B full map; live-validated. `mapInfoListener.ts`/`roomMatrixResolver.ts` needed no changes; area wiring out of scope.
 - Matterbridge 3.11.8 config: writes `platform.config` after `onStart` resolves; `saveConfig` goes via BroadcastChannel and swaps `platform.config` for a clone.
@@ -123,6 +122,8 @@ It is version-controlled — commit and push changes so teammates can pull the l
   Implemented: list = `items.enum` + `ui:enumNames` on the property (title/box needs `uniqueItems`); name picker uses `oneOf` in the array item; model-only toggles hidden unless on.
 - Settings popup (Jan 2027): Confirm writes the old form region over what VERIFY / LOG IN saved, so `userData.selectedRegion`
   also keeps a login (`savedLoginRegions`). `platform/loginSchema.ts` owns `properties.authentication` at runtime.
+- Terminal tab (Jan 2027): `cli/vacuumCommands.ts` is shared by CLI and plugin. A send while offline does not fail, so check
+  `getConnectionRoute` first; platform code imports only that table from `cli/` (others read the login file).
 
 ## Open Questions
 

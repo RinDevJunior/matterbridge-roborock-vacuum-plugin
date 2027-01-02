@@ -1,6 +1,8 @@
 const REFRESH_MS = 5000;
 const RETRY_MS = 30_000;
 const FETCH_TIMEOUT_MS = 15_000;
+// Some commands wait up to 90 seconds for a vacuum
+const COMMAND_TIMEOUT_MS = 120_000;
 const LOW_BATTERY = 20;
 
 const byId = (id) => document.getElementById(id);
@@ -235,7 +237,6 @@ const input = byId('command');
 const typed = [];
 let historyAt = 0;
 let draft = '';
-let isRunning = false;
 let clearedCount = 0;
 
 function showEmptyLog() {
@@ -251,12 +252,6 @@ function clearLog() {
 	input.focus();
 }
 
-function setRunning(running) {
-	isRunning = running;
-	byId('run').disabled = running;
-	for (const button of document.querySelectorAll('[data-command]')) button.disabled = running;
-}
-
 /** Sends one command to the running plugin. Never rejects. */
 async function askPlugin(command) {
 	const failed = (output) => ({ output, failed: true });
@@ -267,7 +262,7 @@ async function askPlugin(command) {
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ command }),
 			cache: 'no-store',
-			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+			signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
 		});
 	} catch (error) {
 		return failed(error.name === 'TimeoutError' ? 'The plugin did not answer in time.' : 'Cannot reach Matterbridge.');
@@ -285,7 +280,7 @@ async function askPlugin(command) {
 
 async function run(line) {
 	const command = line.trim();
-	if (!command || isRunning) return;
+	if (!command) return;
 	if (typed.at(-1) !== command) typed.push(command);
 	historyAt = typed.length;
 	draft = '';
@@ -305,9 +300,7 @@ async function run(line) {
 	byId('clear').disabled = false;
 
 	const clearedBefore = clearedCount;
-	setRunning(true);
 	const answer = await askPlugin(command);
-	setRunning(false);
 	if (clearedCount !== clearedBefore) return; // the user cleared the screen while waiting
 
 	output.textContent = answer.failed ? `Failed: ${answer.output}` : answer.output;
@@ -318,7 +311,7 @@ async function run(line) {
 	copy.addEventListener('click', () => copyText(output, output.textContent, byId('term-copied')));
 	asked.append(copy);
 	byId('copy-all').disabled = false;
-	log.scrollTop = entry.offsetTop;
+	if (entry === log.lastElementChild) log.scrollTop = entry.offsetTop;
 }
 
 function showTyped(step) {

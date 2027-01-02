@@ -378,3 +378,8 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Test Patterns (archived Jan 2, 2027, terminal tab tests)
 
 - **Reconnect/backoff tests (Jan 1, 2027):** fake timers; detect a new socket via `globalThis.mockSocketQueue` length; `advanceTimersByTimeAsync(0)` after each emit. `vi.fn<() => void>()` for `BackoffTimer` tasks.
+
+## Module Notes (archived Jan 2, 2027, terminal cli)
+
+- ioBroker's Q10 parser lives at `ioBroker.roborock/src/lib/map/q10/Q10YxMapParser.ts` (not `b01/`) — a structurally different "YxMap" format (28-byte header, version/pixLen/pixLzLen fields) vs python-roborock's `01 01`+offset-27/29 layout; only LZ4-block-format + big-endian u16 width/height are cross-corroborated.
+- **Shared-UDP/IP-lookup tests (Jan 1, 2027):** `udpStub.registerListener` mock arg 0 is the listener; with `isReady` false, call `onMessage` without await, then `vi.runAllTimersAsync()`. `vi.getTimerCount()` proves no leftover retry.

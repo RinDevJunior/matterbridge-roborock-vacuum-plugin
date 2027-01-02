@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoomIndexMap } from '../../../core/application/models/index.js';
 import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
 import { CleanSequenceType } from '../../../core/domain/enums/CleanSequenceType.js';
+import { DeviceError } from '../../../errors/index.js';
 import type { PlatformConfigManager } from '../../../platform/platformConfigManager.js';
 import { Device, Home, Scene, UserData } from '../../../roborockCommunication/models/index.js';
 import { AreaManagementService } from '../../../services/areaManagementService.js';
@@ -502,6 +503,36 @@ describe('RoborockService - Complete Coverage', () => {
 			mockConnectionService.getMessageClient = vi.fn().mockReturnValue(undefined);
 
 			expect(service.getConnectionRoute('d1')).toBe('none');
+		});
+	});
+
+	describe('getDeviceConnection', () => {
+		it('should return the message client and the dispatcher of the vacuum', () => {
+			const clientRouter = {};
+			const dispatcher = {};
+			mockConnectionService.getMessageClient = vi.fn().mockReturnValue(clientRouter);
+			mockMessageService.getMessageDispatcher = vi.fn().mockReturnValue(dispatcher);
+
+			const connection = service.getDeviceConnection('d1');
+
+			expect(connection.clientRouter).toBe(clientRouter);
+			expect(connection.dispatcher).toBe(dispatcher);
+			expect(mockMessageService.getMessageDispatcher).toHaveBeenCalledWith('d1');
+		});
+
+		it('should throw a DeviceError without a message client', () => {
+			mockConnectionService.getMessageClient = vi.fn().mockReturnValue(undefined);
+
+			expect(() => service.getDeviceConnection('d1')).toThrow(DeviceError);
+		});
+
+		it('should throw a DeviceError without a dispatcher', () => {
+			mockConnectionService.getMessageClient = vi.fn().mockReturnValue({});
+			mockMessageService.getMessageDispatcher = vi.fn(() => {
+				throw new DeviceError('No dispatcher', 'd1');
+			});
+
+			expect(() => service.getDeviceConnection('d1')).toThrow(DeviceError);
 		});
 	});
 });

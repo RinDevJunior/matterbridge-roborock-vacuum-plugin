@@ -1,14 +1,7 @@
-import { AnsiLogger } from 'matterbridge/logger';
+import type { VacuumCommandContext } from '../vacuumCommands.js';
 
-import { connectDevice } from '../connection.js';
-import { CliSession } from '../types.js';
-
-export async function cmdStop(duid: string, session: CliSession, logger: AnsiLogger, local = false): Promise<void> {
-	const { clientRouter, dispatcher } = await connectDevice(duid, session, logger, local);
-	try {
-		await dispatcher.stopCleaning(duid);
-		console.log('Stop cleaning sent.');
-	} finally {
-		await clientRouter.disconnect();
-	}
+export async function cmdStop({ device, output, connect }: VacuumCommandContext): Promise<void> {
+	const { dispatcher } = await connect();
+	await dispatcher.stopCleaning(device.duid);
+	output.log('Stop cleaning sent.');
 }

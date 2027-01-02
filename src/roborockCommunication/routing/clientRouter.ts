@@ -83,6 +83,10 @@ export class ClientRouter implements Client {
 		this.broadcasterFactory.register(listener);
 	}
 
+	public deregisterMessageListener(listener: AbstractMessageListener): void {
+		this.broadcasterFactory.deregister(listener);
+	}
+
 	public isConnected(): boolean {
 		return this.mqttClient.isConnected();
 	}

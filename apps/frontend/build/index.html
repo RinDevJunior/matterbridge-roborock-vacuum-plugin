@@ -42,7 +42,7 @@
 			<section id="terminal" role="tabpanel" aria-labelledby="tab-terminal" hidden>
 				<div class="terminal">
 					<h2>Ask the running plugin</h2>
-					<p class="sub">These commands only read. They cannot start, stop or change a vacuum.</p>
+					<p class="sub">Commands run in the plugin right away. start, stop, pause, resume, ping and custom act on your vacuum. custom can also change or erase its settings.</p>
 					<div class="row quick">
 						<button type="button" class="quiet" data-command="help">help</button>
 						<button type="button" class="quiet" data-command="diagnose">diagnose</button>
@@ -53,7 +53,7 @@
 						<div id="log" role="log" aria-label="Answers" tabindex="0"></div>
 						<form class="ask" id="ask">
 							<label for="command" aria-label="Command">&gt;</label>
-							<input id="command" type="text" maxlength="200" placeholder="Type a command" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send">
+							<input id="command" type="text" maxlength="2000" placeholder="Type a command" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send">
 							<button type="submit" class="primary" id="run">Run</button>
 						</form>
 					</div>

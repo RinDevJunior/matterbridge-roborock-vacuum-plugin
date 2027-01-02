@@ -129,6 +129,7 @@ export function makeSources(options: SourcesOptions = {}): StatusSources {
 	return {
 		registry,
 		state,
+		log: createMockLogger(),
 		discovery: asPartial<DeviceDiscovery>({ devices: options.devices ?? [], problem: options.problem }),
 		configManager: options.configManager ?? makeConfig(),
 		roborockService: 'roborockService' in options ? options.roborockService : makeService(),

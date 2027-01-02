@@ -1,14 +1,7 @@
-import { AnsiLogger } from 'matterbridge/logger';
+import type { VacuumCommandContext } from '../vacuumCommands.js';
 
-import { connectDevice } from '../connection.js';
-import { CliSession } from '../types.js';
-
-export async function cmdPing(duid: string, session: CliSession, logger: AnsiLogger, local = false): Promise<void> {
-	const { clientRouter, dispatcher } = await connectDevice(duid, session, logger, local);
-	try {
-		await dispatcher.findMyRobot(duid);
-		console.log('Ping sent (find_me).');
-	} finally {
-		await clientRouter.disconnect();
-	}
+export async function cmdPing({ device, output, connect }: VacuumCommandContext): Promise<void> {
+	const { dispatcher } = await connect();
+	await dispatcher.findMyRobot(device.duid);
+	output.log('Ping sent (find_me).');
 }

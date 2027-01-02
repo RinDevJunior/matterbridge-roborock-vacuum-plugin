@@ -1,16 +1,11 @@
 import { AnsiLogger } from 'matterbridge/logger';
 
-import { AbstractMessageDispatcher } from '../roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.js';
 import { MessageDispatcherFactory } from '../roborockCommunication/protocol/dispatcher/dispatcherFactory.js';
 import { Client } from '../roborockCommunication/routing/client.js';
 import { ClientRouter } from '../roborockCommunication/routing/clientRouter.js';
+import type { DeviceConnection } from '../roborockCommunication/routing/deviceConnection.js';
 import { LoggingMessageListener } from './loggingMessageListener.js';
 import { CliSession, CONNECT_POLL_MS, CONNECT_TIMEOUT_MS } from './types.js';
-
-export interface DeviceConnection {
-	clientRouter: ClientRouter;
-	dispatcher: AbstractMessageDispatcher;
-}
 
 async function waitForConnection(clientRouter: ClientRouter): Promise<void> {
 	const deadline = Date.now() + CONNECT_TIMEOUT_MS;

@@ -1,7 +1,4 @@
-import { AnsiLogger } from 'matterbridge/logger';
-
-import { RoborockIoTApi } from '../../roborockCommunication/api/iotClient.js';
-import { CliSession } from '../types.js';
+import type { VacuumCommandContext } from '../vacuumCommands.js';
 
 function tryParseDeep(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(tryParseDeep);
@@ -19,30 +16,27 @@ function tryParseDeep(value: unknown): unknown {
 	return value;
 }
 
-export async function cmdScenes(duid: string, session: CliSession, logger: AnsiLogger, detail = false): Promise<void> {
-	const device = session.devices.find((d) => d.duid === duid);
-	if (!device) throw new Error(`Device not found: ${duid}`);
-
-	const iotApi = new RoborockIoTApi(session.userData, logger);
-	const scenes = await iotApi.getScenes(device.rrHomeId);
+export async function cmdScenes({ device, options, output, readScenes }: VacuumCommandContext): Promise<void> {
+	const detail = options['detail'] === 'true';
+	const scenes = await readScenes();
 
 	if (!scenes || scenes.length === 0) {
-		console.log('No scenes found.');
+		output.log('No scenes found.');
 		return;
 	}
 
-	console.log(`Scenes for device ${duid}:\n`);
+	output.log(`Scenes for device ${device.duid}:\n`);
 	scenes.forEach((scene, i) => {
-		console.log(`  [${i + 1}] id:      ${scene.id}`);
-		console.log(`      name:    ${scene.name}`);
-		console.log(`      type:    ${scene.type}`);
-		console.log(`      enabled: ${scene.enabled}`);
-		console.log(`      extra: 	${scene.extra}`);
+		output.log(`  [${i + 1}] id:      ${scene.id}`);
+		output.log(`      name:    ${scene.name}`);
+		output.log(`      type:    ${scene.type}`);
+		output.log(`      enabled: ${scene.enabled}`);
+		output.log(`      extra: 	${scene.extra}`);
 		if (detail) {
 			const parsed = tryParseDeep(scene.param);
 			const formatted = parsed !== undefined ? JSON.stringify(parsed) : (scene.param ?? '(none)');
-			console.log(`      param:   ${formatted}`);
+			output.log(`      param:   ${formatted}`);
 		}
-		console.log('');
+		output.log('');
 	});
 }

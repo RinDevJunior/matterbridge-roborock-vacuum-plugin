@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LocalNetworkClient, type LocalProtocolHint } from '../../../roborockCommunication/local/localClient.js';
-import { RequestMessage, UserData } from '../../../roborockCommunication/models/index.js';
+import type { HeaderMessage } from '../../../roborockCommunication/models/headerMessage.js';
+import { RequestMessage, ResponseMessage, UserData } from '../../../roborockCommunication/models/index.js';
 import { ClientRouter } from '../../../roborockCommunication/routing/clientRouter.js';
 import { AbstractConnectionListener } from '../../../roborockCommunication/routing/listeners/abstractConnectionListener.js';
 import { AbstractMessageListener } from '../../../roborockCommunication/routing/listeners/abstractMessageListener.js';
@@ -357,6 +358,31 @@ describe('ClientRouter', () => {
 			expect(mockLogger.error).toHaveBeenCalledWith(
 				expect.stringContaining('Failed to close the previous local client for duid1: close broke'),
 			);
+		});
+	});
+
+	describe('deregisterMessageListener', () => {
+		it('should stop messages to that listener only', async () => {
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const makeListener = () =>
+				asPartial<AbstractMessageListener>({
+					name: 'test',
+					duid: 'duid',
+					requiresBody: false,
+					onMessage: vi.fn().mockResolvedValue(undefined),
+				});
+			const removed = makeListener();
+			const kept = makeListener();
+			router.registerMessageListener(removed);
+			router.registerMessageListener(kept);
+
+			router.deregisterMessageListener(removed);
+			router['broadcasterFactory'].onMessage(
+				new ResponseMessage('duid', asPartial<HeaderMessage>({ isForProtocol: () => false }), undefined),
+			);
+
+			await vi.waitFor(() => expect(kept.onMessage).toHaveBeenCalledTimes(1));
+			expect(removed.onMessage).not.toHaveBeenCalled();
 		});
 	});
 

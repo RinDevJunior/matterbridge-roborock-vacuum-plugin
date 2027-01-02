@@ -58,7 +58,7 @@ export interface StatusSnapshot {
 
 export type StatusSources = Pick<
 	RoborockMatterbridgePlatform,
-	'registry' | 'discovery' | 'configManager' | 'state' | 'roborockService' | 'matterbridge'
+	'registry' | 'discovery' | 'configManager' | 'state' | 'roborockService' | 'matterbridge' | 'log'
 >;
 
 /** Placeholder area the plugin creates when a vacuum reports no rooms. */
