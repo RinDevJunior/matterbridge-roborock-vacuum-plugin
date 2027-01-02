@@ -62,7 +62,7 @@
 		"enablePersistCleaningState": false
 	},
 	"troubleshooting": {
-		"debug": true,
+		"debug": false,
 		"sanitizeSensitiveLogs": true,
 		"unregisterOnShutdown": false
 	}

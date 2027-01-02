@@ -4,6 +4,19 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Settings popup group A: wording and defaults (branch feat/settings-popup-wording, uncommitted, unmerged, stacked on four unmerged branches)
+
+**Task:** Short button-row labels, section descriptions, readable option names, visible defaults, wording cleanup, debug off for new installs (item 14).
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — labels, descriptions, `oneOf` option names; defaults equal to the unset behaviour; `distanceOff` if/then moved out of `allOf` so its default applies
+- `matterbridge-roborock-vacuum-plugin.config.json` — `debug` false
+- `src/tests/schema/schemaShapeLock.test.ts`, `src/tests/schema/settingsValidationSchema.test.ts` — updated
+
+**Outcome:** Checked with RJSF 6.11.1 in the scratchpad: Confirm only adds values the code already uses; warnings and preset hiding unchanged. Not checked live. `textLabel` not added (duplicates the label). One `test:ci` timeout in `connectionService.localSetup.test.ts` (T92); the file passes alone.
+
+---
+
 ## 2027-01-02 — Settings popup item 11: type CLEAR to confirm CLEAR STORAGE (branch feat/clear-storage-confirm, uncommitted, unmerged)
 
 **Task:** CLEAR STORAGE only deletes when the word CLEAR is typed (item 11 of `workspace/rjsf-settings-ui/answer.md`).

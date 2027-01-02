@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Locks the schema's property paths and types. A failure means saved values may need a new migration step.
- * The walker follows properties, items, dependencies (then/else), allOf (then/else) and $ref. It skips `if` blocks.
+ * The walker follows properties, items, then/else, dependencies, allOf and $ref. It skips `if` blocks.
  */
 
 interface SchemaBranch {
@@ -128,22 +128,11 @@ function walkChildren(node: SchemaBranch, shapePath: string, ctx: WalkContext): 
 	if (node.items !== undefined) {
 		walkNode(node.items, `${shapePath}[]`, ctx);
 	}
-	for (const dependency of Object.values(node.dependencies ?? {})) {
-		walkBranch(dependency, shapePath, ctx);
-	}
-	for (const entry of node.allOf ?? []) {
-		walkBranch(entry, shapePath, ctx);
-	}
-}
-
-/** A conditional branch (then/else) adds no type of its own. Its `if` is never read. */
-function walkBranch(branch: SchemaBranch, shapePath: string, ctx: WalkContext): void {
-	walkChildren(branch, shapePath, ctx);
-	if (branch.then !== undefined) {
-		walkBranch(branch.then, shapePath, ctx);
-	}
-	if (branch.else !== undefined) {
-		walkBranch(branch.else, shapePath, ctx);
+	// A conditional branch adds no type of its own. Its `if` is never read.
+	for (const branch of [...Object.values(node.dependencies ?? {}), ...(node.allOf ?? []), node.then, node.else]) {
+		if (branch !== undefined) {
+			walkChildren(branch, shapePath, ctx);
+		}
 	}
 }
 

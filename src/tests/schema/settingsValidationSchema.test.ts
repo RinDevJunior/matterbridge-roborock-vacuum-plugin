@@ -3,8 +3,11 @@ import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { SMTP_PROVIDER_PRESETS } from '../../constants/index.js';
-import type { RoborockPluginPlatformConfig } from '../../model/RoborockPluginPlatformConfig.js';
+import { DEFAULT_SMTP_PORT, SMTP_PROVIDER_PRESETS } from '../../constants/index.js';
+import {
+	createDefaultCleanModeSettings,
+	type RoborockPluginPlatformConfig,
+} from '../../model/RoborockPluginPlatformConfig.js';
 import { runConfigMigrations } from '../../platform/configMigration.js';
 import { asType, createMockLogger } from '../helpers/testUtils.js';
 
@@ -25,9 +28,8 @@ interface ValidationField {
 	required?: string[];
 	properties?: Record<string, ValidationField>;
 	dependencies?: Record<string, ValidationDependency>;
-	allOf?: { if?: { required?: string[] } }[];
 	'ui:order'?: string[];
-	if?: unknown;
+	if?: { required?: string[] };
 	then?: ValidationField;
 }
 
@@ -120,7 +122,7 @@ describe('settings validation schema', () => {
 	}
 
 	describe('advanced.refreshInterval', () => {
-		it('should have minimum 30 and maximum 3600 and no default', () => {
+		it('should have minimum 30, maximum 3600 and default 60', () => {
 			// Arrange
 			const field = schema.properties.advanced?.properties?.['refreshInterval'];
 			// Act
@@ -128,7 +130,7 @@ describe('settings validation schema', () => {
 			// Assert
 			expect(minimum).toBe(30);
 			expect(maximum).toBe(3600);
-			expect(Object.hasOwn(field ?? {}, 'default')).toBe(false);
+			expect(field?.default).toBe(60);
 		});
 	});
 
@@ -147,7 +149,7 @@ describe('settings validation schema', () => {
 	});
 
 	describe('email', () => {
-		it('should define smtpPort as integer 1-65535 with no default', () => {
+		it('should define smtpPort as integer 1-65535 with default 587', () => {
 			// Arrange
 			const field = serverProps('email', 'enableEmailNotification')['smtpPort'] ?? {};
 			// Act
@@ -156,7 +158,7 @@ describe('settings validation schema', () => {
 			expect(type).toBe('integer');
 			expect(minimum).toBe(1);
 			expect(maximum).toBe(65535);
-			expect(Object.hasOwn(field, 'default')).toBe(false);
+			expect(field.default).toBe(DEFAULT_SMTP_PORT);
 		});
 
 		it('should define recipient with format email', () => {
@@ -389,7 +391,7 @@ describe('settings validation schema', () => {
 			expect(actual).toBe(title);
 		});
 
-		it('should not define a default in the migrated sections or $defs except clearStorage, sendTestEmail and smtpProvider', () => {
+		it('should only define defaults for buttons, smtpProvider and values the code already uses when unset', () => {
 			// Arrange
 			const scanned = [
 				...MIGRATED_SECTIONS.map((section) => [section, schema.properties[section]] as const),
@@ -403,6 +405,14 @@ describe('settings validation schema', () => {
 					'troubleshooting.properties.clearStorage',
 					'email.dependencies.enableEmailNotification.then.properties.sendTestEmail',
 					'email.dependencies.enableEmailNotification.then.properties.smtpProvider',
+					'email.dependencies.enableEmailNotification.then.then.properties.smtpPort',
+					'advanced.properties.refreshInterval',
+					'advanced.dependencies.enableReachability.then.properties.reachabilityDelaySeconds',
+					'cleanModes.dependencies.enableCleanModeMapping.then.properties.mopping.then.properties.distanceOff',
+					'cleanModes.dependencies.enableCleanModeMapping.then.properties.vacmop.then.properties.distanceOff',
+					'$defs.fanMode',
+					'$defs.waterFlowMode',
+					'$defs.mopRouteMode',
 				].sort(),
 			);
 		});
@@ -411,11 +421,36 @@ describe('settings validation schema', () => {
 			// Arrange
 			const cleanModeProps = conditionalProps('cleanModes', 'enableCleanModeMapping');
 			// Act
-			const moppingIf = cleanModeProps['mopping']?.allOf?.[0]?.if?.required;
-			const vacmopIf = cleanModeProps['vacmop']?.allOf?.[0]?.if?.required;
+			const moppingIf = cleanModeProps['mopping']?.if?.required;
+			const vacmopIf = cleanModeProps['vacmop']?.if?.required;
 			// Assert
 			expect(moppingIf).toEqual(['waterFlowMode']);
 			expect(vacmopIf).toEqual(['waterFlowMode']);
+		});
+
+		it.each(['fanMode', 'waterFlowMode', 'mopRouteMode'] as const)(
+			'should default %s to the value used when it is unset',
+			(key) => {
+				// Arrange
+				const definition = schema.$defs[key];
+				// Act
+				const actual = definition?.default;
+				// Assert
+				expect(actual).toBe(createDefaultCleanModeSettings().vacmop[key]);
+			},
+		);
+
+		it.each([
+			['fanMode', 'MaxPlus', 'Max Plus'],
+			['waterFlowMode', 'CustomizeWithDistanceOff', 'Custom (distance off)'],
+			['mopRouteMode', 'DeepPlus', 'Deep Plus'],
+		])('should keep the saved %s value %s and show it as "%s"', (key, value, title) => {
+			// Arrange
+			const definition = schema.$defs[key];
+			// Act
+			const option = definition?.oneOf?.find((choice) => choice.const === value);
+			// Assert
+			expect(option?.title).toBe(title);
 		});
 
 		it('should not mention enableAdvancedFeature anywhere in the schema', () => {
@@ -441,6 +476,15 @@ describe('settings validation schema', () => {
 				expect(missing).toEqual([]);
 			},
 		);
+
+		it('should leave debug logs off for a new install', () => {
+			// Arrange
+			const sample = readSampleConfig();
+			// Act
+			const { debug } = sample.troubleshooting;
+			// Assert
+			expect(debug).toBe(false);
+		});
 
 		it('should report no configuration change after configVersion is deleted from the sample', () => {
 			// Arrange
