@@ -31,6 +31,6 @@ After reproducing the issue, download the **MATTERBRIDGE LOG** file:
 Please upload the log file and describe the problem at:  
 [https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/issues](https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/issues)
 
-Also paste the report from the "Report a problem" tab of the plugin's status page.
+Also paste the report from the "Report a problem" tab of the plugin's status page. The page is off by default: first turn on **Enable the plugin web page** in the plugin settings. You can turn it off again afterwards.
 
 Your logs help me troubleshoot and improve compatibility. Thank you! 🙏

@@ -59,7 +59,8 @@
 		"enableReachability": false,
 		"reachabilityDelaySeconds": 600,
 		"enableEstimatedEndTime": false,
-		"enablePersistCleaningState": false
+		"enablePersistCleaningState": false,
+		"enableStatusPage": false
 	},
 	"troubleshooting": {
 		"debug": false,

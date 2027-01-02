@@ -28,7 +28,7 @@ import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
 import { PluginCommands } from './platform/pluginCommands/pluginCommands.js';
 import { watchSchema } from './platform/schemaWatcher.js';
-import { answerCommandRequest, readStatusPage } from './platform/statusPage/statusPage.js';
+import { answerCommandRequest, answerTurnedOff, readStatusPage } from './platform/statusPage/statusPage.js';
 import { buildVacuumPickerSchema } from './platform/vacuumPickerSchema.js';
 import { PlatformRunner } from './platformRunner.js';
 import { CleaningRunStateStore } from './services/cleaningRunStateStore.js';
@@ -340,6 +340,9 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		query?: Record<string, unknown>,
 		body?: unknown,
 	): Promise<unknown> {
+		// this.config is the live one: Matterbridge replaces it when the settings are saved, without a restart
+		// Only a real true turns the page on: a saved config may hold the string 'false', which is truthy
+		if (!Object.is(this.config.advanced?.enableStatusPage, true)) return answerTurnedOff(method, path);
 		if (path === 'command') return answerCommandRequest(this.pluginCommands, method, body);
 		return readStatusPage(this, method, path);
 	}

@@ -8,7 +8,8 @@ import {
 import { RoborockMatterbridgePlatform } from '../../../module.js';
 import { PlatformConfigManager } from '../../../platform/platformConfigManager.js';
 import { PluginCommands } from '../../../platform/pluginCommands/pluginCommands.js';
-import { answerCommandRequest, readStatusPage } from '../../../platform/statusPage/statusPage.js';
+import { answerCommandRequest, answerTurnedOff, readStatusPage } from '../../../platform/statusPage/statusPage.js';
+import { PAGE_OFF_NOTICE } from '../../../platform/statusPage/statusTexts.js';
 import type { RoborockService } from '../../../services/roborockService.js';
 import {
 	makeArea,
@@ -29,13 +30,18 @@ function makeRunningSources(options: SourcesOptions = {}) {
 	return makeSources({ robots: [robot], ...options });
 }
 
-function makePlatformConfig(): RoborockPluginPlatformConfig {
+function makePlatformConfig(enableStatusPage = true): RoborockPluginPlatformConfig {
+	const sections = createDefaultSettingsSections();
+	sections.advanced.enableStatusPage = enableStatusPage;
 	return asPartial<RoborockPluginPlatformConfig>({
 		name: 'Test',
 		authentication: { username: 'u@example.com', region: 'US', authenticationMethod: 'Password' },
-		...createDefaultSettingsSections(),
+		...sections,
 	});
 }
+
+const makePlatform = (config: RoborockPluginPlatformConfig) =>
+	new RoborockMatterbridgePlatform(createMockMatterbridge(), createMockLogger(), config);
 
 describe('readStatusPage', () => {
 	describe('requests', () => {
@@ -246,5 +252,76 @@ describe('platform onFetch', () => {
 
 	it('should still answer GET status', async () => {
 		expect(await platform.onFetch('GET', 'status')).toEqual(expect.objectContaining({ state: 'starting' }));
+	});
+});
+
+describe('platform onFetch while the page is turned off', () => {
+	const OFF = { disabled: true, notice: PAGE_OFF_NOTICE };
+
+	beforeEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it.each<[string, (config: RoborockPluginPlatformConfig) => void]>([
+		['the setting has its default', () => undefined],
+		['the key is missing', (config) => Reflect.deleteProperty(config.advanced, 'enableStatusPage')],
+		['advanced is missing', (config) => Reflect.deleteProperty(config, 'advanced')],
+		['the value is the string true', (config) => Reflect.set(config.advanced, 'enableStatusPage', 'true')],
+	])('should answer only the turned off notice when %s', async (_case, change) => {
+		const config = makePlatformConfig(createDefaultSettingsSections().advanced.enableStatusPage);
+		const platform = makePlatform(makePlatformConfig(false));
+		change(config);
+		platform.config = config;
+
+		expect(await platform.onFetch('GET', 'status')).toEqual(OFF);
+	});
+
+	it('should give away no vacuum name, version or secret', async () => {
+		const sources = makeSecretSources();
+		const config = makePlatformConfig(false);
+		config.authentication.password = `${SECRET_MARK}password`;
+		const platform = makePlatform(config);
+		for (const robot of sources.registry.robotsMap.values()) platform.registry.registerRobot(robot);
+
+		const answer = JSON.stringify(await platform.onFetch('GET', 'status'));
+
+		expect(answer).toBe(JSON.stringify(OFF));
+		for (const value of [SECRET_MARK, SECRET_IP, 'Robby', 'version']) expect(answer).not.toContain(value);
+	});
+
+	it.each(['help', 'start 1', 'custom 1 get_prop'])(
+		'should refuse the command "%s" and not run it',
+		async (command) => {
+			const run = vi.spyOn(PluginCommands.prototype, 'run');
+			const platform = makePlatform(makePlatformConfig(false));
+
+			const answer = await platform.onFetch('POST', 'command', {}, { command });
+
+			expect(answer).toEqual({ output: expect.stringContaining(PAGE_OFF_NOTICE.title), failed: true });
+			expect(run).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each([
+		['GET', 'command'],
+		['PUT', 'status'],
+		['POST', 'status'],
+		['GET', 'nope'],
+		['GET', undefined],
+	])('should return undefined for %s %s', async (method, path) => {
+		const platform = makePlatform(makePlatformConfig(false));
+
+		expect(await platform.onFetch(method, path ?? '')).toBeUndefined();
+		expect(answerTurnedOff(method, path)).toBeUndefined();
+	});
+
+	it('should follow the setting when Matterbridge replaces the config, without a restart', async () => {
+		const platform = makePlatform(makePlatformConfig(false));
+
+		platform.config = structuredClone(makePlatformConfig(true));
+		expect(await platform.onFetch('GET', 'status')).toEqual(expect.objectContaining({ state: 'starting' }));
+
+		platform.config = structuredClone(makePlatformConfig(false));
+		expect(await platform.onFetch('GET', 'status')).toEqual(OFF);
 	});
 });

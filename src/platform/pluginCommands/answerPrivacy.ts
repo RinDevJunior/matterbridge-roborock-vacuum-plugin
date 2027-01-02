@@ -4,7 +4,7 @@ import { redactSecretText } from '../../share/logSafety.js';
 const HIDDEN = '[HIDDEN]';
 const MIN_SECRET_LENGTH = 6;
 const PRIVATE_KEY =
-	'[\\w-]{0,64}(?:password|passwd|pwd|psk|token|local_?key)[\\w-]{0,32}|sn|serial_?number|email|username';
+	'[\\w-]{0,64}(?:password|passwd|pwd|psk|token|local_?key)[\\w-]{0,32}|sn|serial_?number|email|username|ssid|wifi_?name';
 // The key is quoted (possibly escaped, when it is JSON inside a string) or a whole word of plain text
 const PRIVATE_ASSIGNMENT = new RegExp(`(?:(\\\\*["'])|(?<![\\w-]))(?:${PRIVATE_KEY})\\1\\s*[:=]\\s*`, 'gi');
 const QUOTE = /^\\*["']/;
@@ -12,6 +12,10 @@ const BARE_VALUE = /^(?!(?:null|undefined|true|false)\b)[^\s,&;{}[\]()<>'"\\]+/;
 // The lengths are limited, so that a long answer cannot make the search slow
 const EMAIL = /[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/g;
 const MAC_ADDRESS = /\b([0-9a-f]{2}([:-])[0-9a-f]{2}\2[0-9a-f]{2})(?:\2[0-9a-f]{2}){3}\b/gi;
+// network-info prints the name without quotes, and it can hold spaces
+const WIFI_NAME_LINE = /^([ \t]*ssid:[ \t]*)(?!undefined$)\S.*$/gim;
+const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+const IP_ADDRESS = new RegExp(`(?<![\\w.])((?:${OCTET}\\.){2})${OCTET}\\.${OCTET}(?!\\.?\\w)`, 'g');
 
 function privateValues(device: Device): unknown[] {
 	const userData = device.store?.userData;
@@ -62,7 +66,7 @@ function hidePrivateKeys(text: string): string {
 	return result + text.slice(cursor);
 }
 
-/** Removes device ids, serial numbers, keys, emails and full network addresses from a command answer. */
+/** Removes device ids, serial numbers, keys, emails, Wi-Fi names and the second half of network addresses from a command answer. */
 export function hidePrivateValues(text: string, devices: readonly Device[]): string {
 	let result = text;
 	for (const { duid, name } of devices) {
@@ -71,6 +75,9 @@ export function hidePrivateValues(text: string, devices: readonly Device[]): str
 	for (const value of devices.flatMap(privateValues)) {
 		if (typeof value === 'string' && value.length >= MIN_SECRET_LENGTH) result = result.replaceAll(value, HIDDEN);
 	}
-	result = hidePrivateKeys(result).replace(EMAIL, HIDDEN).replace(MAC_ADDRESS, '$1:**:**:**');
+	result = hidePrivateKeys(result.replace(WIFI_NAME_LINE, `$1${HIDDEN}`))
+		.replace(EMAIL, HIDDEN)
+		.replace(MAC_ADDRESS, '$1:**:**:**')
+		.replace(IP_ADDRESS, '$1*.*');
 	return redactSecretText(result);
 }

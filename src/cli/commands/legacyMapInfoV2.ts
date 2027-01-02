@@ -137,15 +137,17 @@ export async function cmdLegacyMapInfoV2({ device, output, connect, saveFile }: 
 
 	output.log('\nSegments:');
 	output.log(
-		'(approxBounds is a rectangle approximation; the exact per-pixel shape for each room is in the .grid.txt/.ppm files below, keyed by gridChar)',
+		saveFile
+			? '(approxBounds is a rectangle approximation; the exact per-pixel shape for each room is in the .grid.txt/.ppm files below, keyed by gridChar)'
+			: '(approxBounds is a rectangle approximation of each room)',
 	);
 	for (const seg of image.segments.list) {
 		const name = roomDisplayName(seg.id, namedRooms);
 		const bounds = pixelBounds.get(seg.id);
 		const exactPixelCount = pixelCounts.get(seg.id) ?? 0;
-		const gridChar = seg.id.toString(36);
+		const gridChar = saveFile ? `  gridChar='${seg.id.toString(36)}'` : '';
 		output.log(
-			`  [${seg.id}] ${name || '(unnamed)'}  center=${JSON.stringify(seg.center)}  approxBounds=${bounds ? JSON.stringify(bounds) : 'n/a'}  exactPixelCount=${exactPixelCount}  gridChar='${gridChar}'`,
+			`  [${seg.id}] ${name || '(unnamed)'}  center=${JSON.stringify(seg.center)}  approxBounds=${bounds ? JSON.stringify(bounds) : 'n/a'}  exactPixelCount=${exactPixelCount}${gridChar}`,
 		);
 	}
 
@@ -176,9 +178,8 @@ export async function cmdLegacyMapInfoV2({ device, output, connect, saveFile }: 
 	const excludedIslandCount = classifications.filter((c) => c.excluded).length;
 	const excludedSummary =
 		[...excludedByReason.entries()].map(([reason, count]) => `${reason}=${count}`).join(', ') || 'none';
-	output.log(
-		`\nAuto-exclusion summary: ${excludedIslandCount} island(s) excluded (${excludedSummary}) — sanity-check against the .ppm before trusting this.`,
-	);
+	const ending = saveFile ? ' — sanity-check against the .ppm before trusting this.' : '.';
+	output.log(`\nAuto-exclusion summary: ${excludedIslandCount} island(s) excluded (${excludedSummary})${ending}`);
 
 	if (!saveFile) {
 		output.log('The map pictures are saved only by the command-line tool.');

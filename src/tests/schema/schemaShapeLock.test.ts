@@ -100,6 +100,7 @@ const EXPECTED_SHAPE: readonly string[] = [
 	'advanced.reachabilityDelaySeconds: integer',
 	'advanced.enableEstimatedEndTime: boolean',
 	'advanced.enablePersistCleaningState: boolean',
+	'advanced.enableStatusPage: boolean',
 	'troubleshooting: object',
 	'troubleshooting.debug: boolean',
 	'troubleshooting.sanitizeSensitiveLogs: boolean',

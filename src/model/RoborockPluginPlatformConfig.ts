@@ -62,6 +62,7 @@ export interface AdvancedConfiguration {
 	reachabilityDelaySeconds: number;
 	enableEstimatedEndTime: boolean;
 	enablePersistCleaningState: boolean;
+	enableStatusPage: boolean;
 }
 
 export interface TroubleshootingConfiguration {
@@ -170,6 +171,7 @@ export function createDefaultSettingsSections(): SettingsSections {
 			reachabilityDelaySeconds: 600,
 			enableEstimatedEndTime: false,
 			enablePersistCleaningState: false,
+			enableStatusPage: false,
 		},
 		troubleshooting: {
 			debug: false,

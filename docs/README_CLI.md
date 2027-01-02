@@ -131,6 +131,8 @@ Device status: {
 }
 ```
 
+> Q7 and Q10 print the names and numbers of their own protocol. Not yet checked on a real Q7 or Q10.
+
 ---
 
 ### `start`
@@ -203,6 +205,8 @@ Clean mode for device abc123:
   sequence_type: (not supported)
 ```
 
+> Q7 and Q10 print the names and numbers of their own protocol. Not yet checked on a real Q7 or Q10.
+
 ---
 
 ### `scenes`
@@ -252,6 +256,8 @@ Room mapping (fallback):
   id=16  tag=4  iot_name_id=abc  name=Living Room
 ```
 
+> Q7 and Q10 send their rooms inside the map picture, so this command waits up to 30 seconds for the map. Not yet checked on a real Q7 or Q10.
+
 ---
 
 ### `map-info`
@@ -271,6 +277,8 @@ Map: Default Map 1 (id=0)  room-info=2
   id=16  tag=4  iot_name_id=abc  name=Living Room
   id=17  tag=5  iot_name_id=def  name=Kitchen
 ```
+
+> Q7 and Q10 list only the floors, without rooms. Not yet checked on a real Q7 or Q10.
 
 ---
 
@@ -393,7 +401,7 @@ npm run cli -- --command status --duid abc123 --debug
 
 ## In the plugin page
 
-The Terminal tab of the plugin page runs the same commands inside the running plugin, on its existing connection. No device id is typed or shown.
+The plugin page is off by default, so [turn it on](../README.md#status-page) first. Its Terminal tab runs the same commands inside the running plugin, on its existing connection. No device id is typed or shown.
 
 | Typed                                   | Meaning                                                                        |
 | --------------------------------------- | ------------------------------------------------------------------------------ |
@@ -407,10 +415,10 @@ Differences from the command-line tool:
 - There is no `login`: the plugin is already logged in.
 - There is no `--local` and no `--debug`: the plugin already picks the route.
 - `legacy-map-info-v2` writes no map files.
-- Private values, such as serial numbers, keys, emails and full network addresses, are hidden in the answers.
+- Private values, such as serial numbers, keys, emails and Wi-Fi names, are hidden. Only the first half of a network address is shown.
 - `help`, `diagnose`, `devices` and `consumable` give the plugin's own answers.
 
-Without a Matterbridge password, anyone on your network can run these commands, including those that act on the vacuum.
+Without a Matterbridge password, anyone on your network can run these commands, including those that act on the vacuum. A password does not stop every attack: see [Status page](../README.md#status-page).
 
 ---
 

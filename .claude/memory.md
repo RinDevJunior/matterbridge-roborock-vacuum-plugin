@@ -54,14 +54,13 @@ It is version-controlled — commit and push changes so teammates can pull the l
   with a nested `if` in `email` (keep every field in its `ui:order`). RJSF 6.11.1 keeps hidden nested values.
 - Login popup (Jan 2, 2027, planned): region `AUTO` asks four servers; `userData.selectedRegion` keeps logins after
   Confirm rewrites region; `platform/loginSchema.ts` shows "Logged in" only for a token that worked this run.
-- Status page (Jan 2027, planned): `onFetch` answers only `GET status`, built from a fixed field list in `platform/statusPage/`; no build step,
-  page files in `apps/frontend/build/`. `lastUpdateAt` also counts cloud snapshots, so it does not prove the vacuum answered.
+- Status page (Jan 2027): `GET status` from a fixed field list, files in `apps/frontend/build/`, no build step. `advanced.enableStatusPage`
+  (default off) checked first in `onFetch` on live `this.config`. `lastUpdateAt` also counts cloud snapshots, so it is no proof of an answer.
 - Terminal tab (Jan 2027; CLI commands planned): `platform/pluginCommands/` runs `cli/vacuumCommands.ts` (shared table, later `onCommand`) on the plugin's connection.
-  `onFetch` takes `POST command` with a JSON body only (blocks other websites); it gets no request headers, so no `Origin`/`Host` check.
+  `onFetch` takes `POST command` with a JSON body only (stops plain cross-site posts, not DNS rebinding); no headers reach it, so no `Host` check.
 
 ## Test Patterns
 
-- **Outage-report tests (Jan 1, 2027):** `onDisconnected` spy once per outage; a retry socket needs `emit('connect')` + `advanceTimersByTimeAsync(0)` before `isReady()`. Stale events after `disconnect()` emit on the old socket.
 - **Startup-read tests (Jan 1, 2027):** mock objects need `requestStatusOnUpdate` + `requestConsumableStatusOnce`; order asserts use `mock.invocationCallOrder[0]`; `vi.waitFor` for a logged rejection.
 
 - **Phase 1 frame/throttle tests (Jan 1, 2027):** `consume` mock on ChunkBuffer; `vi.advanceTimersByTime(9_999)` then `1` proves the 10 s gap; `delete mock.method` tests the optional-method path.
@@ -73,6 +72,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Status page tests (Jan 2, 2027):** `tests/helpers/statusSources.ts` builds `StatusSources`/robot mocks; set `lastHeardAt` near `Date.now()` when going through `readStatusPage`, else the vacuum is silent.
 - **Static page tests (Jan 2, 2027):** `test:affected` misses `apps/frontend/build` edits; run `platform/statusPage/pageFiles.test.ts`. Its URL check allows `//` and one-line `/** */` comments.
 - **CLI/terminal command tests (Jan 2, 2027):** `tests/helpers/commandContext.ts` (`makeCommandContext`, `createFakeRouter().push`) drives commands without a connection; use distinct secret values in privacy tests (`SECRET-s` is a prefix of `SECRET-sn`).
+- **Platform `onFetch` tests (Jan 2, 2027):** replace `platform.config` with a clone to change a setting; `Reflect.set`/`deleteProperty` build invalid values without casts.
 
 ## Common Pitfalls
 
@@ -84,7 +84,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - matter.js structs: build with `new <Cluster>.<Struct>(...)`; a direct `this.state.x =` write keeps class instances by reference (`structuredClone` first), `updateAttribute` copies.
 - Axios interceptor tests: authClient registers its request interceptor in private `apiForUser`, iotClient in the constructor; read the error handler as arg 2 of `request.use` mock calls.
 - `redactSecrets` matches exact key names only and does not walk an `Error`'s `cause`/`metadata` or a `Map`; redact at the call site for new secret shapes.
-- **Emit on a socket not yet created throws** (no `error` listener): advance the timer to the retry first so the queued socket exists. Check `mockSocketQueue` length to confirm.
+- **connectionService.localSetup B01 tests (Jan 2, 2027):** the "different IP" test can time out at 5 s in a full run and pass on rerun; rerun before calling it a regression.
 
 - **regionUrls mocks (Jan 2, 2027):** a `vi.mock` of `regionUrls.js` with only `getBaseUrl` throws for region `AUTO`; add `REGION_URLS` (`getLookupUrls` reads it).
 - V10 `getRoomMap` returns `[]` on timeout, so an empty answer never proves a floor has no rooms.
@@ -117,13 +117,14 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - Matterbridge 3.11.8 config: writes `platform.config` after `onStart` resolves; `saveConfig` goes via BroadcastChannel and swaps `platform.config` for a clone.
 - Matterbridge loads config+schema for disabled/failed plugins too: a migrated property must have no schema `default` (saving the settings page would fill it before the step runs).
 - Matterbridge settings UI reads `ui:*` only via `properties`/`items`/`allOf` entries, not `then`/`else`/`dependencies`; keys absent from schema are kept on Save.
-- Battery pipeline (Nov 6, 2026, bug investigation — no fix needed): `batteryStateHandler.ts:22` `batPercentRemaining = batteryLevel*2` is spec-correct (Matter half-percent 0-200); confirmed in real log (94%→75%, 20 clean writes, exact math, no errors). Endpoint default is hardcoded 80% in `@matterbridge/core` `roboticVacuumCleaner.js:47`, not 100 — not the "stuck 100%" source. If reported again, suspect Apple Home's own battery-tile client cache, not this plugin; see `workspace/battery-percent-stuck-100-apple-home/answer.md`.
 - Vacuum dropdown (Jan 2027): `platform/vacuumPickerSchema.ts` rewrites the schema; every saved entry needs one option. `selectFrom` only works top-level.
   Implemented: list = `items.enum` + `ui:enumNames` on the property (title/box needs `uniqueItems`); name picker uses `oneOf` in the array item; model-only toggles hidden unless on.
 - Settings popup (Jan 2027): Confirm writes the old form region over what VERIFY / LOG IN saved, so `userData.selectedRegion`
   also keeps a login (`savedLoginRegions`). `platform/loginSchema.ts` owns `properties.authentication` at runtime.
 - Terminal tab (Jan 2027): `cli/vacuumCommands.ts` is shared by CLI and plugin. A send while offline does not fail, so check
   `getConnectionRoute` first; platform code imports only that table from `cli/` (others read the login file).
+- Plugin page (3.11.9): `onFetch` gets no headers or IP and the page button cannot be hidden; `platform.config`
+  is replaced on Confirm, so gate on `this.config` (`advanced.enableStatusPage`), not `configManager.rawConfig`.
 
 ## Open Questions
 

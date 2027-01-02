@@ -15,7 +15,7 @@
 		<header>
 			<h1>Roborock vacuums</h1>
 			<p class="sub" id="summary">Loading...</p>
-			<div class="tabs" role="tablist" aria-label="Sections">
+			<div class="tabs" id="tabs" role="tablist" aria-label="Sections">
 				<button type="button" role="tab" id="tab-vacuums" aria-controls="vacuums" aria-selected="true">Vacuums</button>
 				<button type="button" role="tab" id="tab-rooms" aria-controls="rooms" aria-selected="false" tabindex="-1">Rooms</button>
 				<button type="button" role="tab" id="tab-report" aria-controls="report" aria-selected="false" tabindex="-1">Report a problem</button>
@@ -25,6 +25,8 @@
 
 		<main>
 			<div id="problem" class="note warn-box" role="alert" hidden></div>
+
+			<section id="off" hidden></section>
 
 			<section id="vacuums" role="tabpanel" aria-labelledby="tab-vacuums"></section>
 

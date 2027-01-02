@@ -50,7 +50,7 @@ export const VACUUM_COMMANDS: ReadonlyMap<string, VacuumCommand> = new Map<strin
 	['clean-mode', { help: 'Suction, water and mop route', run: cmdCleanMode }],
 	['consumable', { help: 'Brush and filter wear', run: cmdConsumable }],
 	['room-info', { help: 'Rooms of the current floor', run: cmdRooms }],
-	['map-info', { help: 'All floors with their rooms', run: cmdMapInfo }],
+	['map-info', { help: 'All floors (V1: with their rooms)', run: cmdMapInfo }],
 	['legacy-map-info', { help: 'V1: position and current room', run: cmdLegacyMapInfo }],
 	['legacy-map-info-v2', { help: 'V1: map details', run: cmdLegacyMapInfoV2 }],
 	['b01-pose-info', { help: 'Q7, Q10: position (experimental)', run: cmdB01PoseInfo }],

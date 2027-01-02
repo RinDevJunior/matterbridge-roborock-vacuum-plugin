@@ -142,3 +142,29 @@ describe('status page terminal tab', () => {
 		expect(content).not.toContain('Example');
 	});
 });
+
+describe('status page turned off view', () => {
+	it('should have a hidden off section without a role, and an id on the tab list', () => {
+		const off = html.match(/<section\b[^>]*\sid="off"[^>]*>/)?.[0];
+
+		expect(off).toMatch(/\shidden(\s|=|>)/);
+		expect(off).not.toContain('role=');
+		expect(attributeValues('div', 'id')).toContain('tabs');
+	});
+
+	it('should check for a turned off answer before it draws the report', () => {
+		const load = script.slice(script.indexOf('async function load()'), script.indexOf('async function refresh()'));
+
+		expect(load.indexOf('data.disabled')).toBeGreaterThan(-1);
+		expect(load.indexOf('data.disabled')).toBeLessThan(load.indexOf('drawReport(data.report)'));
+		expect(load).toContain('showTurnedOff(data.notice)');
+	});
+
+	it('should have an element for every id the script asks for', () => {
+		const ids = [...html.matchAll(/\sid="([^"]*)"/g)].map((match) => match[1]);
+		const asked = [...script.matchAll(/byId\('([^']+)'\)/g)].map((match) => match[1]);
+
+		expect(asked).toContain('off');
+		expect(asked.filter((id) => !ids.includes(id))).toEqual([]);
+	});
+});

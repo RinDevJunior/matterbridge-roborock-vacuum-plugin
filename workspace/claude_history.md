@@ -4,6 +4,24 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Status page setting enableStatusPage and five review fixes (settings-popup item 16/17, branch feat/plugin-web-page, uncommitted, unmerged)
+
+**Task:** Add `advanced.enableStatusPage` (default off; when off the plugin page shows only a notice and refuses data and commands) and fix five code-review findings (task folder `workspace/plugin-terminal-cli/`).
+**Changes:**
+
+- `src/model/RoborockPluginPlatformConfig.ts`, `matterbridge-roborock-vacuum-plugin.schema.json`, `matterbridge-roborock-vacuum-plugin.config.json` — new `advanced.enableStatusPage` setting (default false)
+- `src/module.ts` — page and `onFetch` gated on the setting, read from live `this.config`
+- `src/platform/statusPage/statusPage.ts`, `statusTexts.ts` — off notice; Wi-Fi name and IP masked; DNS-rebinding advice corrected
+- `src/cli/b01Answers.ts` (new), `src/cli/commands/status.ts`, `cleanMode.ts`, `rooms.ts`, `mapInfo.ts`, `legacyMapInfoV2.ts`, `src/cli/vacuumCommands.ts` — Q7/Q10 answers, honest command log, map file mentions
+- `src/platform/pluginCommands/pluginCommands.ts`, `answerPrivacy.ts` — Terminal command handling
+- `apps/frontend/build/index.html`, `page.js` — notice when the page is off
+- `README.md`, `docs/README_CLI.md`, `docs/README_REPORT_ISSUE.md` — docs updated
+- `src/tests/platform/statusPage/statusPage.test.ts`, `pageFiles.test.ts`, `src/tests/platform/pluginCommands/pluginCommands.test.ts`, `answerPrivacy.test.ts`, `src/tests/cli/vacuumCommands.test.ts`, `src/tests/cli/b01Answers.test.ts` (new), `src/tests/cli/b01Rooms.test.ts` (new), `src/tests/platform/settingsRestructureMigration.test.ts`, `src/tests/schema/schemaShapeLock.test.ts` — tests added/updated
+
+**Outcome:** Implemented, tested and reviewed (APPROVE). Browser-checked off and on, empty Matterbridge with no account. Still open: Q7/Q10 answers and commands on real vacuums, password-protected Matterbridge. Not committed. Known flaky test: `connectionService.localSetup` B01 "different IP" can time out at 5 s in a full run and pass on rerun.
+
+---
+
 ## 2027-01-02 — Terminal tab runs all command-line tool commands (settings-popup item 17, branch feat/plugin-web-page, uncommitted, unmerged)
 
 **Task:** Wire the plugin web page Terminal tab to all command-line tool (`src/cli.ts`) commands, including start, stop and custom, run inside the running plugin; on for everyone, no opt-in setting (user decision). Task folder `workspace/plugin-terminal-cli/`.

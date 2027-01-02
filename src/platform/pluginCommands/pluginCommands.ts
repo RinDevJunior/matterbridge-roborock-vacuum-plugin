@@ -111,12 +111,15 @@ export class PluginCommands {
 			this.isAsking = true;
 		}
 		try {
+			// Never the parameters: they can hold private values
+			const action = name === 'custom' ? `custom ${request.options['method']}` : name;
 			if (command.actsOnVacuum) {
-				// Never the parameters: they can hold private values
-				const sent = name === 'custom' ? `custom ${request.options['method']}` : name;
-				this.sources.log.notice(`Terminal: ${sent} sent to ${chosen.name}`);
+				this.sources.log.notice(`Terminal: ${action} requested for ${chosen.name}`);
 			}
 			const answer = await runVacuumCommand(command, chosen, request.options, this.sources.roborockService);
+			if (command.actsOnVacuum && answer.failed) {
+				this.sources.log.notice(`Terminal: ${action} failed for ${chosen.name}`);
+			}
 			const known = [...devices, ...this.sources.discovery.devices];
 			return { ...answer, output: hidePrivateValues(answer.output, known) };
 		} finally {

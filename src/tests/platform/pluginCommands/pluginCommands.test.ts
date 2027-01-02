@@ -6,6 +6,7 @@ import type { ConsumableStatus } from '../../../model/ConsumableStatus.js';
 import { PluginCommands } from '../../../platform/pluginCommands/pluginCommands.js';
 import { readStatusPage } from '../../../platform/statusPage/statusPage.js';
 import type { StatusSources } from '../../../platform/statusPage/statusSnapshot.js';
+import { Q10RequestCode } from '../../../roborockCommunication/enums/Q10RequestCode.js';
 import { type Device, type DeviceModel, Protocol } from '../../../roborockCommunication/models/index.js';
 import type { DeviceConnection } from '../../../roborockCommunication/routing/deviceConnection.js';
 import type { RoborockService } from '../../../services/roborockService.js';
@@ -15,6 +16,7 @@ import {
 	makeArea,
 	makeDevice,
 	makeRobot,
+	makeSecretDevice,
 	makeSecretSources,
 	makeService,
 	makeSources,
@@ -608,11 +610,11 @@ describe('PluginCommands', () => {
 		});
 
 		it.each([
-			['start 2', 'Terminal: start sent to Downstairs'],
-			['stop 1', 'Terminal: stop sent to Upstairs'],
-			['pause 1', 'Terminal: pause sent to Upstairs'],
-			['resume 1', 'Terminal: resume sent to Upstairs'],
-			['ping 1', 'Terminal: ping sent to Upstairs'],
+			['start 2', 'Terminal: start requested for Downstairs'],
+			['stop 1', 'Terminal: stop requested for Upstairs'],
+			['pause 1', 'Terminal: pause requested for Upstairs'],
+			['resume 1', 'Terminal: resume requested for Upstairs'],
+			['ping 1', 'Terminal: ping requested for Upstairs'],
 		])('should write one notice for %s', async (line, notice) => {
 			const { sources, commands } = setup();
 
@@ -626,10 +628,55 @@ describe('PluginCommands', () => {
 
 			await commands.run(`custom 1 set_wifi {"psk":"hunter2-secret"}${flag}`);
 
-			expect(sources.log.notice).toHaveBeenCalledExactlyOnceWith('Terminal: custom set_wifi sent to Upstairs');
+			expect(sources.log.notice).toHaveBeenCalledExactlyOnceWith('Terminal: custom set_wifi requested for Upstairs');
 			for (const log of Object.values(sources.log)) {
 				expect(JSON.stringify(vi.isMockFunction(log) ? log.mock.calls : [])).not.toContain('hunter2');
 			}
+		});
+
+		it('should write a second notice when the vacuum is not connected', async () => {
+			const { sources, roborockService, commands } = setup(oneVacuum());
+			vi.mocked(roborockService.getDeviceConnection).mockReturnValue(asType<DeviceConnection>(undefined));
+
+			const answer = await commands.run('start');
+
+			expect(answer.failed).toBe(true);
+			expect(vi.mocked(sources.log.notice).mock.calls).toEqual([
+				['Terminal: start requested for Upstairs'],
+				['Terminal: start failed for Upstairs'],
+			]);
+		});
+
+		it.each([
+			['start', 'startCleaning' as const, 'start'],
+			['custom 1 get_prop ["hunter2-secret"]', 'getCustomMessage' as const, 'custom get_prop'],
+		])('should log the failure of "%s" without error text or parameters', async (line, method, action) => {
+			dispatcher[method].mockRejectedValueOnce(new Error('broken-pipe-detail'));
+			const { sources, commands } = setup(oneVacuum());
+
+			const answer = await commands.run(line);
+
+			expect(answer.failed).toBe(true);
+			expect(vi.mocked(sources.log.notice).mock.calls).toEqual([
+				[`Terminal: ${action} requested for Upstairs`],
+				[`Terminal: ${action} failed for Upstairs`],
+			]);
+			for (const log of Object.values(sources.log)) {
+				const calls = JSON.stringify(vi.isMockFunction(log) ? log.mock.calls : []);
+				expect(calls).not.toMatch(/broken-pipe-detail|hunter2/);
+			}
+		});
+
+		it('should write no notice when status fails', async () => {
+			vi.useFakeTimers();
+			dispatcher.getDeviceStatus.mockRejectedValueOnce(new Error('send failed'));
+			const { sources, commands } = setup();
+
+			const answer = await commands.run('status 1');
+			await vi.runAllTimersAsync();
+
+			expect(answer.failed).toBe(true);
+			expect(sources.log.notice).not.toHaveBeenCalled();
 		});
 
 		it('should write no notice for status', async () => {
@@ -752,6 +799,49 @@ describe('PluginCommands', () => {
 
 			expect(answers).toContain('[HIDDEN]');
 			expect(answers).not.toContain(SECRET_MARK);
+		});
+
+		it('should put no secret or network value in any answer of a Q10 vacuum', async () => {
+			const device = makeSecretDevice('a');
+			device.pv = 'B01';
+			device.specs.model = asType<DeviceModel>('roborock.vacuum.ss07');
+			const leaky = makeLeakyDispatcher(false);
+			const push = async () => {
+				fake.push(DUID, {
+					[Q10RequestCode.state]: ALL,
+					[Q10RequestCode.battery]: 50,
+					[Q10RequestCode.fan_power]: 2,
+					[Q10RequestCode.water_box_mode]: 1,
+					[Q10RequestCode.cleaning_reference]: 1,
+					[Q10RequestCode.networkinfo]: { ssid: 'HomeNet', ip: SECRET_IP },
+				});
+				fake.push(DUID, { [Q10RequestCode.multimap]: { data: [{ id: 1, name: ALL }] } });
+			};
+			leaky.getDeviceStatus.mockImplementation(push);
+			leaky.getMapInfoV2.mockImplementation(push);
+			const commands = new PluginCommands(
+				makeSources({
+					robots: [makeRobot(DOCKED, { device })],
+					roborockService: makeService({
+						getSupportedAreas: vi.fn().mockReturnValue([]),
+						getDeviceConnection: vi.fn(() =>
+							asType<DeviceConnection>({ clientRouter: fake.clientRouter, dispatcher: leaky }),
+						),
+					}),
+				}),
+			);
+
+			const answers: string[] = [];
+			for (const line of ['status', 'clean-mode', 'map-info', 'room-info']) {
+				const waiting = commands.run(line);
+				await vi.runAllTimersAsync();
+				answers.push((await waiting).output);
+			}
+
+			const all = answers.join('\n');
+			expect(all).toContain('"battery": 50');
+			expect(all).toContain('[HIDDEN]');
+			for (const value of [SECRET_MARK, SECRET_IP, 'HomeNet']) expect(all).not.toContain(value);
 		});
 
 		it('should put no device id in the answer when the vacuum requests fail', async () => {

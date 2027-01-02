@@ -108,6 +108,28 @@ function drawReport(report) {
 	pre.textContent = report;
 }
 
+/** Shows only that the page is turned off, and removes everything it showed before. */
+function showTurnedOff(notice) {
+	byId('summary').textContent = notice.title;
+	byId('version').textContent = 'Plugin';
+	byId('off').replaceChildren(noticeBox(notice, 'empty note'));
+	byId('off').hidden = false;
+	byId('tabs').hidden = true;
+	for (const tab of tabs) byId(tab.getAttribute('aria-controls')).hidden = true;
+	byId('vacuums').replaceChildren();
+	byId('rooms').replaceChildren();
+	byId('text').textContent = '';
+	clearedCount += 1; // an answer that is still on its way is dropped
+	showEmptyLog();
+}
+
+function leaveTurnedOff() {
+	if (byId('off').hidden) return;
+	byId('off').hidden = true;
+	byId('tabs').hidden = false;
+	openTab(tabs.find((tab) => tab.getAttribute('aria-selected') === 'true'));
+}
+
 /** Follows the theme of the Matterbridge page around us; without one the device setting applies. */
 function applyTheme() {
 	let theme = null;
@@ -140,7 +162,7 @@ function describeFailure(status) {
 	return 'The plugin could not answer. Look in the Matterbridge log.';
 }
 
-/** Returns true when the page got its data. */
+/** Returns true when the page got its data, false on a failure or when the page is turned off. */
 async function load() {
 	let response;
 	try {
@@ -158,11 +180,20 @@ async function load() {
 		const answer = await response.text();
 		const data = JSON.parse(answer);
 		if (answer !== lastAnswer) {
-			byId('summary').textContent = data.summary;
-			byId('version').textContent = `Plugin ${data.version}`;
-			drawVacuums(data);
-			drawRooms(data);
+			if (data.disabled) {
+				showTurnedOff(data.notice);
+			} else {
+				leaveTurnedOff();
+				byId('summary').textContent = data.summary;
+				byId('version').textContent = `Plugin ${data.version}`;
+				drawVacuums(data);
+				drawRooms(data);
+			}
 			lastAnswer = answer;
+		}
+		if (data.disabled) {
+			showProblem('');
+			return false; // false: ask again only every 30 seconds
 		}
 		drawReport(data.report);
 		showProblem('');

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HELP_TEXT } from '../../cli/help.js';
 import { VACUUM_COMMANDS, type VacuumCommandContext } from '../../cli/vacuumCommands.js';
-import { Protocol, type Scene } from '../../roborockCommunication/models/index.js';
+import { Q7RequestCode } from '../../roborockCommunication/enums/Q7RequestCode.js';
+import { Q10RequestCode } from '../../roborockCommunication/enums/Q10RequestCode.js';
+import { type DeviceModel, type DeviceSpecs, Protocol, type Scene } from '../../roborockCommunication/models/index.js';
 import { RequestMessage } from '../../roborockCommunication/models/requestMessage.js';
 import type { AbstractMessageDispatcher } from '../../roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.js';
 import { createFakeRouter, makeCommandContext } from '../helpers/commandContext.js';
@@ -11,6 +13,7 @@ import {
 	buildLegacyMapBuffer,
 	type LegacyMapFixtureOptions,
 } from '../helpers/legacyMapFixture.js';
+import { makeDevice } from '../helpers/statusSources.js';
 import { asPartial, asType } from '../helpers/testUtils.js';
 
 const BAD_PARAMS = 'The parameters must be a JSON list or object, for example ["get_status"].';
@@ -308,6 +311,7 @@ describe('VACUUM_COMMANDS', () => {
 
 				expect(printed()).toContain('Auto-exclusion summary:');
 				expect(output.log).toHaveBeenLastCalledWith('The map pictures are saved only by the command-line tool.');
+				expect(printed()).not.toMatch(/\.grid\.txt|\.ppm|gridChar/);
 				expect(printed()).not.toContain('Wrote');
 				expect(fake.listeners.size).toBe(0);
 			});
@@ -315,7 +319,11 @@ describe('VACUUM_COMMANDS', () => {
 			it('should save five files when files can be saved', async () => {
 				const saveFile = vi.fn();
 
-				await runWithMap(saveFile);
+				const { printed } = await runWithMap(saveFile);
+
+				for (const text of ['.grid.txt/.ppm files below', "gridChar='g'", 'sanity-check against the .ppm']) {
+					expect(printed()).toContain(text);
+				}
 
 				const names = saveFile.mock.calls.map(([name]) => String(name).replace(/-\d+\./, '.'));
 				expect(names).toEqual(
@@ -324,6 +332,200 @@ describe('VACUUM_COMMANDS', () => {
 					),
 				);
 			});
+		});
+	});
+
+	describe.each([
+		['Q7', 'roborock.vacuum.sc05'],
+		['Q10', 'roborock.vacuum.ss07'],
+	])('%s vacuum', (kind, model) => {
+		const isQ7 = kind === 'Q7';
+		const STATUS = isQ7
+			? { [Q7RequestCode.query_response]: { method: 'prop.get', data: { status: 5, quantity: 80 } } }
+			: { [Q10RequestCode.state]: 5, [Q10RequestCode.battery]: 80 };
+		const STATUS_FIELDS = isQ7 ? { status: 5, quantity: 80 } : { state: 5, battery: 80 };
+
+		function setup(answers: Record<number, unknown>[] = []) {
+			vi.useFakeTimers();
+			const fake = createFakeRouter();
+			const send = vi.fn(async () => {
+				for (const answer of answers) fake.push('duid-1', answer);
+			});
+			const requests = { getDeviceStatus: send, getMapInfoV2: send, getCleanModeData: vi.fn() };
+			const device = makeDevice('duid-1', {
+				pv: 'B01',
+				specs: asPartial<DeviceSpecs>({ model: asType<DeviceModel>(model) }),
+			});
+			const made = makeCommandContext({
+				device,
+				dispatcher: dispatcherOf(requests),
+				clientRouter: fake.clientRouter,
+			});
+			const start = async (name: string) => {
+				const running = run(name, made.context);
+				await vi.advanceTimersByTimeAsync(6_000);
+				await running;
+			};
+			return { ...made, fake, requests, start };
+		}
+
+		it('should print the status fields', async () => {
+			const { start, output, fake, requests } = setup([STATUS]);
+
+			await start('status');
+
+			expect(output.log).toHaveBeenLastCalledWith(JSON.stringify(STATUS_FIELDS, null, 2));
+			expect(requests.getDeviceStatus).toHaveBeenCalledExactlyOnceWith('duid-1');
+			expect(fake.listeners.size).toBe(0);
+		});
+
+		it.each(['status', 'clean-mode', 'map-info'])('should say %s got no answer in time', async (name) => {
+			const { start, output, fake } = setup();
+
+			await start(name);
+
+			expect(output.log).toHaveBeenLastCalledWith('No response received within timeout.');
+			expect(fake.listeners.size).toBe(0);
+		});
+
+		it('should print the real clean mode numbers', async () => {
+			const answer = isQ7
+				? {
+						[Q7RequestCode.query_response]: {
+							method: 'prop.get',
+							data: { wind: 3, water: 2, mode: 1, clean_path_preference: 4 },
+						},
+					}
+				: {
+						[Q10RequestCode.fan_power]: 3,
+						[Q10RequestCode.water_box_mode]: 2,
+						[Q10RequestCode.cleaning_reference]: 1,
+					};
+			const { start, output, requests } = setup([answer]);
+
+			await start('clean-mode');
+
+			expect(output.log.mock.calls.slice(1)).toEqual([
+				['  suction_power:', 3],
+				['  water_flow:   ', 2],
+				['  clean_mode:   ', 1],
+				['  mop_route:    ', isQ7 ? 4 : '(not reported)'],
+			]);
+			expect(requests.getCleanModeData).not.toHaveBeenCalled();
+		});
+
+		it('should say which clean mode values are not reported', async () => {
+			const { start, output } = setup([STATUS]);
+
+			await start('clean-mode');
+
+			expect(output.log.mock.calls.slice(1).map(([, value]) => value)).toEqual(Array(4).fill('(not reported)'));
+		});
+
+		it('should list the floors', async () => {
+			const answer = isQ7
+				? {
+						[Q7RequestCode.query_response]: {
+							method: 'service.get_map_list',
+							data: {
+								map_list: [
+									{ id: 11, name: 'Ground', cur: true },
+									{ id: 12, cur: false },
+								],
+							},
+						},
+					}
+				: { [Q10RequestCode.multimap]: { data: [{ mapFlag: 11, name: 'Ground' }, { id: 12 }] } };
+			const { start, output, printed } = setup([answer]);
+
+			await start('map-info');
+
+			expect(output.log).toHaveBeenCalledWith(`  11  Ground${isQ7 ? ' [ACTIVE]' : ''}`);
+			expect(output.log).toHaveBeenCalledWith('  12  (unnamed)');
+			expect(printed()).toContain('Type room-info');
+			expect(printed()).not.toContain('Raw response');
+		});
+
+		it('should say there are no floors when the list is empty', async () => {
+			const answer = isQ7
+				? { [Q7RequestCode.query_response]: { method: 'service.get_map_list', data: { map_list: [] } } }
+				: { [Q10RequestCode.multimap]: { data: [] } };
+			const { start, output } = setup([answer]);
+
+			await start('map-info');
+
+			expect(output.log).toHaveBeenCalledWith('  (none)');
+		});
+	});
+
+	describe('V1 vacuum, unchanged commands', () => {
+		function setup(answers: unknown[]) {
+			const fake = createFakeRouter();
+			const push = async () => {
+				for (const result of answers) fake.push('duid-1', { [Protocol.rpc_response]: { result } });
+			};
+			const requests = {
+				getDeviceStatus: vi.fn(push),
+				getMapInfoV2: vi.fn().mockResolvedValue(undefined),
+				getRoomMapV2: vi.fn(push),
+				getCleanModeData: vi.fn().mockResolvedValue({ suctionPower: 102, waterFlow: 201, distance_off: 0 }),
+			};
+			const made = makeCommandContext({ dispatcher: dispatcherOf(requests), clientRouter: fake.clientRouter });
+			return { ...made, requests };
+		}
+
+		it('should print the raw status object', async () => {
+			const { context, output, requests } = setup([[{ state: 8, battery: 100, msg_seq: 1 }]]);
+
+			await run('status', context);
+
+			expect(requests.getDeviceStatus).toHaveBeenCalledExactlyOnceWith('duid-1');
+			expect(output.log).toHaveBeenLastCalledWith(JSON.stringify({ state: 8, battery: 100, msg_seq: 1 }, null, 2));
+		});
+
+		it('should print the clean mode from the dispatcher', async () => {
+			const { context, output, requests } = setup([]);
+
+			await run('clean-mode', context);
+
+			expect(requests.getCleanModeData).toHaveBeenCalledExactlyOnceWith('duid-1');
+			expect(output.log.mock.calls).toEqual([
+				['Clean mode for device duid-1:\n'],
+				['  suction_power: 102'],
+				['  water_flow:    201'],
+				['  distance_off:  0'],
+				['  mop_route:     (not supported)'],
+				['  sequence_type: (not supported)'],
+			]);
+		});
+
+		it('should print the room mapping', async () => {
+			const { context, output, requests } = setup([[[16, '123', 1]]]);
+
+			await run('room-info', context);
+
+			expect(requests.getRoomMapV2).toHaveBeenCalledExactlyOnceWith('duid-1', -1);
+			expect(requests.getMapInfoV2).not.toHaveBeenCalled();
+			expect(output.log).toHaveBeenLastCalledWith(JSON.stringify([[16, '123', 1]], null, 2));
+		});
+
+		it('should print the maps with the active one and the raw response', async () => {
+			const info = { map_info: [{ mapFlag: 0, name: 'Ground' }] };
+			const { context, output, requests } = setup([]);
+			const fake = createFakeRouter();
+			requests.getDeviceStatus.mockImplementation(async () => {
+				fake.push('duid-1', { [Protocol.rpc_response]: { result: [info] } });
+				fake.push('duid-1', { [Protocol.rpc_response]: { result: [{ map_status: 3 }] } });
+			});
+			context.connect = vi
+				.fn()
+				.mockResolvedValue({ clientRouter: fake.clientRouter, dispatcher: dispatcherOf(requests) });
+
+			await run('map-info', context);
+
+			expect(requests.getMapInfoV2).toHaveBeenCalledExactlyOnceWith('duid-1');
+			expect(output.log).toHaveBeenCalledWith('  0  Ground [ACTIVE]');
+			expect(output.log).toHaveBeenLastCalledWith(JSON.stringify(info, null, 2));
 		});
 	});
 });

@@ -66,6 +66,16 @@ export const PAGE_NOTICES: Readonly<Record<Exclude<PageState, 'running'>, PageNo
 	},
 };
 
+export const PAGE_OFF_NOTICE: PageNotice = {
+	title: 'The plugin web page is turned off',
+	text: 'It shows no data and runs no commands.',
+	steps: [
+		'In Matterbridge, open the settings of this plugin.',
+		'Under "Advanced and experimental", turn on "Enable the plugin web page".',
+		'Click Confirm, then open this page again.',
+	],
+};
+
 export const MISSING_TEXTS: Readonly<Record<MissingReason, string>> = {
 	notSupported: 'This model is not supported.',
 	notSelected: 'It is not ticked in the vacuum list in the plugin settings.',

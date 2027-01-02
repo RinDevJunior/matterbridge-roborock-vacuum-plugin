@@ -55,7 +55,7 @@ describe('hidePrivateValues', () => {
 		expect(result).toContain('[HIDDEN]');
 	});
 
-	it('should keep the network address start, the IP, the Wi-Fi name and numbers in a network answer', () => {
+	it('should hide the Wi-Fi name and half of each address in a network answer', () => {
 		const answer = [
 			'  ssid:  Home WiFi 5G',
 			'  ip:    192.168.1.23',
@@ -66,13 +66,53 @@ describe('hidePrivateValues', () => {
 
 		expect(hide(answer)).toBe(
 			[
-				'  ssid:  Home WiFi 5G',
-				'  ip:    192.168.1.23',
+				'  ssid:  [HIDDEN]',
+				'  ip:    192.168.*.*',
 				'  mac:   b0:4a:39:**:**:**',
 				'  bssid: B0:4A:39:**:**:**',
 				'  rssi:  -52 dBm',
 			].join('\n'),
 		);
+	});
+
+	it.each([0, 1, 2])('should hide the network values of a custom answer at escaping depth %s', (depth) => {
+		let answer = JSON.stringify({
+			ssid: 'My "Home" WiFi',
+			wifiName: 'Second Net',
+			ip: '192.168.1.23',
+			bssid: 'b0:4a:39:aa:bb:cc',
+			rssi: -50,
+		});
+		for (let level = 0; level < depth; level++) answer = JSON.stringify({ extra: answer });
+
+		const result = hide(answer);
+
+		for (const value of ['Home', 'Second Net', '1.23', 'aa:bb:cc']) expect(result).not.toContain(value);
+		expect(result).toContain('192.168.*.*');
+		expect(result).toContain('-50');
+	});
+
+	it('should hide a printed Wi-Fi name that has quotes and spaces', () => {
+		expect(hide('  ssid:  Bob\'s "own" net')).toBe('  ssid:  [HIDDEN]');
+	});
+
+	it.each([
+		'02.29.02',
+		'02.04.01.12',
+		'3.11.9',
+		'192.168.1.256',
+		'1.2.3.4.5',
+		'the bssid of the router',
+		'  ssid:  undefined',
+	])('should leave "%s" as it is', (text) => {
+		expect(hide(text)).toBe(text);
+	});
+
+	it.each([
+		['http://192.168.1.23:80/x', 'http://192.168.*.*:80/x'],
+		['The vacuum is at 10.0.12.254.', 'The vacuum is at 10.0.*.*.'],
+	])('should mask the address in "%s"', (text, expected) => {
+		expect(hide(text)).toBe(expected);
 	});
 
 	it('should hide the second half of an address written with dashes', () => {
