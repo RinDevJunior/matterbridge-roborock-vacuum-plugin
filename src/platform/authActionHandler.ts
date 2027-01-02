@@ -4,7 +4,10 @@ import type { AnsiLogger } from 'matterbridge/logger';
 import type NodePersist from 'node-persist';
 
 import { getBaseUrl } from '../initialData/regionUrls.js';
-import type { RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
+import type {
+	AuthenticationConfiguration,
+	RoborockPluginPlatformConfig,
+} from '../model/RoborockPluginPlatformConfig.js';
 import { RoborockAuthGateway } from '../roborockCommunication/adapters/RoborockAuthGateway.js';
 import { RoborockAuthenticateApi } from '../roborockCommunication/api/authClient.js';
 import type { UserData } from '../roborockCommunication/models/index.js';
@@ -21,6 +24,9 @@ export const VERIFY_CODE_ACTION = 'verifyCode';
 
 const VERIFICATION_CODE_PATTERN = /^\d{6}$/;
 
+/** The account details saved to the plugin config after a successful login. */
+export type LoginSettings = Pick<AuthenticationConfiguration, 'username' | 'region' | 'authenticationMethod'>;
+
 /**
  * Handles the SEND CODE / VERIFY frontend buttons. Builds a short-lived auth pipeline per action
  * from the existing auth classes; never throws.
@@ -31,6 +37,7 @@ export class AuthActionHandler {
 		private readonly getPersistanceStorage: () => NodePersist.LocalStorage,
 		private readonly toastMessage: WssSendSnackbarMessage,
 		private readonly requestRestart: () => void,
+		private readonly saveLoginSettings: (login: LoginSettings) => void,
 		private readonly log: AnsiLogger,
 	) {}
 
@@ -57,21 +64,21 @@ export class AuthActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Auth action "${action}" failed: ${message}`);
-			this.toastMessage(`Unexpected error: ${message}`, 10000, 'error');
+			this.toastMessage(`Unexpected error: ${message}`, 10, 'error');
 		}
 	}
 
 	private async sendVerificationCode(formData: PlatformConfig | undefined): Promise<void> {
 		const { username, region } = this.resolveAuth(formData);
 		if (username === '') {
-			this.toastMessage('Enter your Roborock email address / phone number first.', 8000, 'error');
+			this.toastMessage('Enter your Roborock email address / phone number first.', 8, 'error');
 			return;
 		}
 
 		const { verificationCodeService } = await this.createPipeline(region);
 		if (await verificationCodeService.isRateLimited()) {
 			const wait = await verificationCodeService.getRemainingWaitTime();
-			this.toastMessage(`Please wait ${wait} seconds before requesting another code.`, 8000, 'warning');
+			this.toastMessage(`Please wait ${wait} seconds before requesting another code.`, 8, 'warning');
 			return;
 		}
 
@@ -80,26 +87,26 @@ export class AuthActionHandler {
 			await verificationCodeService.recordCodeRequest(username);
 			this.toastMessage(
 				`Verification code sent to ${username}. Enter it in the code field and press VERIFY.`,
-				10000,
+				10,
 				'success',
 			);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Sending verification code to ${username} (region ${region}) failed: ${message}`);
-			this.toastMessage(`Failed to send verification code: ${message}`, 10000, 'error');
+			this.toastMessage(`Failed to send verification code: ${message}`, 10, 'error');
 		}
 	}
 
 	private async verifyCode(value: string | undefined, formData: PlatformConfig | undefined): Promise<void> {
 		const { username, region } = this.resolveAuth(formData);
 		if (username === '') {
-			this.toastMessage('Enter your Roborock email address / phone number first.', 8000, 'error');
+			this.toastMessage('Enter your Roborock email address / phone number first.', 8, 'error');
 			return;
 		}
 
 		const code = (value ?? '').trim();
 		if (!VERIFICATION_CODE_PATTERN.test(code)) {
-			this.toastMessage('Enter the 6-digit verification code.', 8000, 'error');
+			this.toastMessage('Enter the 6-digit verification code.', 8, 'error');
 			return;
 		}
 
@@ -112,7 +119,7 @@ export class AuthActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Verification code login for ${username} (region ${region}) failed: ${message}`);
-			this.toastMessage(`Login failed: ${message}`, 10000, 'error');
+			this.toastMessage(`Login failed: ${message}`, 10, 'error');
 			return;
 		}
 
@@ -123,7 +130,26 @@ export class AuthActionHandler {
 			this.log.warn(`Clearing verification code request state failed: ${message}`);
 		}
 
-		this.toastMessage('Login successful. Restart Matterbridge to load your devices.', 10000, 'success');
+		try {
+			this.saveLoginSettings({
+				username,
+				region: region as LoginSettings['region'],
+				authenticationMethod: 'VerificationCode',
+			});
+			this.toastMessage(
+				'Login successful and account saved. Click Confirm, then restart Matterbridge to load your devices.',
+				10,
+				'success',
+			);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			this.log.warn(`Saving the account settings failed: ${message}`);
+			this.toastMessage(
+				'Login successful, but the account settings were not saved. Click Confirm, then restart Matterbridge.',
+				10,
+				'warning',
+			);
+		}
 		this.requestRestart();
 	}
 

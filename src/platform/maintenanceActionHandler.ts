@@ -42,7 +42,7 @@ export class MaintenanceActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Maintenance action "${action}" failed: ${message}`);
-			this.toastMessage(`Unexpected error: ${message}`, 10000, 'error');
+			this.toastMessage(`Unexpected error: ${message}`, 10, 'error');
 		}
 	}
 
@@ -52,10 +52,10 @@ export class MaintenanceActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Deleting the saved login failed: ${message}`);
-			this.toastMessage(`Failed to delete the saved login: ${message}`, 10000, 'error');
+			this.toastMessage(`Failed to delete the saved login: ${message}`, 10, 'error');
 			return;
 		}
-		this.toastMessage('Saved login deleted. Restart Matterbridge to log in again.', 10000, 'success');
+		this.toastMessage('Saved login deleted. Restart Matterbridge to log in again.', 10, 'success');
 		this.requestRestart();
 	}
 
@@ -72,10 +72,10 @@ export class MaintenanceActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Error clearing persistence storage: ${message}`);
-			this.toastMessage(`Failed to clear storage: ${message}`, 10000, 'error');
+			this.toastMessage(`Failed to clear storage: ${message}`, 10, 'error');
 			return;
 		}
-		this.toastMessage('Storage cleared. Restart Matterbridge, then log in again.', 10000, 'success');
+		this.toastMessage('Storage cleared. Restart Matterbridge, then log in again.', 10, 'success');
 		this.requestRestart();
 	}
 }

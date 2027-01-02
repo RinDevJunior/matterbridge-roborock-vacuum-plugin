@@ -102,7 +102,7 @@ describe('MaintenanceActionHandler', () => {
 			// Assert
 			expect(userDataRepository.clearUserData).toHaveBeenCalledTimes(1);
 			expect(mockToast).toHaveBeenCalledTimes(1);
-			expect(mockToast).toHaveBeenCalledWith(expect.any(String), 10000, 'success');
+			expect(mockToast).toHaveBeenCalledWith(expect.any(String), 10, 'success');
 			expect(mockRestart).toHaveBeenCalledTimes(1);
 			expect(clearSpy).not.toHaveBeenCalled();
 		});
@@ -114,7 +114,7 @@ describe('MaintenanceActionHandler', () => {
 			const handled = await instance.handle(RE_LOGIN_ACTION);
 			// Assert
 			expect(handled).toBe(true);
-			expect(mockToast).toHaveBeenCalledWith('Failed to delete the saved login: disk full', 10000, 'error');
+			expect(mockToast).toHaveBeenCalledWith('Failed to delete the saved login: disk full', 10, 'error');
 			expect(mockLogger.error).toHaveBeenCalled();
 			expect(mockRestart).not.toHaveBeenCalled();
 		});
@@ -129,7 +129,7 @@ describe('MaintenanceActionHandler', () => {
 			// Assert
 			expect(clearSpy).toHaveBeenCalledTimes(1);
 			expect(mockUnregister).toHaveBeenCalledTimes(1);
-			expect(mockToast).toHaveBeenCalledWith(expect.any(String), 10000, 'success');
+			expect(mockToast).toHaveBeenCalledWith(expect.any(String), 10, 'success');
 			expect(mockRestart).toHaveBeenCalledTimes(1);
 			const clearOrder = clearSpy.mock.invocationCallOrder[0] ?? 0;
 			const unregisterOrder = mockUnregister.mock.invocationCallOrder[0] ?? 0;
@@ -189,7 +189,7 @@ describe('MaintenanceActionHandler', () => {
 			await instance.handle(CLEAR_STORAGE_ACTION);
 			// Assert
 			expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('Error clearing persistence storage'));
-			expect(mockToast).toHaveBeenCalledWith('Failed to clear storage: locked', 10000, 'error');
+			expect(mockToast).toHaveBeenCalledWith('Failed to clear storage: locked', 10, 'error');
 			expect(mockUnregister).not.toHaveBeenCalled();
 			expect(mockRestart).not.toHaveBeenCalled();
 		});
@@ -200,7 +200,7 @@ describe('MaintenanceActionHandler', () => {
 			// Act
 			await instance.handle(CLEAR_STORAGE_ACTION);
 			// Assert
-			expect(mockToast).toHaveBeenCalledWith('Failed to clear storage: registry busy', 10000, 'error');
+			expect(mockToast).toHaveBeenCalledWith('Failed to clear storage: registry busy', 10, 'error');
 			expect(mockRestart).not.toHaveBeenCalled();
 		});
 

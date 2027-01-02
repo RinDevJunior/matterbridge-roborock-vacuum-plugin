@@ -80,8 +80,8 @@ Requires matterbridge@3.11.8
 
 1. Open the plugin settings and enter your Roborock account. Choose the **Email code** authentication method.
 2. Press **SEND CODE** to email a 6-digit code to your Roborock account.
-3. Enter the code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
-4. Click **Confirm** to close the settings, then restart Matterbridge when it asks you to.
+3. Enter the code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your email, region and authentication method. The settings stay open.
+4. Click **Confirm** to close the settings and save any other changes, then restart Matterbridge when it asks you to. If you closed the settings with **Cancel** instead, reload the web page before you open them again.
 
 ### Pair with your Home app
 

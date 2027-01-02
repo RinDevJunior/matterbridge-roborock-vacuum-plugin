@@ -12,8 +12,11 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
 - [ ] T4 **Q10 RvcOperationalState badge follow-up (issue #166 residual)** — Q10 raw 101/103 can still show "Error" on the Matter RvcOperationalState badge; may need stateResolver.ts or function.ts
+- [~] T107 **Settings popup bugs: VERIFY keeps typed values, messages close in seconds, login works before first restart** — VERIFY `buttonSave` false and plugin saves email/region/login method after login; all snackbar timeouts in seconds; storage opened before any button action; email trimmed; reviewer APPROVE; VERIFY and message timeout checked live 2027-01-02; uncommitted, unmerged (branch fix/settings-popup-login-bugs)
 
 ### Check on real device
+
+- [ ] T108 **Settings popup bug fixes (T107): live check of login before first restart** — VERIFY and message timeout passed live 2027-01-02. SEND CODE/VERIFY on a freshly added plugin is not checked. **Why pending:** needs a fresh plugin install. **Revisit when:** before the release that ships T107.
 
 ### Waiting for your decision
 
@@ -27,6 +30,8 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T12 **Q10 S5+ battery reading investigation (postponed 2026-07-11)** — see `workspace/investigate-battery-capacity-q10/answer.md`; open: 10+ min debug log spanning a battery change, confirm `refreshInterval` and local vs MQTT-only mode, ask whether restart un-sticks the value. **Why deferred:** a debug log spanning a battery change is needed. **Revisit when:** that log is available.
 - [ ] T13 **ChangeToMode(Mapping) support** — deferred; no dispatcher command across V1-protocol devices. **Why deferred:** no command exists to start a mapping run on V1-protocol devices. **Revisit when:** such a command is found.
 - [ ] T14 **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running. **Why deferred:** not recorded; it was skipped. **Revisit when:** the user asks for it.
+- [ ] T109 **`as` cast in `module.onAction.test.ts:261`** — replace with a typed fake. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** that test file is next edited.
+- [ ] T110 **Settings popup enhancement ideas (rjsf)** — remaining ideas in `workspace/rjsf-settings-ui/answer.md`. **Why deferred:** user chose to fix the popup bugs first (T107). **Revisit when:** T107 is merged.
 - [ ] T15 **External room list R2 (deferred per user)** — deterministic `"Room {id}"` fallback in `getSupportedAreas.ts`. **Why deferred:** user preference; no further reason recorded. **Revisit when:** the user asks for it.
 - [ ] T16 **B01 currentPose Phase 2 (deferred)** — `roomMatrix` pixel-to-room decode once Q10 wire layout confirmed. **Why deferred:** real Q10 data is needed to confirm the map layout. **Revisit when:** the `roomMatrix` layout is confirmed.
 - [ ] T17 **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed. **Why deferred:** only to be applied if needed; no condition recorded. **Revisit when:** room names are missing on the push path.

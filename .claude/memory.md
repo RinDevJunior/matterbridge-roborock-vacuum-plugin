@@ -46,7 +46,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - Import cycles (Jan 2027, planned): `dist/` has none; source cycles are missing `import type`. Check via oxlint
   `import/no-cycle` (already in CI lint), no custom script. Handler-context refactor skipped: high churn, no gain.
 - Q7 has zero brush/filter/consumable data source at any layer (`Q7RequestCode.ts` string-prop system, no numeric DPS keyspace) — permanent exclusion for any consumable-monitoring feature, not a gap to fill later.
-- Filter monitoring → Q10 (Nov 4, 2026 plan): `ConsumableStatus` gets optional `filterConditionPercent` (DP127 `filter_life`, assumed already a 0-100 percent, not elapsed-sec like V1) + `resolveFilterConditionPercent()` merges both shapes; gate widened to `isV1Device||isQ10Device`. DP127/DP22 semantics unverified on real hardware — see `workspace/filter-monitoring-q10/plan.md`.
+- Settings popup (Jan 2, 2027): `PlatformConfigManager.username` returns the trimmed email; `loadUserData` compares both sides trimmed. Saved config and login are not rewritten.
 - Log privacy (Jan 2027, planned): secrets redacted by key name always (`share/logSafety.ts`); `sanitizeSensitiveLogs` covers personal data only; `FilterLogger` level-gates (delegate, global callback, log file).
 - Send/poll (Jan 2027): `PollingService` gates `get_status` (2.5s; push-triggered deferred, not dropped).
   Startup (planned): handlers on → home data → polling + one immediate status/filter read, so live wins over cloud.
@@ -76,7 +76,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- Things to avoid — bugs found, anti-patterns, footguns -->
 
-- CI skip (`scripts/detect-ci-changes.mjs`) masks only listed version fields; a bump that writes a version to a new place runs full CI until added.
+- **node-persist before first start (Jan 2, 2027):** `persist.init()` only runs in `onStart`; buttons before that throw in `setItem`. Use memoised `initStorage()`, never a second `init()`.
 - Confirming a switch back by `map_status` proves nothing if the first switch was never confirmed.
 - `container.destroy()` does not cancel a running `resolveInitialAreas`; restore steps are lost on shutdown.
 - The constructor fills missing sections, so test fixtures on the old layout still pass while their settings are ignored.
@@ -107,7 +107,8 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- Notes about specific modules, non-obvious behaviors -->
 
-- `roomNameNormalizer.ts` (b01): pure module, no imports. `normalizeB01RoomName(roomName, roomTypeId?, roomId?)` returns non-empty; callers may still chain `|| fallback`. `rr_other` (typeId 0) always resolves to `Room ${roomId}`.
+- Matterbridge popup (3.11.9): `buttonSave` saves the values from popup open (no validation); snackbar `timeout` is in seconds;
+  a plugin `saveConfig` does not refresh the plugin list, so a reopened popup is stale until page reload.
 - Q10 map format: python-roborock's `lz4_block_decompress` (`b01_q10_map_parser.py:190-237`) is a hand-rolled zero-dep LZ4 _block_-format decoder, NOT a call into the Python `lz4` package — no size param, decodes until input exhausted.
 - ioBroker's Q10 parser lives at `ioBroker.roborock/src/lib/map/q10/Q10YxMapParser.ts` (not `b01/`) — a structurally different "YxMap" format (28-byte header, version/pixLen/pixLzLen fields) vs python-roborock's `01 01`+offset-27/29 layout; only LZ4-block-format + big-endian u16 width/height are cross-corroborated.
 - Q10 fix: `b01MapParser.ts.parseRoomsFromEncryptedBinary` routes `0x01 0x01` payloads to `b01Q10MapParser.ts`/`lz4BlockDecompressor.ts` (zero-dep); Q7 AES+zlib untouched. `0x02 0x01` trace packets → `b01Q10TraceParser.ts` (`parseQ10TracePacket` → `B01MapInfo.currentPose` = last point; rooms/mapId/roomMatrix empty).

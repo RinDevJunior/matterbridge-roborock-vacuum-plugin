@@ -81,7 +81,7 @@ export class PlatformConfigManager {
 	// ─── Authentication Configuration ─────────────────────────────────────────────
 
 	public get username(): string {
-		return this.config.authentication.username;
+		return this.config.authentication.username?.trim() ?? '';
 	}
 
 	public get password(): string {

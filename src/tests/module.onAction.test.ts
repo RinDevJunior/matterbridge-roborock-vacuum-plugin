@@ -1,14 +1,26 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { MatterbridgeDynamicPlatform, type PlatformConfig, type PlatformMatterbridge } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import NodePersist from 'node-persist';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import {
 	createDefaultSettingsSections,
 	type RoborockPluginPlatformConfig,
 } from '../model/RoborockPluginPlatformConfig.js';
 import { RoborockMatterbridgePlatform } from '../module.js';
-import { createMockLogger } from './helpers/testUtils.js';
+import type { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
+import { asType, createMockLocalStorage, createMockLogger } from './helpers/testUtils.js';
 import { asPartial } from './testUtils.js';
+
+/** node-persist LocalStorage with the interval stop methods that its typings do not declare. */
+type StoppableStorage = NodePersist.LocalStorage & {
+	stopWriteQueueInterval(): void;
+	stopExpiredKeysInterval(): void;
+};
 
 function createMockMatterbridge(): PlatformMatterbridge {
 	return asPartial<PlatformMatterbridge>({
@@ -44,11 +56,15 @@ function createFormData(): PlatformConfig {
 describe('RoborockMatterbridgePlatform.onAction', () => {
 	let mockLogger: AnsiLogger;
 	let platform: RoborockMatterbridgePlatform;
+	let snackbar: Mock<WssSendSnackbarMessage>;
 
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockLogger = createMockLogger();
 		platform = new RoborockMatterbridgePlatform(createMockMatterbridge(), mockLogger, createMockConfig());
+		platform.persist = createMockLocalStorage({ init: vi.fn().mockResolvedValue(undefined) });
+		snackbar = vi.fn<WssSendSnackbarMessage>();
+		platform['snackbarMessage'] = snackbar;
 	});
 
 	afterEach(() => {
@@ -116,6 +132,137 @@ describe('RoborockMatterbridgePlatform.onAction', () => {
 			await platform.onAction('reLogin', undefined, 'root_authentication');
 			// Assert
 			expect(emailSpy).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('storage initialisation', () => {
+		it('should call persist.init before the auth handler runs', async () => {
+			// Arrange
+			const init = vi.mocked(platform.persist.init);
+			const handleSpy = vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(true);
+			// Act
+			await platform.onAction('sendVerificationCode', undefined, 'id', createFormData());
+			// Assert
+			expect(init).toHaveBeenCalledTimes(1);
+			expect(init.mock.invocationCallOrder[0]).toBeLessThan(handleSpy.mock.invocationCallOrder[0] ?? 0);
+		});
+
+		it('should call persist.init only once when two actions run in a row', async () => {
+			// Arrange
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(true);
+			// Act
+			await platform.onAction('sendVerificationCode', undefined, 'id', createFormData());
+			await platform.onAction('verifyCode', '123456', 'id', createFormData());
+			// Assert
+			expect(platform.persist.init).toHaveBeenCalledTimes(1);
+		});
+
+		it('should call persist.init only once when an action runs before the startup storage step', async () => {
+			// Arrange
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(true);
+			// Act
+			await platform.onAction('sendVerificationCode', undefined, 'id', createFormData());
+			await platform['initStorage']();
+			// Assert
+			expect(platform.persist.init).toHaveBeenCalledTimes(1);
+		});
+
+		it('should show an unexpected error toast, log it and run no handler when the storage cannot open', async () => {
+			// Arrange
+			vi.mocked(platform.persist.init).mockRejectedValueOnce(new Error('disk locked'));
+			const errorSpy = vi.spyOn(platform.log, 'error');
+			const authSpy = vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(true);
+			const maintenanceSpy = vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(true);
+			const emailSpy = vi.spyOn(platform['emailActionHandler'], 'handle').mockResolvedValue(true);
+			// Act
+			await platform.onAction('verifyCode', '123456', 'id', createFormData());
+			// Assert
+			expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('disk locked'));
+			expect(snackbar).toHaveBeenCalledWith('Unexpected error: disk locked', 10, 'error');
+			expect(authSpy).not.toHaveBeenCalled();
+			expect(maintenanceSpy).not.toHaveBeenCalled();
+			expect(emailSpy).not.toHaveBeenCalled();
+		});
+
+		it('should retry persist.init on the next action and reach the handler after a failed open', async () => {
+			// Arrange
+			vi.mocked(platform.persist.init).mockRejectedValueOnce(new Error('disk locked'));
+			vi.spyOn(platform.log, 'error');
+			const authSpy = vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(true);
+			await platform.onAction('verifyCode', '123456', 'id', createFormData());
+			// Act
+			await platform.onAction('verifyCode', '123456', 'id', createFormData());
+			// Assert
+			expect(platform.persist.init).toHaveBeenCalledTimes(2);
+			expect(authSpy).toHaveBeenCalledTimes(1);
+			expect(authSpy).toHaveBeenCalledWith('verifyCode', '123456', expect.anything());
+		});
+
+		it('should keep a value written by an action when the real storage opens on the first action', async () => {
+			// Arrange
+			const dir = await mkdtemp(join(tmpdir(), 'roborock-onaction-'));
+			const storage = asType<StoppableStorage>(NodePersist.create({ dir }));
+			platform.persist = storage;
+			vi.spyOn(platform['authActionHandler'], 'handle').mockImplementation(async () => {
+				await platform.persist.setItem('sessionId', 'x');
+				return true;
+			});
+			try {
+				// Act
+				await platform.onAction('sendVerificationCode', undefined, 'id', createFormData());
+				// Assert
+				expect(await storage.getItem('sessionId')).toBe('x');
+			} finally {
+				// Cleanup
+				storage.stopWriteQueueInterval();
+				storage.stopExpiredKeysInterval();
+				await rm(dir, { recursive: true, force: true });
+			}
+		});
+	});
+
+	describe('saveLoginSettings', () => {
+		it('should write the three login fields into the config, keep other fields and save once', () => {
+			// Arrange
+			platform.config.authentication.password = 'keep-me';
+			const saveConfigSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+			// Act
+			platform['saveLoginSettings']({
+				username: 'new@example.com',
+				region: 'EU',
+				authenticationMethod: 'VerificationCode',
+			});
+			// Assert
+			expect(platform.config.authentication).toEqual(
+				expect.objectContaining({
+					username: 'new@example.com',
+					region: 'EU',
+					authenticationMethod: 'VerificationCode',
+					password: 'keep-me',
+				}),
+			);
+			expect(saveConfigSpy).toHaveBeenCalledTimes(1);
+			expect(saveConfigSpy).toHaveBeenCalledWith(platform.config);
+		});
+
+		it('should save the replaced config copy and keep its other settings when Matterbridge swapped the config', () => {
+			// Arrange
+			const clone = structuredClone(platform.config);
+			clone.homeApp.enableMultipleMap = true;
+			platform.config = clone;
+			const saveConfigSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+			// Act
+			platform['saveLoginSettings']({
+				username: 'new@example.com',
+				region: 'EU',
+				authenticationMethod: 'VerificationCode',
+			});
+			// Assert
+			const saved = vi.mocked(saveConfigSpy).mock.calls[0]?.[0] as RoborockPluginPlatformConfig | undefined;
+			expect(saved).toBe(clone);
+			expect(saved?.homeApp.enableMultipleMap).toBe(true);
+			expect(saved?.authentication.username).toBe('new@example.com');
+			expect(platform.configManager.username).toBe('new@example.com');
 		});
 	});
 

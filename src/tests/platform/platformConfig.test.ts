@@ -135,6 +135,26 @@ describe('PlatformConfigManager', () => {
 			expect(manager.authenticationMethod).toBe('Password');
 		});
 
+		it('should return the username without surrounding spaces', () => {
+			// Arrange
+			config.authentication.username = '  a@b.c ';
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const username = manager.username;
+			// Assert
+			expect(username).toBe('a@b.c');
+		});
+
+		it('should return an empty string for username when not configured', () => {
+			// Arrange
+			Reflect.deleteProperty(config.authentication, 'username');
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const username = manager.username;
+			// Assert
+			expect(username).toBe('');
+		});
+
 		it('should return empty string for password when not configured', () => {
 			// Arrange
 			Reflect.deleteProperty(config.authentication, 'password');

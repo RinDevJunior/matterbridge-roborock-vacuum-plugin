@@ -170,6 +170,37 @@ describe('UserDataRepository', () => {
 			expect(result?.username).toBe('test@example.com');
 		});
 
+		it('should return the saved data when the saved username has trailing spaces', async () => {
+			// Arrange
+			vi.mocked(mockPersist.getItem).mockResolvedValue({ ...mockUserData, username: 'test@example.com ' });
+			// Act
+			const result = await repository.loadUserData('test@example.com');
+			// Assert
+			expect(result).toEqual({ ...mockUserData, username: 'test@example.com ' });
+			expect(mockPersist.removeItem).not.toHaveBeenCalled();
+		});
+
+		it('should return the saved data when the requested username has surrounding spaces', async () => {
+			// Arrange
+			vi.mocked(mockPersist.getItem).mockResolvedValue(mockUserData);
+			// Act
+			const result = await repository.loadUserData(' test@example.com ');
+			// Assert
+			expect(result).toEqual(mockUserData);
+			expect(mockPersist.removeItem).not.toHaveBeenCalled();
+		});
+
+		it('should return undefined and clear when the saved username differs only after trimming', async () => {
+			// Arrange
+			vi.mocked(mockPersist.getItem).mockResolvedValue({ ...mockUserData, username: 'other@example.com ' });
+			vi.mocked(mockPersist.removeItem).mockResolvedValue(undefined as never);
+			// Act
+			const result = await repository.loadUserData('test@example.com');
+			// Assert
+			expect(mockPersist.removeItem).toHaveBeenCalledWith('userData');
+			expect(result).toBeUndefined();
+		});
+
 		it('should validate region against config manager region', async () => {
 			const euUserData = { ...mockUserData, region: 'EU' };
 			mockConfigManager.rawConfig.authentication.region = 'EU';

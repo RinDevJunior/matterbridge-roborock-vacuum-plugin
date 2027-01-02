@@ -4,6 +4,27 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Settings popup bug fixes: VERIFY, message timeouts, login before first restart (branch fix/settings-popup-login-bugs, uncommitted, unmerged)
+
+**Task:** Fix three settings popup bugs: VERIFY losing typed values, snackbar messages closing too soon, and login buttons failing before the first restart. Email also trimmed.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — VERIFY has `buttonSave` false
+- `src/platform/authActionHandler.ts`, `src/platform/emailActionHandler.ts`, `src/platform/maintenanceActionHandler.ts` — plugin saves email, region and login method after login; snackbar timeouts in seconds; storage opened before button actions
+- `src/platform/platformConfigManager.ts` — `username` returns trimmed email
+- `src/platform/deviceConfigurator.ts`, `src/module.ts` — storage opened before any popup button action
+- `src/services/authentication/UserDataRepository.ts` — saved-login comparison trims email
+- `src/services/authentication/TwoFactorAuthStrategy.ts`, `src/services/roborockService.ts`, `src/types/WssSendSnackbarMessage.ts` — timeout and login wiring
+- `README.md` — login steps updated
+- `src/tests/module.onAction.test.ts`, `src/tests/module.orchestration.test.ts`, `src/tests/platform/authActionHandler.test.ts`, `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/platform/emailActionHandler.test.ts`, `src/tests/platform/maintenanceActionHandler.test.ts`, `src/tests/platform/platformConfig.test.ts`, `src/tests/schema/guidedSetupSchema.test.ts`, `src/tests/services/authentication/TwoFactorAuthStrategy.gaps.test.ts`, `src/tests/services/authentication/UserDataRepository.test.ts`, `src/tests/services/roborockService/roborockService.authentication.test.ts` — tests updated
+- `.claude/memory.md` — reviewer note added
+
+**Outcome:** Reviewer APPROVE. Not yet tried in the live popup (needs user approval). Uncommitted, unmerged. to_do T107 stays `[~]`. Follow-ups: T108 (live check), T109 (`as` cast in `module.onAction.test.ts:261`), T110 (rjsf enhancement ideas, deferred).
+
+---
+
+**Live check (2027-01-02):** with the saved email cleared, SEND CODE then VERIFY kept the popup open and restored email/region/method (config identical to the original); success message sent with timeout 10 and closed. Login before first restart not checked.
+
 ## 2027-01-01 — T102: recheck the room list read after a floor switch (branch fix/floor-switch-followups, uncommitted, unmerged)
 
 **Task:** Follow-up to PR 235 (task folder `workspace/floor-switch-followups/`): T102 only, so a room list that still matches the previous floor is read again and never saved. T99 (move the robot back on shutdown) was not built.

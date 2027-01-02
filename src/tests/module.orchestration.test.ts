@@ -559,7 +559,7 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 			// Act
 			await platform.onConfigure();
 			// Assert
-			expect(snackbarSpy).toHaveBeenCalledWith('Roborock Vacuum Plugin is ready', 5000, 'success');
+			expect(snackbarSpy).toHaveBeenCalledWith('Roborock Vacuum Plugin is ready', 5, 'success');
 			expect(platform.discovery.roborockService).not.toHaveProperty('sendTestEmailNotification');
 		});
 	});

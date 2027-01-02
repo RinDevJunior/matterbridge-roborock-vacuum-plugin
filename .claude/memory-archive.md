@@ -313,3 +313,15 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Common Pitfalls (archived Jan 1, 2027, Common Pitfalls cap)
 
 - A single-target restore marker overwritten per switch loses the floor when a run stops between switches.
+
+## Module Notes (archived Jan 2, 2027, Module Notes cap)
+
+- `roomNameNormalizer.ts` (b01): pure module, no imports. `normalizeB01RoomName(roomName, roomTypeId?, roomId?)` returns non-empty; callers may still chain `|| fallback`. `rr_other` (typeId 0) always resolves to `Room ${roomId}`.
+
+## Common Pitfalls (archived Jan 2, 2027, Common Pitfalls cap)
+
+- CI skip (`scripts/detect-ci-changes.mjs`) masks only listed version fields; a bump that writes a version to a new place runs full CI until added.
+
+## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
+
+- Filter monitoring → Q10 (Nov 4, 2026 plan): `ConsumableStatus` gets optional `filterConditionPercent` (DP127 `filter_life`, assumed already a 0-100 percent, not elapsed-sec like V1) + `resolveFilterConditionPercent()` merges both shapes; gate widened to `isV1Device||isQ10Device`. DP127/DP22 semantics unverified on real hardware — see `workspace/filter-monitoring-q10/plan.md`.

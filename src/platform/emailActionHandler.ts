@@ -39,7 +39,7 @@ export class EmailActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Email action "${action}" failed: ${message}`);
-			this.toastMessage(`Unexpected error: ${message}`, 10000, 'error');
+			this.toastMessage(`Unexpected error: ${message}`, 10, 'error');
 		}
 	}
 
@@ -59,13 +59,13 @@ export class EmailActionHandler {
 			recipient === '' ? 'Recipient Email' : undefined,
 		].filter((name): name is string => name !== undefined);
 		if (missing.length > 0) {
-			this.toastMessage(`Cannot send the test email. Missing: ${missing.join(', ')}.`, 8000, 'error');
+			this.toastMessage(`Cannot send the test email. Missing: ${missing.join(', ')}.`, 8, 'error');
 			return;
 		}
 
 		const smtpPort = pageSettings?.smtpPort ?? savedSettings?.smtpPort ?? DEFAULT_SMTP_PORT;
 		if (!Number.isInteger(smtpPort) || smtpPort < MIN_SMTP_PORT || smtpPort > MAX_SMTP_PORT) {
-			this.toastMessage(`SMTP Port must be a whole number from ${MIN_SMTP_PORT} to ${MAX_SMTP_PORT}.`, 8000, 'error');
+			this.toastMessage(`SMTP Port must be a whole number from ${MIN_SMTP_PORT} to ${MAX_SMTP_PORT}.`, 8, 'error');
 			return;
 		}
 
@@ -83,10 +83,10 @@ export class EmailActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Test email failed: ${message}`);
-			this.toastMessage(`Test email failed: ${message}`, 10000, 'error');
+			this.toastMessage(`Test email failed: ${message}`, 10, 'error');
 			return;
 		}
-		this.toastMessage(`Test email sent to ${recipient}. Check your inbox (and spam folder).`, 8000, 'success');
+		this.toastMessage(`Test email sent to ${recipient}. Check your inbox (and spam folder).`, 8, 'success');
 	}
 
 	private pickString(

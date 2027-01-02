@@ -21,7 +21,11 @@ export class UserDataRepository {
 			return undefined;
 		}
 
-		if (savedUserData.username === undefined || savedUserData.username === '' || savedUserData.username !== username) {
+		if (
+			savedUserData.username === undefined ||
+			savedUserData.username === '' ||
+			savedUserData.username.trim() !== username.trim()
+		) {
 			this.logger.debug('Saved userData username does not match, ignoring saved data');
 			await this.clearUserData();
 			return undefined;

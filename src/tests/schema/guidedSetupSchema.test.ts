@@ -103,7 +103,7 @@ describe('guided setup schema', () => {
 					buttonField: 'VERIFY',
 					textPlaceholder: '6-digit code',
 					buttonClose: false,
-					buttonSave: true,
+					buttonSave: false,
 					default: false,
 				}),
 			);

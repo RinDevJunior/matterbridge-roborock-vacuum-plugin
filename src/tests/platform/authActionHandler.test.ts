@@ -3,6 +3,7 @@ import type { AnsiLogger } from 'matterbridge/logger';
 import type NodePersist from 'node-persist';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
+import type { LoginSettings } from '../../platform/authActionHandler.js';
 import { AuthActionHandler } from '../../platform/authActionHandler.js';
 import type { PlatformConfigManager } from '../../platform/platformConfigManager.js';
 import { RoborockAuthGateway } from '../../roborockCommunication/adapters/RoborockAuthGateway.js';
@@ -90,6 +91,7 @@ describe('AuthActionHandler', () => {
 	let configManager: PlatformConfigManager;
 	let toast: Mock<WssSendSnackbarMessage>;
 	let requestRestart: Mock<() => void>;
+	let saveLoginSettings: Mock<(login: LoginSettings) => void>;
 	let handler: AuthActionHandler;
 
 	beforeEach(() => {
@@ -100,6 +102,7 @@ describe('AuthActionHandler', () => {
 		configManager = createMockAuthConfigManager();
 		toast = vi.fn<WssSendSnackbarMessage>();
 		requestRestart = vi.fn<() => void>();
+		saveLoginSettings = vi.fn<(login: LoginSettings) => void>();
 
 		mockGetOrCreateSessionId.mockResolvedValue('sess-1');
 		verificationCodeService.isRateLimited.mockResolvedValue(false);
@@ -110,7 +113,7 @@ describe('AuthActionHandler', () => {
 		authenticationService.loginWithVerificationCode.mockResolvedValue({ token: 't', region: 'us' });
 		userDataRepository.saveUserData.mockResolvedValue(undefined);
 
-		handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, log);
+		handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, saveLoginSettings, log);
 	});
 
 	describe('handle', () => {
@@ -156,7 +159,16 @@ describe('AuthActionHandler', () => {
 			expect(verificationCodeService.requestVerificationCode.mock.invocationCallOrder[0]).toBeLessThan(
 				verificationCodeService.recordCodeRequest.mock.invocationCallOrder[0],
 			);
-			expect(toast).toHaveBeenCalledWith(expect.stringContaining('Verification code sent'), 10000, 'success');
+			expect(toast).toHaveBeenCalledWith(expect.stringContaining('Verification code sent'), 10, 'success');
+		});
+
+		it('should not save the login settings when the code is sent', async () => {
+			// Arrange
+			const formData = makeFormData();
+			// Act
+			await handler.handle('sendVerificationCode', undefined, formData);
+			// Assert
+			expect(saveLoginSettings).not.toHaveBeenCalled();
 		});
 
 		it('should show a warning with the remaining wait time and not request a code when rate limited', async () => {
@@ -167,7 +179,7 @@ describe('AuthActionHandler', () => {
 			// Act
 			await handler.handle('sendVerificationCode', undefined, formData);
 			// Assert
-			expect(toast).toHaveBeenCalledWith('Please wait 123 seconds before requesting another code.', 8000, 'warning');
+			expect(toast).toHaveBeenCalledWith('Please wait 123 seconds before requesting another code.', 8, 'warning');
 			expect(verificationCodeService.requestVerificationCode).not.toHaveBeenCalled();
 			expect(verificationCodeService.recordCodeRequest).not.toHaveBeenCalled();
 		});
@@ -180,19 +192,19 @@ describe('AuthActionHandler', () => {
 			const result = await handler.handle('sendVerificationCode', undefined, formData);
 			// Assert
 			expect(result).toBe(true);
-			expect(toast).toHaveBeenCalledWith('Failed to send verification code: boom', 10000, 'error');
+			expect(toast).toHaveBeenCalledWith('Failed to send verification code: boom', 10, 'error');
 			expect(verificationCodeService.recordCodeRequest).not.toHaveBeenCalled();
 		});
 
 		it('should show an error toast and not build a pipeline when username is missing everywhere', async () => {
 			// Arrange
 			configManager = createMockAuthConfigManager('', 'US');
-			handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, log);
+			handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, saveLoginSettings, log);
 			const formData = makeFormData({ username: '', region: 'US' });
 			// Act
 			await handler.handle('sendVerificationCode', undefined, formData);
 			// Assert
-			expect(toast).toHaveBeenCalledWith('Enter your Roborock email address / phone number first.', 8000, 'error');
+			expect(toast).toHaveBeenCalledWith('Enter your Roborock email address / phone number first.', 8, 'error');
 			expect(RoborockAuthenticateApi).not.toHaveBeenCalled();
 		});
 	});
@@ -206,8 +218,9 @@ describe('AuthActionHandler', () => {
 				// Act
 				await handler.handle('verifyCode', code, formData);
 				// Assert
-				expect(toast).toHaveBeenCalledWith('Enter the 6-digit verification code.', 8000, 'error');
+				expect(toast).toHaveBeenCalledWith('Enter the 6-digit verification code.', 8, 'error');
 				expect(authenticationService.loginWithVerificationCode).not.toHaveBeenCalled();
+				expect(saveLoginSettings).not.toHaveBeenCalled();
 				expect(requestRestart).not.toHaveBeenCalled();
 			},
 		);
@@ -224,13 +237,14 @@ describe('AuthActionHandler', () => {
 		it('should show an error toast and not log in when username is missing everywhere', async () => {
 			// Arrange
 			configManager = createMockAuthConfigManager('', 'US');
-			handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, log);
+			handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, saveLoginSettings, log);
 			const formData = makeFormData({ username: '', region: 'US' });
 			// Act
 			await handler.handle('verifyCode', '123456', formData);
 			// Assert
-			expect(toast).toHaveBeenCalledWith('Enter your Roborock email address / phone number first.', 8000, 'error');
+			expect(toast).toHaveBeenCalledWith('Enter your Roborock email address / phone number first.', 8, 'error');
 			expect(authenticationService.loginWithVerificationCode).not.toHaveBeenCalled();
+			expect(saveLoginSettings).not.toHaveBeenCalled();
 		});
 
 		it('should save user data, clear code state, show success toast and restart once when login succeeds', async () => {
@@ -245,8 +259,8 @@ describe('AuthActionHandler', () => {
 				userDataRepository.saveUserData.mock.invocationCallOrder[0],
 			);
 			expect(toast).toHaveBeenCalledWith(
-				'Login successful. Restart Matterbridge to load your devices.',
-				10000,
+				'Login successful and account saved. Click Confirm, then restart Matterbridge to load your devices.',
+				10,
 				'success',
 			);
 			expect(requestRestart).toHaveBeenCalledTimes(1);
@@ -260,9 +274,10 @@ describe('AuthActionHandler', () => {
 			// Act
 			await handler.handle('verifyCode', '123456', formData);
 			// Assert
-			expect(toast).toHaveBeenCalledWith('Login failed: bad code', 10000, 'error');
+			expect(toast).toHaveBeenCalledWith('Login failed: bad code', 10, 'error');
 			expect(userDataRepository.saveUserData).not.toHaveBeenCalled();
 			expect(verificationCodeService.clearCodeRequestState).not.toHaveBeenCalled();
+			expect(saveLoginSettings).not.toHaveBeenCalled();
 			expect(requestRestart).not.toHaveBeenCalled();
 		});
 
@@ -273,7 +288,8 @@ describe('AuthActionHandler', () => {
 			// Act
 			await handler.handle('verifyCode', '123456', formData);
 			// Assert
-			expect(toast).toHaveBeenCalledWith('Login failed: disk full', 10000, 'error');
+			expect(toast).toHaveBeenCalledWith('Login failed: disk full', 10, 'error');
+			expect(saveLoginSettings).not.toHaveBeenCalled();
 			expect(requestRestart).not.toHaveBeenCalled();
 		});
 
@@ -285,7 +301,7 @@ describe('AuthActionHandler', () => {
 			await handler.handle('verifyCode', '123456', formData);
 			// Assert
 			expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('clear failed'));
-			expect(toast).toHaveBeenCalledWith(expect.stringContaining('Login successful'), 10000, 'success');
+			expect(toast).toHaveBeenCalledWith(expect.stringContaining('Login successful'), 10, 'success');
 			expect(requestRestart).toHaveBeenCalledTimes(1);
 		});
 
@@ -297,8 +313,56 @@ describe('AuthActionHandler', () => {
 			await handler.handle('verifyCode', '123456', formData);
 			// Assert
 			expect(toast).toHaveBeenCalledTimes(1);
-			expect(toast).toHaveBeenCalledWith(expect.stringContaining('Login successful'), 10000, 'success');
+			expect(toast).toHaveBeenCalledWith(expect.stringContaining('Login successful'), 10, 'success');
 			expect(toast.mock.calls.some(([, , severity]) => severity === 'warning')).toBe(false);
+		});
+	});
+
+	describe('saveLoginSettings', () => {
+		it('should save the username, region and verification code method when login succeeds', async () => {
+			// Arrange
+			const formData = makeFormData({ username: '  a@b.c ', region: 'eu' });
+			// Act
+			await handler.handle('verifyCode', '123456', formData);
+			// Assert
+			expect(saveLoginSettings).toHaveBeenCalledTimes(1);
+			expect(saveLoginSettings).toHaveBeenCalledWith({
+				username: 'a@b.c',
+				region: 'EU',
+				authenticationMethod: 'VerificationCode',
+			});
+			expect(requestRestart).toHaveBeenCalledTimes(1);
+		});
+
+		it('should save the config manager username and region when formData has no authentication', async () => {
+			// Arrange
+			configManager = createMockAuthConfigManager('cfg@x.y', 'EU');
+			handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, saveLoginSettings, log);
+			const formData = asPartial<PlatformConfig>({});
+			// Act
+			await handler.handle('verifyCode', '123456', formData);
+			// Assert
+			expect(saveLoginSettings).toHaveBeenCalledWith({
+				username: 'cfg@x.y',
+				region: 'EU',
+				authenticationMethod: 'VerificationCode',
+			});
+		});
+
+		it('should show a warning toast, log a warning and still restart when saving the login settings throws', async () => {
+			// Arrange
+			saveLoginSettings.mockImplementation(() => {
+				throw new Error('config locked');
+			});
+			const formData = makeFormData();
+			// Act
+			const result = await handler.handle('verifyCode', '123456', formData);
+			// Assert
+			expect(result).toBe(true);
+			expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('config locked'));
+			expect(toast).toHaveBeenCalledWith(expect.stringContaining('were not saved'), 10, 'warning');
+			expect(toast.mock.calls.some(([, , severity]) => severity === 'success')).toBe(false);
+			expect(requestRestart).toHaveBeenCalledTimes(1);
 		});
 	});
 
@@ -306,7 +370,7 @@ describe('AuthActionHandler', () => {
 		it('should fall back to config username and region when formData is undefined', async () => {
 			// Arrange
 			configManager = createMockAuthConfigManager('cfg@x.y', 'EU');
-			handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, log);
+			handler = new AuthActionHandler(configManager, () => persist, toast, requestRestart, saveLoginSettings, log);
 			// Act
 			await handler.handle('sendVerificationCode', undefined, undefined);
 			// Assert
@@ -356,7 +420,7 @@ describe('AuthActionHandler', () => {
 			const result = await handler.handle('sendVerificationCode', undefined, formData);
 			// Assert
 			expect(result).toBe(true);
-			expect(toast).toHaveBeenCalledWith('Unexpected error: disk', 10000, 'error');
+			expect(toast).toHaveBeenCalledWith('Unexpected error: disk', 10, 'error');
 			expect(log.error).toHaveBeenCalled();
 		});
 

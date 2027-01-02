@@ -86,7 +86,7 @@ describe('TwoFactorAuthStrategy (gaps)', () => {
 			// Assert
 			expect(result).toBeUndefined();
 			expect(mockLogger.notice).toHaveBeenCalledWith(expect.stringContaining('has been sent to: user@example.com'));
-			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('ACTION REQUIRED'), 60 * 1000, 'warning');
+			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('ACTION REQUIRED'), 60, 'warning');
 		});
 
 		it('should log a banner saying the code was previously sent when rate limited', async () => {

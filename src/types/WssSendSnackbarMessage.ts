@@ -1,5 +1,6 @@
 import { MatterbridgeDynamicPlatform } from 'matterbridge';
 
+/** Shows a message in the Matterbridge web page. `timeout` is in seconds (Matterbridge default 5); 0 keeps it until clicked. */
 export type WssSendSnackbarMessage = (
 	message: string,
 	timeout?: number,

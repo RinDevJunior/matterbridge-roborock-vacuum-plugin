@@ -12,6 +12,7 @@ import {
 	UNREGISTER_DEVICES_DELAY_MS,
 } from './constants/index.js';
 import type { RoborockPluginPlatformConfig } from './model/RoborockPluginPlatformConfig.js';
+import type { LoginSettings } from './platform/authActionHandler.js';
 import { AuthActionHandler } from './platform/authActionHandler.js';
 import type { ConfigMigrationResult } from './platform/configMigration.js';
 import { mirrorOldSettings, runConfigMigrations } from './platform/configMigration.js';
@@ -68,6 +69,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 	private readonly emailActionHandler: EmailActionHandler;
 	private pendingLegacyClearStorage = false;
 	private closeSchemaWatcher: (() => void) | undefined;
+	private storageReady: Promise<void> | undefined;
 
 	public get roborockService(): RoborockService | undefined {
 		return this.discovery.roborockService;
@@ -134,6 +136,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			() => this.persist,
 			this.snackbarMessage,
 			() => this.wssSendRestartRequired(),
+			(login) => this.saveLoginSettings(login),
 			this.log,
 		);
 		this.maintenanceActionHandler = new MaintenanceActionHandler(
@@ -161,7 +164,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 		await this.ready;
 		await this.clearSelect();
-		await this.persist.init();
+		await this.initStorage();
 
 		// Only the first start after an upgrade or a fresh install copies. Later copies happen when the config is saved.
 		const firstCopy = !this.config.oldSettingsCopied && mirrorOldSettings(this.config);
@@ -181,7 +184,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 		if (!this.configManager.validateConfig()) {
 			this.log.error('"username" (email address) is required in the config');
-			this.snackbarMessage('"username" (email address) is required in the config', 5000, 'error');
+			this.snackbarMessage('"username" (email address) is required in the config', 5, 'error');
 			this.state.setStartupCompleted(false);
 			return;
 		}
@@ -205,6 +208,29 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 		this.log.notice('onStart finished');
 		this.state.setStartupCompleted(true);
+	}
+
+	/** Opens the storage once. Buttons can be pressed before the first start, when the plugin is only loaded. */
+	private initStorage(): Promise<void> {
+		this.storageReady ??= this.openStorage();
+		return this.storageReady;
+	}
+
+	private async openStorage(): Promise<void> {
+		try {
+			await this.persist.init();
+		} catch (error) {
+			this.storageReady = undefined; // let the next call try again
+			throw error;
+		}
+	}
+
+	private saveLoginSettings(login: LoginSettings): void {
+		// Matterbridge replaces this.config with a copy on every save, so the config manager can hold an older object.
+		for (const config of new Set([this.config, this.configManager.rawConfig])) {
+			config.authentication = { ...config.authentication, ...login };
+		}
+		this.saveConfig(this.config);
 	}
 
 	private saveMigratedConfig(): void {
@@ -253,7 +279,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 		this.platformRunner.startWatchdog();
 
-		this.snackbarMessage('Roborock Vacuum Plugin is ready', 5000, 'success');
+		this.snackbarMessage('Roborock Vacuum Plugin is ready', 5, 'success');
 	}
 
 	public override async onShutdown(reason?: string): Promise<void> {
@@ -294,6 +320,15 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		id?: string,
 		formData?: PlatformConfig,
 	): Promise<void> {
+		try {
+			await this.initStorage();
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			this.log.error(`Could not open the plugin storage: ${message}`);
+			this.snackbarMessage(`Unexpected error: ${message}`, 10, 'error');
+			return;
+		}
+
 		const handled =
 			(await this.authActionHandler.handle(action, value, formData)) ||
 			(await this.maintenanceActionHandler.handle(action)) ||

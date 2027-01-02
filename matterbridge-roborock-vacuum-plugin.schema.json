@@ -111,9 +111,9 @@
 								"buttonField": "VERIFY",
 								"textPlaceholder": "6-digit code",
 								"buttonClose": false,
-								"buttonSave": true,
+								"buttonSave": false,
 								"default": false,
-								"description": "Log in: step 2. Enter the code and press VERIFY to log in and save your settings. Then restart Matterbridge."
+								"description": "Log in: step 2. Enter the code and press VERIFY. A successful login saves your email, region and authentication method. Then click Confirm and restart Matterbridge."
 							}
 						}
 					},

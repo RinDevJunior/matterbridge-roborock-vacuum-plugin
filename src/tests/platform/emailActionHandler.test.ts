@@ -94,7 +94,7 @@ describe('EmailActionHandler', () => {
 				{ timeoutMs: 20000 },
 			);
 			expect(emailService.sendTestEmail).toHaveBeenCalledOnce();
-			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('saved-recipient@example.com'), 8000, 'success');
+			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('saved-recipient@example.com'), 8, 'success');
 		});
 
 		it('should use saved config values when formData has nothing', async () => {
@@ -188,7 +188,7 @@ describe('EmailActionHandler', () => {
 				// Act
 				await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
 				// Assert
-				expect(mockToast).toHaveBeenCalledWith(`Cannot send the test email. Missing: ${missing}.`, 8000, 'error');
+				expect(mockToast).toHaveBeenCalledWith(`Cannot send the test email. Missing: ${missing}.`, 8, 'error');
 				expect(EmailNotificationService).not.toHaveBeenCalled();
 			},
 		);
@@ -211,7 +211,7 @@ describe('EmailActionHandler', () => {
 			// Assert
 			expect(mockToast).toHaveBeenCalledWith(
 				expect.stringContaining('Cannot send the test email. Missing:'),
-				8000,
+				8,
 				'error',
 			);
 			expect(EmailNotificationService).not.toHaveBeenCalled();
@@ -254,7 +254,7 @@ describe('EmailActionHandler', () => {
 			// Act
 			await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
 			// Assert
-			expect(mockToast).toHaveBeenCalledWith('SMTP Port must be a whole number from 1 to 65535.', 8000, 'error');
+			expect(mockToast).toHaveBeenCalledWith('SMTP Port must be a whole number from 1 to 65535.', 8, 'error');
 			expect(EmailNotificationService).not.toHaveBeenCalled();
 		});
 
@@ -276,7 +276,7 @@ describe('EmailActionHandler', () => {
 			// Assert
 			expect(handled).toBe(true);
 			expect(mockLogger.error).toHaveBeenCalledWith('Test email failed: 535 Invalid login');
-			expect(mockToast).toHaveBeenCalledWith('Test email failed: 535 Invalid login', 10000, 'error');
+			expect(mockToast).toHaveBeenCalledWith('Test email failed: 535 Invalid login', 10, 'error');
 		});
 
 		it('should include the string in toast when sendTestEmail rejects with a non-Error value', async () => {
@@ -286,7 +286,7 @@ describe('EmailActionHandler', () => {
 			// Act
 			await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
 			// Assert
-			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('connection reset'), 10000, 'error');
+			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('connection reset'), 10, 'error');
 		});
 
 		it('should never log or toast the password on success or failure paths', async () => {
@@ -334,7 +334,7 @@ describe('EmailActionHandler', () => {
 			const handled = await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
 			// Assert
 			expect(handled).toBe(true);
-			expect(mockToast).toHaveBeenCalledWith('Unexpected error: config unavailable', 10000, 'error');
+			expect(mockToast).toHaveBeenCalledWith('Unexpected error: config unavailable', 10, 'error');
 		});
 	});
 });
