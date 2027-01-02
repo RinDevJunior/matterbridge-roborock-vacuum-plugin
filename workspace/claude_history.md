@@ -4,6 +4,18 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-01 — T102: recheck the room list read after a floor switch (branch fix/floor-switch-followups, uncommitted, unmerged)
+
+**Task:** Follow-up to PR 235 (task folder `workspace/floor-switch-followups/`): T102 only, so a room list that still matches the previous floor is read again and never saved. T99 (move the robot back on shutdown) was not built.
+**Changes:**
+
+- `src/services/areaManagementService.ts` — T102 recheck of a room list that matches the previous floor
+- `src/tests/services/areaManagementService.startupMaps.test.ts` — tests updated for the T102 recheck
+
+**Outcome:** Reviewer APPROVE after one round of fixes. Gates pass, including `test:ci` and build. Not tried on a real robot. Remaining limits are in `workspace/floor-switch-followups/business-brief.md` ("Limits"). Uncommitted, unmerged. to_do T102 stays `[~]`; T99 stays `[~]`, deferred by user choice.
+
+---
+
 ## 2027-01-01 — PR 235 review fixes: six findings (branch fix/shutdown-and-log-volume, uncommitted, unmerged)
 
 **Task:** Fix the six PR 235 review findings (task folder `workspace/pr235-review-fixes/`): other vacuums still added when one connect fails; extra room read; "Local" email label; discovery restarts; repeated room list not saved; robot moved back after an interrupted floor switch.

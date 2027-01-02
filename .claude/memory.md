@@ -76,7 +76,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- Things to avoid — bugs found, anti-patterns, footguns -->
 
-- A single-target restore marker overwritten per switch loses the floor when a run stops between switches.
 - CI skip (`scripts/detect-ci-changes.mjs`) masks only listed version fields; a bump that writes a version to a new place runs full CI until added.
 - Confirming a switch back by `map_status` proves nothing if the first switch was never confirmed.
 - `container.destroy()` does not cancel a running `resolveInitialAreas`; restore steps are lost on shutdown.
@@ -87,6 +86,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Emit on a socket not yet created throws** (no `error` listener): advance the timer to the retry first so the queued socket exists. Check `mockSocketQueue` length to confirm.
 
 - `LocalNetworkClient.onMessage` now keeps a trailing partial frame; `ChunkBuffer.consume` must exist on every buffer mock or onMessage logs "read socket buffer error" (Jan 1, 2027).
+- V10 `getRoomMap` returns `[]` on timeout, so an empty answer never proves a floor has no rooms.
 
 ## Tooling & Environment
 
@@ -101,6 +101,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - `lint:fix:ci` `no-base-to-string`: `String(x)`/template on an `unknown` field fails lint; narrow the field type first (e.g. `string | number`).
 - Keep the `vitest (24.x, <os>)` and `coverage` job names; skip with step-level `if`, not job-level, so required checks still report.
 - `import/no-cycle` (oxlint) ignores `import type`. `oxlint -A all ... --fix` also strips `oxlint-disable` comments it sees as unused: check the diff.
+- Matterbridge 3.11.9 calls `onShutdown` only after `onStart` resolved (`pluginManager.shutdown`); during startup only SIGINT/SIGTERM reach us, then `process.exit`.
 
 ## Module Notes
 
