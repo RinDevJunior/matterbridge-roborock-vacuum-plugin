@@ -5,6 +5,8 @@ import axios, { AxiosInstance, AxiosResponse, AxiosStatic } from 'axios';
 import * as AxiosLogger from 'axios-logger';
 import { AnsiLogger } from 'matterbridge/logger';
 
+import { toRegionCode } from '../../initialData/regionChoice.js';
+import { REGION_URLS } from '../../initialData/regionUrls.js';
 import { AuthenticateResponseCode } from '../enums/index.js';
 import { AuthenticateResponse, BaseUrl, HomeInfo, UserData } from '../models/index.js';
 
@@ -25,6 +27,8 @@ export class RoborockAuthenticateApi {
 	private cachedBaseUrl?: string;
 	private cachedCountry?: string;
 	private cachedCountryCode?: string;
+	/** Server of the saved login's region, asked first when the region is looked up. */
+	private savedRegionUrl?: string;
 
 	constructor(
 		private readonly logger: AnsiLogger,
@@ -38,6 +42,8 @@ export class RoborockAuthenticateApi {
 
 	public async loginWithUserData(username: string, userData: UserData): Promise<UserData> {
 		this.loginWithAuthToken(username, userData.token);
+		const regionCode = toRegionCode(userData.region);
+		this.savedRegionUrl = regionCode ? REGION_URLS[regionCode] : undefined;
 		return userData;
 	}
 
@@ -211,15 +217,20 @@ export class RoborockAuthenticateApi {
 		return apiResponse.data;
 	}
 
-	/** Asks each server in turn. A server that knows the account also returns its country. */
+	/**
+	 * Asks each server in turn, the saved login's region first. A server that knows the account also returns its country.
+	 * These requests carry no token, so it is not sent to other regions' servers.
+	 */
 	private async findAccountServer(username: string, lookupUrls: readonly string[]): Promise<BaseUrl> {
 		let fallback: BaseUrl | undefined;
 		let failure = new Error('Failed to retrieve base URL: ');
+		const saved = this.savedRegionUrl;
+		const orderedUrls = saved ? [saved, ...lookupUrls.filter((url) => url !== saved)] : lookupUrls;
 
-		for (const lookupUrl of lookupUrls) {
+		for (const lookupUrl of orderedUrls) {
 			let apiResponse: AuthenticateResponse<BaseUrl>;
 			try {
-				const api = await this.apiForUser(username, lookupUrl);
+				const api = await this.apiForUser(username, lookupUrl, false);
 				apiResponse = await this.requestBaseUrl(api, username, REGION_LOOKUP_TIMEOUT_MS);
 			} catch (error) {
 				failure = error instanceof Error ? error : new Error(String(error));
@@ -261,12 +272,12 @@ export class RoborockAuthenticateApi {
 		return response.data;
 	}
 
-	private async apiForUser(username: string, baseUrl = this.baseUrl): Promise<AxiosInstance> {
+	private async apiForUser(username: string, baseUrl = this.baseUrl, withToken = true): Promise<AxiosInstance> {
 		const instance = this.axiosFactory.create({
 			baseURL: baseUrl,
 			headers: {
 				header_clientid: crypto.createHash('md5').update(username).update(this.sessionId).digest('base64'),
-				Authorization: this.authToken,
+				Authorization: withToken ? this.authToken : undefined,
 				header_clientlang: 'en',
 			},
 		});

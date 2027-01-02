@@ -274,4 +274,22 @@ describe('MaintenanceActionHandler', () => {
 			}
 		});
 	});
+
+	describe('unexpected errors', () => {
+		it.each([new Error('no restart'), 'no restart'])(
+			'should log and toast the reason when requesting the restart throws %s',
+			async (thrown) => {
+				// Arrange
+				mockRestart.mockImplementation(() => {
+					// oxlint-disable-next-line typescript/only-throw-error
+					throw thrown;
+				});
+				// Act
+				await expect(instance.handle(CLEAR_STORAGE_ACTION, 'CLEAR')).resolves.toBe(true);
+				// Assert
+				expect(mockLogger.error).toHaveBeenCalledWith('Maintenance action "clearStorage" failed: no restart');
+				expect(mockToast).toHaveBeenCalledWith('Unexpected error: no restart', 10, 'error');
+			},
+		);
+	});
 });

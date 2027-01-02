@@ -59,7 +59,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 ## Test Patterns
 
-- **Coverage gaps (Jan 1, 2027):** run `--coverage.reporter=json` and list zero `b`/`s` entries per file; debug-body asserts use `stringContaining('deserialized body')` because `debugStringify` adds ANSI codes.
+- **Coverage gaps (Jan 1, 2027):** run `--coverage.reporter=json` and list zero `b`/`s` entries per file; debug-body asserts use `stringContaining('deserialized body')` because `debugStringify` adds ANSI codes. No report file is written if any test fails.
 - **Reconnect/backoff tests (Jan 1, 2027):** fake timers; detect a new socket via `globalThis.mockSocketQueue` length; `advanceTimersByTimeAsync(0)` after each emit. `vi.fn<() => void>()` for `BackoffTimer` tasks.
 - **Shared-UDP/IP-lookup tests (Jan 1, 2027):** `udpStub.registerListener` mock arg 0 is the listener; with `isReady` false, call `onMessage` without await, then `vi.runAllTimersAsync()`. `vi.getTimerCount()` proves no leftover retry.
 - **Outage-report tests (Jan 1, 2027):** `onDisconnected` spy once per outage; a retry socket needs `emit('connect')` + `advanceTimersByTimeAsync(0)` before `isReady()`. Stale events after `disconnect()` emit on the old socket.

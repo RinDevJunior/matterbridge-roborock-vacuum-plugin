@@ -9,6 +9,7 @@ import NodePersist from 'node-persist';
 import {
 	DEFAULT_REFRESH_INTERVAL_SECONDS,
 	REFRESH_INTERVAL_BUFFER_MS,
+	SMTP_PROVIDER_PRESETS,
 	UNREGISTER_DEVICES_DELAY_MS,
 } from './constants/index.js';
 import type { RoborockPluginPlatformConfig } from './model/RoborockPluginPlatformConfig.js';
@@ -364,11 +365,32 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		}
 	}
 
-	/** Updates the old sections of a config that already has them. Returns true when something changed. */
+	/**
+	 * Fills in the email provider's server settings, then updates the old sections of a config that already has them.
+	 * Returns true when something changed.
+	 */
 	private refreshOldSettings(config: PlatformConfig): boolean {
 		const roborockConfig = config as RoborockPluginPlatformConfig;
+		const presetWritten = this.writeSmtpPreset(roborockConfig);
 		// Without the marker this may be a pre-upgrade settings page; the next start migrates it instead.
-		return roborockConfig.oldSettingsCopied === true && mirrorOldSettings(roborockConfig);
+		const copied = roborockConfig.oldSettingsCopied === true && mirrorOldSettings(roborockConfig);
+		return presetWritten || copied;
+	}
+
+	/** Saves the Gmail/iCloud server settings, so an older version still has them after a downgrade. */
+	private writeSmtpPreset(config: RoborockPluginPlatformConfig): boolean {
+		const email = config.email;
+		const preset = SMTP_PROVIDER_PRESETS.get(email?.smtpProvider ?? 'other');
+		if (!preset) return false;
+		if (
+			email.smtpHost === preset.smtpHost &&
+			email.smtpPort === preset.smtpPort &&
+			email.smtpSecure === preset.smtpSecure
+		) {
+			return false;
+		}
+		Object.assign(email, preset);
+		return true;
 	}
 	// #endregion Lifecycle
 }

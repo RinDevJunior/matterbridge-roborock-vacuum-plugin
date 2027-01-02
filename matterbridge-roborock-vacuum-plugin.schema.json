@@ -162,7 +162,7 @@
 			"properties": {
 				"whiteList": {
 					"title": "Only use these vacuums",
-					"description": "Only use these vacuums: tick one or more. Tick none to use all supported vacuums (only one when \"Add each vacuum as its own Matter device\" is off). To use more than one, turn that setting on. Then save and restart Matterbridge.",
+					"description": "Tick one or more. Tick none to use all supported vacuums (only one when \"Add each vacuum as its own Matter device\" is off). To use more than one, turn that setting on. Then save and restart Matterbridge.",
 					"type": "array",
 					"items": {
 						"type": "string"
@@ -190,7 +190,7 @@
 			"then": {
 				"properties": {
 					"whiteList": {
-						"description": "Warning: \"Add each vacuum as its own Matter device\" is off, so only the first ticked vacuum is used. Only use these vacuums: tick one or more. Tick none to use all supported vacuums (only one when \"Add each vacuum as its own Matter device\" is off). To use more than one, turn that setting on. Then save and restart Matterbridge."
+						"description": "Warning: \"Add each vacuum as its own Matter device\" is off, so only the first ticked vacuum is used. Tick one or more. Tick none to use all supported vacuums (only one when \"Add each vacuum as its own Matter device\" is off). To use more than one, turn that setting on. Then save and restart Matterbridge."
 					}
 				}
 			}

@@ -428,13 +428,54 @@ describe('AuthActionHandler', () => {
 			expect(onLoggedIn.mock.invocationCallOrder[0]).toBeLessThan(requestRestart.mock.invocationCallOrder[0]);
 		});
 
-		it('should use the config password when the form has none', async () => {
+		it('should use the config password when there is no form', async () => {
+			// Arrange
+			handler = createHandler(createMockAuthConfigManager('a@b.c', 'US', 'cfg-pw'));
+			// Act
+			await handler.handle('passwordLogin', undefined, undefined);
+			// Assert
+			expect(authenticationService.loginWithPassword).toHaveBeenCalledWith('a@b.c', 'cfg-pw');
+		});
+
+		it('should ask for the password and ignore the config password when the form has none', async () => {
 			// Arrange
 			handler = createHandler(createMockAuthConfigManager('a@b.c', 'US', 'cfg-pw'));
 			// Act
 			await handler.handle('passwordLogin', undefined, makeFormData());
 			// Assert
-			expect(authenticationService.loginWithPassword).toHaveBeenCalledWith('a@b.c', 'cfg-pw');
+			expect(toast).toHaveBeenCalledWith('Enter your password first.', 8, 'error');
+			expect(authenticationService.loginWithPassword).not.toHaveBeenCalled();
+		});
+
+		it('should save the form region when the returned region is unknown', async () => {
+			// Arrange
+			authenticationService.loginWithPassword.mockResolvedValue({ token: 't', region: 'xx' });
+			// Act
+			await handler.handle('passwordLogin', undefined, makePasswordForm());
+			// Assert
+			expect(saveLoginSettings).toHaveBeenCalledWith(expect.objectContaining({ region: 'US' }));
+		});
+
+		it('should show the reason when the login rejects with a plain string', async () => {
+			// Arrange
+			authenticationService.loginWithPassword.mockRejectedValue('socket closed');
+			// Act
+			await handler.handle('passwordLogin', undefined, makePasswordForm());
+			// Assert
+			expect(toast).toHaveBeenCalledWith('Login failed: socket closed', 10, 'error');
+			expect(log.error).toHaveBeenCalledWith(expect.stringContaining('socket closed'));
+		});
+
+		it('should warn with the reason when saving the login throws a plain string', async () => {
+			// Arrange
+			saveLoginSettings.mockImplementation(() => {
+				// oxlint-disable-next-line typescript/only-throw-error
+				throw 'read only';
+			});
+			// Act
+			await handler.handle('passwordLogin', undefined, makePasswordForm());
+			// Assert
+			expect(log.warn).toHaveBeenCalledWith('Saving the account settings failed: read only');
 		});
 
 		it('should ask for the email and not log in when the username is missing', async () => {

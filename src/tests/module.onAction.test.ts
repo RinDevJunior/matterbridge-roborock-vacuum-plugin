@@ -184,6 +184,15 @@ describe('RoborockMatterbridgePlatform.onAction', () => {
 			expect(emailSpy).not.toHaveBeenCalled();
 		});
 
+		it('should show the reason when the storage fails with a plain string', async () => {
+			// Arrange
+			vi.mocked(platform.persist.init).mockRejectedValueOnce('no access');
+			// Act
+			await platform.onAction('verifyCode', '123456', 'id', createFormData());
+			// Assert
+			expect(snackbar).toHaveBeenCalledWith('Unexpected error: no access', 10, 'error');
+		});
+
 		it('should retry persist.init on the next action and reach the handler after a failed open', async () => {
 			// Arrange
 			vi.mocked(platform.persist.init).mockRejectedValueOnce(new Error('disk locked'));
@@ -263,6 +272,35 @@ describe('RoborockMatterbridgePlatform.onAction', () => {
 			expect(saved?.homeApp.enableMultipleMap).toBe(true);
 			expect(saved?.authentication.username).toBe('new@example.com');
 			expect(platform.configManager.username).toBe('new@example.com');
+		});
+	});
+
+	describe('auth handler wiring', () => {
+		it('should save the config when the auth handler saves the login settings', () => {
+			// Arrange
+			const saveConfigSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+			// Act
+			platform['authActionHandler']['saveLoginSettings']({
+				username: 'new@example.com',
+				region: 'EU',
+				authenticationMethod: 'Password',
+				password: 'pw',
+			});
+			// Assert
+			expect(platform.config.authentication.username).toBe('new@example.com');
+			expect(saveConfigSpy).toHaveBeenCalledWith(platform.config);
+		});
+
+		it('should log an unknown action without an id suffix when no id is given', async () => {
+			// Arrange
+			vi.spyOn(platform['authActionHandler'], 'handle').mockResolvedValue(false);
+			vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(false);
+			vi.spyOn(platform['emailActionHandler'], 'handle').mockResolvedValue(false);
+			const debugSpy = vi.spyOn(platform.log, 'debug');
+			// Act
+			await platform.onAction('nothing');
+			// Assert
+			expect(debugSpy).toHaveBeenCalledWith('Ignoring unknown action "nothing"');
 		});
 	});
 

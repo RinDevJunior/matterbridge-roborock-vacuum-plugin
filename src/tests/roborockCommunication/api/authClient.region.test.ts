@@ -2,7 +2,8 @@ import type { AxiosInstance, AxiosStatic, CreateAxiosDefaults } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoborockAuthenticateApi } from '../../../roborockCommunication/api/authClient.js';
-import { asType, createMockLogger } from '../../helpers/testUtils.js';
+import type { UserData } from '../../../roborockCommunication/models/index.js';
+import { asPartial, asType, createMockLogger } from '../../helpers/testUtils.js';
 
 const EMAIL = 'user@example.com';
 const LOOKUP = 'api/v1/getUrlByEmail';
@@ -37,14 +38,18 @@ function createServers(lookup: (baseURL: string) => Answer) {
 				if (args[0] === 'api/v3/key/sign') return { data: { data: { k: 'signed' } } };
 				return { data: { data: { token: 'tok' } } };
 			},
-			get: vi.fn().mockResolvedValue({ data: {} }),
+			get: vi.fn().mockResolvedValue({ data: { data: { id: 1 } } }),
 			interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
 		});
 	});
 	const factory = asType<AxiosStatic>({ create });
 	const lookups = () => post.mock.calls.filter(([, url]) => url === LOOKUP);
 	const loginServer = () => post.mock.calls.find(([, url]) => url === LOGIN)?.[0];
-	return { post, factory, lookups, loginServer };
+	const authorizationFor = (server: string) =>
+		create.mock.calls
+			.filter(([defaults]) => defaults?.baseURL === server)
+			.map(([defaults]) => asType<Record<string, unknown>>(defaults?.headers)['Authorization']);
+	return { post, factory, lookups, loginServer, authorizationFor };
 }
 
 describe('RoborockAuthenticateApi region lookup', () => {
@@ -134,5 +139,89 @@ describe('RoborockAuthenticateApi region lookup', () => {
 		);
 		expect(call?.[0]).toBe(EU);
 		expect(servers.lookups().map(([url]) => url)).toEqual([US, EU, CN, RU]);
+	});
+
+	it('should reject with the text when a lookup rejects with a plain string', async () => {
+		const servers = createServers(() => {
+			// oxlint-disable-next-line typescript/only-throw-error
+			throw 'offline';
+		});
+
+		await expect(login(servers, LOOKUP_URLS)).rejects.toThrow('offline');
+		expect(servers.lookups()).toHaveLength(4);
+	});
+
+	it('should reject with an empty server message when the answer has neither data nor message', async () => {
+		const servers = createServers(() => ({}));
+
+		await expect(login(servers, LOOKUP_URLS)).rejects.toThrow(/^Failed to retrieve base URL: $/);
+	});
+
+	it('should send an empty country on code login when the server is in no known region', async () => {
+		const other = 'https://other.example.com';
+		const servers = createServers(() => known(other));
+		const api = new RoborockAuthenticateApi(mockLogger, servers.factory, 'sess', US, LOOKUP_URLS);
+
+		await api.loginWithCodeV4(EMAIL, '123456');
+
+		const call = servers.post.mock.calls.find(([, url]) => url === CODE_LOGIN);
+		expect(call?.[3]).toEqual(
+			expect.objectContaining({ params: expect.objectContaining({ country: '', countryCode: '' }) }),
+		);
+	});
+
+	describe('with a saved login', () => {
+		async function readHomeWithSavedLogin(
+			servers: ReturnType<typeof createServers>,
+			region: string | undefined,
+			lookupUrls?: readonly string[],
+		) {
+			const api = new RoborockAuthenticateApi(mockLogger, servers.factory, 'sess', US, lookupUrls);
+			await api.loginWithUserData(EMAIL, asPartial<UserData>({ token: 'saved-token', region }));
+			return api.getBasicHomeInfo();
+		}
+
+		it.each(['EU', 'eu'])('should ask only the saved server when userData.region is %s', async (region) => {
+			const servers = createServers((url) => known(url, 'Germany', 'DE'));
+
+			await readHomeWithSavedLogin(servers, region, LOOKUP_URLS);
+
+			expect(servers.lookups().map(([url]) => url)).toEqual([EU]);
+		});
+
+		it('should ask the saved server first and then each other server once when it does not answer', async () => {
+			const servers = createServers(() => new Error('down'));
+
+			await expect(readHomeWithSavedLogin(servers, 'cn', LOOKUP_URLS)).rejects.toThrow('down');
+
+			expect(servers.lookups().map(([url]) => url)).toEqual([CN, US, EU, RU]);
+		});
+
+		it.each([undefined, 'xx'])('should keep the lookup order when userData.region is %s', async (region) => {
+			const servers = createServers(() => new Error('down'));
+
+			await expect(readHomeWithSavedLogin(servers, region, LOOKUP_URLS)).rejects.toThrow('down');
+
+			expect(servers.lookups().map(([url]) => url)).toEqual(LOOKUP_URLS);
+		});
+
+		it('should send no token on lookup requests and send it on the account server', async () => {
+			const servers = createServers((url) => (url === US ? known(US) : known(EU, 'Germany', 'DE')));
+
+			await readHomeWithSavedLogin(servers, 'us', LOOKUP_URLS);
+
+			expect(servers.authorizationFor(US)).toEqual([undefined]);
+			// First the lookup at EU, then the home request to the account's server.
+			expect(servers.authorizationFor(EU)).toEqual([undefined, 'saved-token']);
+		});
+
+		it('should keep the token on the lookup when a region is chosen', async () => {
+			const servers = createServers(() => known(EU));
+
+			await readHomeWithSavedLogin(servers, 'eu');
+
+			expect(servers.lookups().map(([url]) => url)).toEqual([US]);
+			expect(servers.authorizationFor(US)).toEqual(['saved-token']);
+		});
 	});
 });

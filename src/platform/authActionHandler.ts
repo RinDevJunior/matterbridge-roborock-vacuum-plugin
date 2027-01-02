@@ -167,7 +167,8 @@ export class AuthActionHandler {
 			return;
 		}
 		const auth = (formData as Partial<RoborockPluginPlatformConfig> | undefined)?.authentication;
-		const password = auth?.password ?? this.configManager.password;
+		// The form drops an emptied field, so the saved password only counts when there is no form.
+		const password = formData ? auth?.password : this.configManager.password;
 		if (!password) {
 			this.toastMessage('Enter your password first.', 8, 'error');
 			return;

@@ -4,6 +4,20 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Five review findings on the settings popup work (branch feat/settings-popup-enhancements, uncommitted)
+
+**Task:** Fix five review findings before PR 239 is merged.
+**Changes:**
+
+- `src/roborockCommunication/api/authClient.ts` — region lookup sends no token; saved login asks its own region's server first
+- `src/platform/authActionHandler.ts` — LOG IN uses only the form password when the form is sent
+- `src/module.ts` — Gmail/iCloud host, port and TLS are saved to the config, so a downgrade keeps them
+- `matterbridge-roborock-vacuum-plugin.schema.json` — vacuum list description no longer repeats the title
+
+**Outcome:** format, lint and type check pass. `test:ci`: one expected failure (`authActionHandler.test.ts`, config password fallback with a form); tests to be updated by the test-writer.
+
+---
+
 ## 2027-01-02 — Settings popup work committed in PR 239 (branch feat/settings-popup-enhancements)
 
 **Task:** Record that the settings popup work (T107, T111, T112, T114–T117) is committed in one PR into dev, and add the wiki follow-up.

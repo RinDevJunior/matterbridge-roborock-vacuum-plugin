@@ -804,6 +804,27 @@ describe('buildVacuumPickerSchema', () => {
 	});
 });
 
+describe('buildVacuumPickerSchema with unusual input', () => {
+	it('should offer one option when two vacuums share a serial number', () => {
+		// Arrange
+		const twin = makeVacuum('Twin', 'duid-twin', 'SN-ALPHA');
+		// Act
+		const result = buildVacuumPickerSchema(createShippedSchema(), [alpha, twin], []);
+		// Assert
+		expect(optionsOf(result)).toEqual([{ const: 'SN-ALPHA', title: 'Alpha' }]);
+	});
+
+	it('should still build the list and add no sections when the schema has no naming or model settings', () => {
+		// Arrange
+		const settings = asType<PickerSettings>({ deviceNaming: { overrideMatterConfiguration: true } });
+		// Act
+		const result = buildVacuumPickerSchema(createShippedSchema(), [q7], [], settings);
+		// Assert
+		expect(optionsOf(result)).toEqual([{ const: 'SN-Q7', title: 'Kitchen' }]);
+		expect(Object.keys(propertiesOf(result))).toEqual(['devices']);
+	});
+});
+
 describe('publishVacuumPicker', () => {
 	let log: AnsiLogger;
 

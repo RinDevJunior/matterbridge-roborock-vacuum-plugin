@@ -197,4 +197,18 @@ describe('module.ts vacuum picker wiring', () => {
 			'Unknown vacuum 1 (not in your account)',
 		]);
 	});
+
+	it('should build the dropdown with no saved entries when the config has no devices section', async () => {
+		// Arrange
+		const platform = await startPlatform(['SN-OLD']);
+		platform.discovery.devices = [makeSerialDevice('duid-alpha', 'Alpha', 'SN-ALPHA')];
+		const config = { ...platform.config };
+		Reflect.deleteProperty(config, 'devices');
+		platform.config = config;
+		const setSchema = vi.spyOn(platform, 'setSchema').mockImplementation(() => undefined);
+		// Act
+		captureWatcherCallback()(createShippedSchema());
+		// Assert
+		expect(optionTitles(vi.mocked(setSchema).mock.calls[0][0])).toEqual(['Alpha']);
+	});
 });

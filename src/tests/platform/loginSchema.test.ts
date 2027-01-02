@@ -81,6 +81,17 @@ describe('buildLoginSchema', () => {
 
 		expect(buildLoginSchema(schema, shippedSection, LOGGED_IN)).toBe(schema);
 	});
+
+	it.each([{ view: { kind: 'none' } as const }, { view: LOGGED_IN }])(
+		'should keep a section without fields or steps as it is when the view is $view.kind',
+		({ view }) => {
+			const section = { title: 'Account' };
+
+			const result = buildLoginSchema(shipped, section, view);
+
+			expect(sectionOf(result)).toEqual(section);
+		},
+	);
 });
 
 describe('LoginSchemaPublisher', () => {
@@ -151,6 +162,19 @@ describe('LoginSchemaPublisher', () => {
 		await publisher.confirmLogin();
 
 		expect(sectionOf(published).if?.properties['username']?.enum).toEqual(['a@b.c', ' a@b.c ']);
+	});
+
+	it('should offer only the saved email when no email is typed in the config', async () => {
+		publisher = new LoginSchemaPublisher(
+			asPartial<Pick<MatterbridgeDynamicPlatform, 'getSchema' | 'setSchema'>>({ getSchema, setSchema }),
+			asType<PlatformConfigManager>({ rawConfig: { authentication: {} } }),
+			() => persist,
+			log,
+		);
+
+		await publisher.confirmLogin();
+
+		expect(sectionOf(published).if?.properties['username']?.enum).toEqual(['a@b.c']);
 	});
 
 	it('should not put the token in the published schema', async () => {
