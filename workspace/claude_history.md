@@ -4,16 +4,17 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
-## 2027-01-02 — Plugin web page visual redesign (branch feat/plugin-web-page, uncommitted, unmerged)
+## 2027-01-02 — Plugin web page: dev server, logo, restyle, wiki page (branch feat/plugin-web-page, PR open, unmerged)
 
-**Task:** User found the plugin web page too plain; redesign it as a smart-home dashboard.
+**Task:** After the PR was opened, add a hot reload dev server, show the plugin logo, restyle the page and document it.
 **Changes:**
 
-- `apps/frontend/build/style.css` — new dark/light theme, segmented tabs, cards with battery ring and state badge, room cards, dark console, narrow layout, reduced motion
-- `apps/frontend/build/index.html` — inline SVG vacuum mark, summary status chip, panels for report and terminal
-- `apps/frontend/build/page.js` — presentation only (card layout, battery ring, badge and chip tones)
+- `npm run dev:page` — hot reload dev server for the page (commit 078d54b)
+- `apps/frontend/build/index.html` — plugin logo in header and favicon
+- `apps/frontend/build/style.css` — original layout with a bolder teal look (bd9f8d2); footer at window bottom (uncommitted)
+- `wiki/Plugin-Web-Page.md` (new) — wiki page for the plugin web page
 
-**Outcome:** format, lint, type-check and status page tests (219) pass. Not checked visually in a browser by the agent.
+**Outcome:** Look approved by the user. Two earlier redesigns (including the smart-home dashboard with vacuum drawing and battery ring) and three mockups in `workspace/plugin-page-design/` were rejected and did not ship.
 
 ---
 
