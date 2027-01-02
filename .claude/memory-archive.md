@@ -370,3 +370,11 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Common Pitfalls (archived Jan 2, 2027, Common Pitfalls cap)
 
 - **node-persist before first start (Jan 2, 2027):** `persist.init()` only runs in `onStart`; buttons before that throw in `setItem`. Use memoised `initStorage()`, never a second `init()`.
+
+## Decisions Made (archived Jan 2, 2027, terminal tab)
+
+- Startup waits (Jan 2027, planned): parallel only for local connect + serial (areas/registration stay sequential); hello hint = proven `localProtocol-<duid>` only, not `pv`.
+
+## Test Patterns (archived Jan 2, 2027, terminal tab tests)
+
+- **Reconnect/backoff tests (Jan 1, 2027):** fake timers; detect a new socket via `globalThis.mockSocketQueue` length; `advanceTimersByTimeAsync(0)` after each emit. `vi.fn<() => void>()` for `BackoffTimer` tasks.

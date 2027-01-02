@@ -132,9 +132,11 @@ Email alerts are optional. Turn on **Send me email alerts** and pick your **Emai
 
 The plugin has its own page in Matterbridge. Open it with the page button of this plugin in the plugin list.
 
-It shows each vacuum with its state, battery, connection and last error, the rooms of each floor, and a report you can copy into a GitHub issue. The page only reads: it changes nothing and sends nothing to your vacuums or to Roborock.
+It shows each vacuum with its state, battery, connection and last error, the rooms of each floor, and a report you can copy into a GitHub issue. The page only reads: it changes nothing.
 
-We advise you to set a password in Matterbridge, so that others on your network cannot read this information.
+The Terminal tab takes read-only commands: `help`, `diagnose`, `devices` and `consumable`. `consumable` asks the vacuum for its brush and filter wear; nothing else on the page sends anything to your vacuums or to Roborock. For a public GitHub issue, copy only the answer of `diagnose`, because the other answers can show your vacuum names.
+
+We advise you to set a password in Matterbridge, so that others on your network cannot read this information. Without one, they can also use these commands.
 
 ## Supported devices
 

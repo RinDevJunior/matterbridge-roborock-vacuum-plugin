@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { PluginCommands } from '../../../platform/pluginCommands/pluginCommands.js';
+import { makeRobot, makeService, makeSources } from '../../helpers/statusSources.js';
 import { asType } from '../../helpers/testUtils.js';
 
 const PAGE_DIR = path.join(process.cwd(), 'apps/frontend/build');
@@ -49,7 +51,7 @@ describe('status page files', () => {
 
 	it('should load nothing from another website', () => {
 		// A comment may name a scheme; only code can load something
-		expect(script.replace(/^\s*\/\/.*$/gm, '')).not.toMatch(/https?:|['"`]\/\//);
+		expect(script.replace(/^\s*(\/\/.*|\/\*\*(?:(?!\*\/).)*\*\/)$/gm, '')).not.toMatch(/https?:|['"`]\/\//);
 		expect(style).not.toMatch(/https?:|@import|url\(/);
 		expect(html.replace(/<a\b[^>]*>/g, '')).not.toMatch(/https?:|(src|href)="\/\//);
 	});
@@ -67,5 +69,62 @@ describe('status page files', () => {
 		);
 
 		expect(manifest.files).toContain('apps/frontend/build');
+	});
+});
+
+describe('status page terminal tab', () => {
+	const panels = [...html.matchAll(/<section\b([^>]*role="tabpanel"[^>]*)>/g)].map((match) => match[1]);
+	const commands = attributeValues('button', 'data-command');
+
+	it('should have a terminal tab button and panel', () => {
+		expect(attributeValues('button', 'aria-controls')).toContain('terminal');
+		expect(attributeValues('section', 'id')).toContain('terminal');
+	});
+
+	it('should point every aria-controls to an existing id', () => {
+		const ids = [...html.matchAll(/\sid="([^"]*)"/g)].map((match) => match[1]);
+		const controlled = attributeValues('button', 'aria-controls');
+
+		expect(controlled.length).toBeGreaterThan(0);
+		expect(controlled.filter((id) => !ids.includes(id))).toEqual([]);
+	});
+
+	it('should hide every panel except Vacuums', () => {
+		const shown = panels.filter((attributes) => !/\shidden(\s|=|$)/.test(attributes));
+
+		expect(panels.length).toBeGreaterThan(1);
+		expect(shown).toHaveLength(1);
+		expect(shown[0]).toContain('id="vacuums"');
+	});
+
+	it('should offer a button for each command', () => {
+		expect(commands).toEqual(['help', 'diagnose', 'devices', 'consumable']);
+	});
+
+	it.each(commands)('should have a plugin answer for the button %s', async (command) => {
+		const roborockService = makeService({
+			getSupportedAreas: vi.fn().mockReturnValue([]),
+			getConsumableStatus: vi.fn().mockResolvedValue({ filterWorkTimeSec: 0 }),
+		});
+		const sources = makeSources({ robots: [makeRobot()], roborockService });
+
+		const answer = await new PluginCommands(sources).run(command);
+
+		expect(answer.failed).toBeUndefined();
+	});
+
+	it('should post commands as JSON to the command address', () => {
+		expect(script).toMatch(/fetch\('\.\/api\/command', \{\s*method: 'POST',/);
+		expect(script).toContain("'content-type': 'application/json'");
+		expect(script).toContain('body: JSON.stringify({ command })');
+	});
+
+	it.each([
+		['index.html', html],
+		['page.js', script],
+		['style.css', style],
+	])('should have no mockup leftovers in %s', (_file, content) => {
+		expect(content).not.toMatch(/mock|fake/i);
+		expect(content).not.toContain('Example');
 	});
 });

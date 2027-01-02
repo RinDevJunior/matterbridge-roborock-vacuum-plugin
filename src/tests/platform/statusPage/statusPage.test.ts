@@ -1,5 +1,5 @@
 import { RvcOperationalState, ServiceArea } from 'matterbridge/matter/clusters';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
 	createDefaultSettingsSections,
@@ -7,23 +7,34 @@ import {
 } from '../../../model/RoborockPluginPlatformConfig.js';
 import { RoborockMatterbridgePlatform } from '../../../module.js';
 import { PlatformConfigManager } from '../../../platform/platformConfigManager.js';
-import { readStatusPage } from '../../../platform/statusPage/statusPage.js';
-import { type Device, DeviceModel, type DeviceSpecs } from '../../../roborockCommunication/models/index.js';
+import { PluginCommands } from '../../../platform/pluginCommands/pluginCommands.js';
+import { answerCommandRequest, readStatusPage } from '../../../platform/statusPage/statusPage.js';
 import type { RoborockService } from '../../../services/roborockService.js';
 import {
 	makeArea,
 	makeConfig,
 	makeDevice,
 	makeRobot,
+	makeSecretSources,
 	makeService,
 	makeSources,
+	SECRET_IP,
+	SECRET_MARK,
 	type SourcesOptions,
 } from '../../helpers/statusSources.js';
-import { asPartial, asType, createMockLogger, createMockMatterbridge } from '../../helpers/testUtils.js';
+import { asPartial, createMockLogger, createMockMatterbridge } from '../../helpers/testUtils.js';
 
 function makeRunningSources(options: SourcesOptions = {}) {
 	const robot = makeRobot({ operationalState: RvcOperationalState.OperationalState.Docked });
 	return makeSources({ robots: [robot], ...options });
+}
+
+function makePlatformConfig(): RoborockPluginPlatformConfig {
+	return asPartial<RoborockPluginPlatformConfig>({
+		name: 'Test',
+		authentication: { username: 'u@example.com', region: 'US', authenticationMethod: 'Password' },
+		...createDefaultSettingsSections(),
+	});
 }
 
 describe('readStatusPage', () => {
@@ -46,12 +57,11 @@ describe('readStatusPage', () => {
 		});
 
 		it('should answer with starting from the platform before the start', async () => {
-			const config = asPartial<RoborockPluginPlatformConfig>({
-				name: 'Test',
-				authentication: { username: 'u@example.com', region: 'US', authenticationMethod: 'Password' },
-				...createDefaultSettingsSections(),
-			});
-			const platform = new RoborockMatterbridgePlatform(createMockMatterbridge(), createMockLogger(), config);
+			const platform = new RoborockMatterbridgePlatform(
+				createMockMatterbridge(),
+				createMockLogger(),
+				makePlatformConfig(),
+			);
 
 			const data = await platform.onFetch('GET', 'status');
 
@@ -86,74 +96,13 @@ describe('readStatusPage', () => {
 	});
 
 	describe('privacy', () => {
-		const MARK = 'SECRET-';
-		const secret = (name: string): string => `${MARK}${name}`;
-
-		function makeSecretDevice(id: string): Device {
-			return asType<Device>({
-				...makeDevice(secret(`duid-${id}`), { name: 'Robby' }),
-				sn: secret('sn'),
-				serialNumber: secret('serial'),
-				localKey: secret('local-key'),
-				ip: '192.168.77.88',
-				specs: asPartial<DeviceSpecs>({
-					model: DeviceModel.S8,
-					id: secret('spec-id'),
-					serialNumber: secret('spec-serial'),
-				}),
-				store: {
-					localKey: secret('store-local-key'),
-					userData: {
-						username: secret('store-user'),
-						token: secret('token'),
-						rruid: secret('rruid'),
-						rriot: { u: secret('u'), s: secret('s'), h: secret('h'), k: secret('k') },
-					},
-					homeData: { name: secret('home'), products: [] },
-				},
-			});
-		}
-
 		it('should not contain any secret or personal value', () => {
-			const config = asPartial<RoborockPluginPlatformConfig>({
-				name: 'Test',
-				authentication: {
-					username: secret('user@example.com'),
-					password: secret('password'),
-					verificationCode: secret('code'),
-					region: 'US',
-					authenticationMethod: 'Password',
-				},
-				...createDefaultSettingsSections(),
-			});
-			config.email = {
-				...config.email,
-				enableEmailNotification: true,
-				smtpHost: secret('smtp-host'),
-				smtpUser: secret('smtp-user'),
-				smtpPassword: secret('smtp-password'),
-				recipient: secret('recipient@example.com'),
-			};
-			const device = makeSecretDevice('a');
-			const robot = makeRobot(
-				{ operationalState: RvcOperationalState.OperationalState.Running, currentArea: 1 },
-				{ device, serialNumber: secret('robot-serial'), lastVacuumErrorCode: 1 },
-			);
-			const sources = makeSources({
-				robots: [robot],
-				devices: [device, makeSecretDevice('b')],
-				configManager: PlatformConfigManager.create(config, createMockLogger()),
-				roborockService: makeService({
-					getSupportedAreas: vi.fn().mockReturnValue([makeArea(1, 0, 'Kitchen')]),
-				}),
-			});
-
-			const answer = JSON.stringify(readStatusPage(sources, 'GET', 'status'));
+			const answer = JSON.stringify(readStatusPage(makeSecretSources(), 'GET', 'status'));
 
 			expect(answer).toContain('Kitchen');
 			expect(answer).toContain('Not shown 1');
-			expect(answer).not.toContain(MARK);
-			expect(answer).not.toContain('192.168.77.88');
+			expect(answer).not.toContain(SECRET_MARK);
+			expect(answer).not.toContain(SECRET_IP);
 		});
 	});
 
@@ -237,5 +186,65 @@ describe('readStatusPage', () => {
 			}
 			expect(report).toContain('Update interval: 45 s');
 		});
+	});
+});
+
+describe('answerCommandRequest', () => {
+	let commands: PluginCommands;
+
+	beforeEach(() => {
+		commands = new PluginCommands(makeRunningSources());
+		vi.spyOn(commands, 'run');
+	});
+
+	it('should answer the help text when a command is posted', async () => {
+		const answer = await answerCommandRequest(commands, 'POST', { command: 'help' });
+
+		expect(answer?.output).toContain('Show this list');
+		expect(answer?.failed).toBeUndefined();
+		expect(commands.run).toHaveBeenCalledWith('help');
+	});
+
+	it.each(['GET', 'PUT', 'DELETE'])('should return undefined and run nothing when the method is %s', async (method) => {
+		const answer = await answerCommandRequest(commands, method, { command: 'help' });
+
+		expect(answer).toBeUndefined();
+		expect(commands.run).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['undefined', undefined],
+		['null', null],
+		['a string', 'help'],
+		['an array', []],
+		['an empty object', {}],
+		['a number as command', { command: 5 }],
+	])('should return undefined and run nothing when the body is %s', async (_name, body) => {
+		const answer = await answerCommandRequest(commands, 'POST', body);
+
+		expect(answer).toBeUndefined();
+		expect(commands.run).not.toHaveBeenCalled();
+	});
+});
+
+describe('platform onFetch', () => {
+	let platform: RoborockMatterbridgePlatform;
+
+	beforeEach(() => {
+		platform = new RoborockMatterbridgePlatform(createMockMatterbridge(), createMockLogger(), makePlatformConfig());
+	});
+
+	it('should answer a posted command', async () => {
+		const answer = await platform.onFetch('POST', 'command', {}, { command: 'help' });
+
+		expect(answer).toEqual({ output: expect.stringContaining('Show this list') });
+	});
+
+	it('should return undefined for GET command', async () => {
+		expect(await platform.onFetch('GET', 'command')).toBeUndefined();
+	});
+
+	it('should still answer GET status', async () => {
+		expect(await platform.onFetch('GET', 'status')).toEqual(expect.objectContaining({ state: 'starting' }));
 	});
 });

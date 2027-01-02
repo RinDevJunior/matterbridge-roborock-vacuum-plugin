@@ -48,7 +48,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
   Startup (planned): handlers on → home data → polling + one immediate status/filter read, so live wins over cloud.
 - Local reconnect (Jan 2027, planned): one `BackoffTimer` loop in `LocalNetworkClient`, stopped only by `disconnect()`; ping check just drops. One shared UDP listener in `ConnectionService`.
 - Startup state (Jan 1, 2027): at startup the live read supplies the state; home data supplies only error, battery and clean mode. A vacuum that does not answer stays "Docked".
-- Startup waits (Jan 2027, planned): parallel only for local connect + serial (areas/registration stay sequential); hello hint = proven `localProtocol-<duid>` only, not `pv`.
 - Startup maps (Jan 2027, planned): save raw room mapping per map (`mapRooms-<duid>`, `add_time`); switch only when idle and
   unknown/re-saved, confirm via `map_status` before reading. Empty room reply = maybe timeout, never save.
 - Email presets (Jan 2027, planned): `SMTP_PROVIDER_PRESETS` overrides host/port/TLS on read, never saved; schema hides them
@@ -57,10 +56,11 @@ It is version-controlled — commit and push changes so teammates can pull the l
   Confirm rewrites region; `platform/loginSchema.ts` shows "Logged in" only for a token that worked this run.
 - Status page (Jan 2027, planned): `onFetch` answers only `GET status`, built from a fixed field list in `platform/statusPage/`; no build step,
   page files in `apps/frontend/build/`. `lastUpdateAt` also counts cloud snapshots, so it does not prove the vacuum answered.
+- Terminal tab (Jan 2027, planned): `platform/pluginCommands/` owns the fixed list (later also `onCommand`); `onFetch` takes `POST command` with a JSON
+  body only, which blocks other websites (Matterbridge sets no CORS headers). `onFetch` gets no request headers, so no `Origin`/`Host` check.
 
 ## Test Patterns
 
-- **Reconnect/backoff tests (Jan 1, 2027):** fake timers; detect a new socket via `globalThis.mockSocketQueue` length; `advanceTimersByTimeAsync(0)` after each emit. `vi.fn<() => void>()` for `BackoffTimer` tasks.
 - **Shared-UDP/IP-lookup tests (Jan 1, 2027):** `udpStub.registerListener` mock arg 0 is the listener; with `isReady` false, call `onMessage` without await, then `vi.runAllTimersAsync()`. `vi.getTimerCount()` proves no leftover retry.
 - **Outage-report tests (Jan 1, 2027):** `onDisconnected` spy once per outage; a retry socket needs `emit('connect')` + `advanceTimersByTimeAsync(0)` before `isReady()`. Stale events after `disconnect()` emit on the old socket.
 - **Startup-read tests (Jan 1, 2027):** mock objects need `requestStatusOnUpdate` + `requestConsumableStatusOnce`; order asserts use `mock.invocationCallOrder[0]`; `vi.waitFor` for a logged rejection.
@@ -72,6 +72,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Literal unions in it.each (Jan 2, 2027):** write `provider: 'gmail' as const`; a plain string fails TS2322 when assigned to a typed config field.
 - **Real shipped schema in picker tests (Jan 2, 2027):** `JSON.parse(readFileSync(path.join(process.cwd(), '<name>.schema.json')))` into `unknown`, then `asType<PlatformSchema>`. Protocol fixtures: `'1.0'`/`'L01'` = V1, `'B01'`+`ss..` = Q10, `'B01'`+`sc..` = Q7.
 - **Status page tests (Jan 2, 2027):** `tests/helpers/statusSources.ts` builds `StatusSources`/robot mocks; set `lastHeardAt` near `Date.now()` when going through `readStatusPage`, else the vacuum is silent.
+- **Static page tests (Jan 2, 2027):** `test:affected` misses `apps/frontend/build` edits; run `platform/statusPage/pageFiles.test.ts`. Its URL check allows `//` and one-line `/** */` comments.
 
 ## Common Pitfalls
 

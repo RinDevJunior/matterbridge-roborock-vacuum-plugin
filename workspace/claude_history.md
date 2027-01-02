@@ -4,6 +4,21 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Read-only Terminal tab on the plugin web page (settings-popup item 17, branch feat/plugin-web-page, uncommitted, unmerged)
+
+**Task:** Add a read-only Terminal tab to the plugin web page with commands help, diagnose, devices and consumable, sent by POST command via onFetch (task folder `workspace/plugin-terminal-tab/`).
+**Changes:**
+
+- `src/platform/pluginCommands/` (new) — read-only command handling for help, diagnose, devices and consumable
+- `apps/frontend/build/` — Terminal tab added to the page
+- `src/platform/statusPage/statusPage.ts` — routes the POST command request
+- `src/tests/platform/pluginCommands/` (new) — command tests
+- `src/tests/platform/statusPage/` — routing and page file tests updated
+
+**Outcome:** Implemented, tested and reviewed (APPROVE). Checked in a browser on an empty Matterbridge with no account. Still open: real vacuum consumable answer (Q10 filter number unconfirmed), copy over plain http on a non-localhost address, password-protected Matterbridge. Follow-up T120 (onCommand reuse) waits for Matterbridge PR 661 release. Not committed.
+
+---
+
 ## 2027-01-02 — Read-only status page (settings-popup item 16, branch feat/plugin-web-page, uncommitted, unmerged)
 
 **Task:** Build a read-only status page (vacuum cards, rooms, bug report) served by the plugin (T110 item 16; task folder `workspace/plugin-web-page/`).

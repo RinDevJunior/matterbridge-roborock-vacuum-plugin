@@ -26,8 +26,9 @@ import { LoginSchemaPublisher } from './platform/loginSchema.js';
 import { MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
+import { PluginCommands } from './platform/pluginCommands/pluginCommands.js';
 import { watchSchema } from './platform/schemaWatcher.js';
-import { readStatusPage } from './platform/statusPage/statusPage.js';
+import { answerCommandRequest, readStatusPage } from './platform/statusPage/statusPage.js';
 import { buildVacuumPickerSchema } from './platform/vacuumPickerSchema.js';
 import { PlatformRunner } from './platformRunner.js';
 import { CleaningRunStateStore } from './services/cleaningRunStateStore.js';
@@ -67,6 +68,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 	private rvcInterval: NodeJS.Timeout | undefined;
 	private snackbarMessage: WssSendSnackbarMessage;
+	private readonly pluginCommands: PluginCommands;
 	private readonly authActionHandler: AuthActionHandler;
 	private readonly maintenanceActionHandler: MaintenanceActionHandler;
 	private readonly emailActionHandler: EmailActionHandler;
@@ -137,6 +139,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			this.snackbarMessage,
 			this.log,
 		);
+		this.pluginCommands = new PluginCommands(this);
 		this.authActionHandler = new AuthActionHandler(
 			this.configManager,
 			() => this.persist,
@@ -330,8 +333,14 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		this.state.setStartFinished(false);
 	}
 
-	/** Data for the plugin's status page. */
-	public override async onFetch(method: string, path?: string): Promise<unknown> {
+	/** Data and commands for the plugin's status page. */
+	public override async onFetch(
+		method: string,
+		path?: string,
+		query?: Record<string, unknown>,
+		body?: unknown,
+	): Promise<unknown> {
+		if (path === 'command') return answerCommandRequest(this.pluginCommands, method, body);
 		return readStatusPage(this, method, path);
 	}
 

@@ -203,24 +203,154 @@ for (const [index, tab] of tabs.entries()) {
 	});
 }
 
-async function copyReport() {
-	const pre = byId('text');
-	const done = byId('copied');
+/** Copies text, with a fallback for plain http:// addresses. The node is what stays selected on the page. */
+async function copyText(node, text, done) {
 	// navigator.clipboard is missing on a plain http:// address, which is the usual case
 	if (navigator.clipboard) {
 		try {
-			await navigator.clipboard.writeText(pre.textContent);
+			await navigator.clipboard.writeText(text);
 			done.textContent = 'Copied';
 			return;
 		} catch {
 			// fall back to copying the selection
 		}
 	}
-	window.getSelection().selectAllChildren(pre);
-	done.textContent = document.execCommand('copy') ? 'Copied' : 'Press Ctrl+C or Cmd+C to copy.';
+	// The selection alone would also copy button labels and lose the "> " signs drawn by the style sheet
+	const setText = (event) => {
+		event.clipboardData.setData('text/plain', text);
+		event.preventDefault();
+	};
+	window.getSelection().selectAllChildren(node);
+	document.addEventListener('copy', setText, { once: true });
+	const isCopied = document.execCommand('copy');
+	document.removeEventListener('copy', setText);
+	done.textContent = isCopied ? 'Copied' : 'Press Ctrl+C or Cmd+C to copy.';
 }
 
-byId('copy').addEventListener('click', copyReport);
+byId('copy').addEventListener('click', () => copyText(byId('text'), byId('text').textContent, byId('copied')));
+
+// ---- Terminal tab ----
+const log = byId('log');
+const input = byId('command');
+const typed = [];
+let historyAt = 0;
+let draft = '';
+let isRunning = false;
+let clearedCount = 0;
+
+function showEmptyLog() {
+	log.replaceChildren(textEl('p', 'hint', 'No answers yet. Type help, or press a button above.'));
+	byId('copy-all').disabled = true;
+	byId('clear').disabled = true;
+}
+
+function clearLog() {
+	clearedCount += 1;
+	showEmptyLog();
+	byId('term-copied').textContent = '';
+	input.focus();
+}
+
+function setRunning(running) {
+	isRunning = running;
+	byId('run').disabled = running;
+	for (const button of document.querySelectorAll('[data-command]')) button.disabled = running;
+}
+
+/** Sends one command to the running plugin. Never rejects. */
+async function askPlugin(command) {
+	const failed = (output) => ({ output, failed: true });
+	let response;
+	try {
+		response = await fetch('./api/command', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ command }),
+			cache: 'no-store',
+			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+		});
+	} catch (error) {
+		return failed(error.name === 'TimeoutError' ? 'The plugin did not answer in time.' : 'Cannot reach Matterbridge.');
+	}
+	if (!response.ok) return failed(describeFailure(response.status));
+
+	try {
+		const { output, failed: isFailed } = await response.json();
+		if (typeof output !== 'string') return failed(describeFailure(response.status));
+		return { output, failed: isFailed === true };
+	} catch {
+		return failed(describeFailure(response.status));
+	}
+}
+
+async function run(line) {
+	const command = line.trim();
+	if (!command || isRunning) return;
+	if (typed.at(-1) !== command) typed.push(command);
+	historyAt = typed.length;
+	draft = '';
+	input.value = '';
+	byId('term-copied').textContent = '';
+	if (command.toLowerCase() === 'clear') {
+		clearLog();
+		return;
+	}
+
+	const asked = el('div', 'asked', textEl('span', '', command));
+	const output = textEl('pre', '', 'Waiting for the plugin...');
+	const entry = el('div', 'entry', asked, output);
+	log.querySelector('.hint')?.remove();
+	log.append(entry);
+	log.scrollTop = entry.offsetTop;
+	byId('clear').disabled = false;
+
+	const clearedBefore = clearedCount;
+	setRunning(true);
+	const answer = await askPlugin(command);
+	setRunning(false);
+	if (clearedCount !== clearedBefore) return; // the user cleared the screen while waiting
+
+	output.textContent = answer.failed ? `Failed: ${answer.output}` : answer.output;
+	if (answer.failed) output.className = 'failed';
+	const copy = textEl('button', 'quiet', 'Copy');
+	copy.type = 'button';
+	copy.setAttribute('aria-label', `Copy the answer of ${command}`);
+	copy.addEventListener('click', () => copyText(output, output.textContent, byId('term-copied')));
+	asked.append(copy);
+	byId('copy-all').disabled = false;
+	log.scrollTop = entry.offsetTop;
+}
+
+function showTyped(step) {
+	const next = historyAt + step;
+	if (next < 0 || next > typed.length) return;
+	if (historyAt === typed.length) draft = input.value;
+	historyAt = next;
+	input.value = next === typed.length ? draft : typed[next];
+	input.setSelectionRange(input.value.length, input.value.length);
+}
+
+byId('ask').addEventListener('submit', (event) => {
+	event.preventDefault();
+	run(input.value);
+});
+input.addEventListener('keydown', (event) => {
+	const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+	if (!step) return;
+	event.preventDefault();
+	showTyped(step);
+});
+for (const button of document.querySelectorAll('[data-command]')) {
+	button.addEventListener('click', () => run(button.dataset.command));
+}
+byId('clear').addEventListener('click', clearLog);
+byId('copy-all').addEventListener('click', () => {
+	const text = [...log.querySelectorAll('.entry')]
+		.map((entry) => `> ${entry.querySelector('.asked span').textContent}\n${entry.querySelector('pre').textContent}`)
+		.join('\n\n');
+	copyText(log, text, byId('term-copied'));
+});
+
 document.addEventListener('visibilitychange', () => {
 	if (document.hidden) {
 		clearTimeout(timer);
@@ -228,4 +358,5 @@ document.addEventListener('visibilitychange', () => {
 		refresh();
 	}
 });
+showEmptyLog();
 refresh();

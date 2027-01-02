@@ -1,15 +1,19 @@
-import { ServiceArea } from 'matterbridge/matter/clusters';
+import { RvcOperationalState, ServiceArea } from 'matterbridge/matter/clusters';
 import { vi } from 'vitest';
 
+import {
+	createDefaultSettingsSections,
+	type RoborockPluginPlatformConfig,
+} from '../../model/RoborockPluginPlatformConfig.js';
 import type { DeviceDiscovery } from '../../platform/deviceDiscovery.js';
 import { DeviceRegistry } from '../../platform/deviceRegistry.js';
-import type { PlatformConfigManager } from '../../platform/platformConfigManager.js';
+import { PlatformConfigManager } from '../../platform/platformConfigManager.js';
 import { PlatformState } from '../../platform/platformState.js';
 import type { StatusSources } from '../../platform/statusPage/statusSnapshot.js';
 import { type Device, DeviceModel, type DeviceSpecs } from '../../roborockCommunication/models/index.js';
 import type { RoborockService } from '../../services/roborockService.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
-import { asPartial, asType, createMockMatterbridge, createMockRoborockService } from './testUtils.js';
+import { asPartial, asType, createMockLogger, createMockMatterbridge, createMockRoborockService } from './testUtils.js';
 
 export const NOW = 10_000_000;
 
@@ -130,4 +134,71 @@ export function makeSources(options: SourcesOptions = {}): StatusSources {
 		roborockService: 'roborockService' in options ? options.roborockService : makeService(),
 		matterbridge: createMockMatterbridge({ matterbridgeVersion: '3.11.9', bridgeMode: 'childbridge' }),
 	};
+}
+
+export const SECRET_MARK = 'SECRET-';
+export const SECRET_IP = '192.168.77.88';
+export const secret = (name: string): string => `${SECRET_MARK}${name}`;
+
+/** A vacuum whose secret and personal values all carry `SECRET_MARK`. */
+export function makeSecretDevice(id: string): Device {
+	return asType<Device>({
+		...makeDevice(secret(`duid-${id}`), { name: 'Robby' }),
+		sn: secret('sn'),
+		serialNumber: secret('serial'),
+		localKey: secret('local-key'),
+		ip: SECRET_IP,
+		specs: asPartial<DeviceSpecs>({
+			model: DeviceModel.S8,
+			id: secret('spec-id'),
+			serialNumber: secret('spec-serial'),
+		}),
+		store: {
+			localKey: secret('store-local-key'),
+			userData: {
+				username: secret('store-user'),
+				token: secret('token'),
+				rruid: secret('rruid'),
+				rriot: { u: secret('u'), s: secret('s'), h: secret('h'), k: secret('k') },
+			},
+			homeData: { name: secret('home'), products: [] },
+		},
+	});
+}
+
+/** A running vacuum and a missing one, with secrets in the account, email and device settings. */
+export function makeSecretSources(serviceOverrides: Partial<RoborockService> = {}): StatusSources {
+	const config = asPartial<RoborockPluginPlatformConfig>({
+		name: 'Test',
+		authentication: {
+			username: secret('user@example.com'),
+			password: secret('password'),
+			verificationCode: secret('code'),
+			region: 'US',
+			authenticationMethod: 'Password',
+		},
+		...createDefaultSettingsSections(),
+	});
+	config.email = {
+		...config.email,
+		enableEmailNotification: true,
+		smtpHost: secret('smtp-host'),
+		smtpUser: secret('smtp-user'),
+		smtpPassword: secret('smtp-password'),
+		recipient: secret('recipient@example.com'),
+	};
+	const device = makeSecretDevice('a');
+	const robot = makeRobot(
+		{ operationalState: RvcOperationalState.OperationalState.Running, currentArea: 1 },
+		{ device, serialNumber: secret('robot-serial'), lastVacuumErrorCode: 1 },
+	);
+	return makeSources({
+		robots: [robot],
+		devices: [device, makeSecretDevice('b')],
+		configManager: PlatformConfigManager.create(config, createMockLogger()),
+		roborockService: makeService({
+			getSupportedAreas: vi.fn().mockReturnValue([makeArea(1, 0, 'Kitchen')]),
+			...serviceOverrides,
+		}),
+	});
 }

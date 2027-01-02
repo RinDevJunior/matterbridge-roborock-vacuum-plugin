@@ -42,6 +42,10 @@ function parseV1Result(msg: ResponseMessage, messageId: number): unknown {
 	return Array.isArray(result) ? result[0] : result;
 }
 
+function finiteNumber(value: unknown): number | undefined {
+	return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
 export class V10MessageDispatcher implements AbstractMessageDispatcher {
 	public dispatcherName = 'V10MessageDispatcher';
 	public readonly supportsMapQueryResponse = true;
@@ -147,7 +151,12 @@ export class V10MessageDispatcher implements AbstractMessageDispatcher {
 			(msg) => parseV1Result(msg, request.messageId) as Record<string, number> | undefined,
 		);
 		if (!response || typeof response.filter_work_time !== 'number') return undefined;
-		return { filterWorkTimeSec: response.filter_work_time };
+		return {
+			filterWorkTimeSec: response.filter_work_time,
+			mainBrushWorkTimeSec: finiteNumber(response.main_brush_work_time),
+			sideBrushWorkTimeSec: finiteNumber(response.side_brush_work_time),
+			sensorDirtyTimeSec: finiteNumber(response.sensor_dirty_time),
+		};
 	}
 
 	public async resetFilterConsumable(duid: string): Promise<void> {
