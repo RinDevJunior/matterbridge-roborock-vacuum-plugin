@@ -135,6 +135,26 @@ describe('PlatformConfigManager', () => {
 			expect(manager.authenticationMethod).toBe('Password');
 		});
 
+		it('should return the username without surrounding spaces', () => {
+			// Arrange
+			config.authentication.username = '  a@b.c ';
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const username = manager.username;
+			// Assert
+			expect(username).toBe('a@b.c');
+		});
+
+		it('should return an empty string for username when not configured', () => {
+			// Arrange
+			Reflect.deleteProperty(config.authentication, 'username');
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const username = manager.username;
+			// Assert
+			expect(username).toBe('');
+		});
+
 		it('should return empty string for password when not configured', () => {
 			// Arrange
 			Reflect.deleteProperty(config.authentication, 'password');
@@ -447,9 +467,70 @@ describe('PlatformConfigManager', () => {
 			// Assert
 			expect(settings).toBe(config.email);
 		});
+
+		it.each([
+			{ provider: 'gmail' as const, host: 'smtp.gmail.com' },
+			{ provider: 'icloud' as const, host: 'smtp.mail.me.com' },
+		])(
+			'should return the $provider preset host, port and TLS and keep the typed credentials when stale values are saved',
+			({ provider, host }) => {
+				// Arrange
+				const stored = {
+					enableEmailNotification: true,
+					smtpProvider: provider,
+					smtpHost: 'old.example.com',
+					smtpPort: 465,
+					smtpSecure: true,
+					smtpUser: 'user@example.com',
+					smtpPassword: 'pw',
+					recipient: 'to@example.com',
+				};
+				config.email = { ...stored };
+				manager = PlatformConfigManager.create(config, mockLogger);
+				// Act
+				const settings = manager.emailNotificationSettings;
+				// Assert
+				expect(settings).toEqual({ ...stored, smtpHost: host, smtpPort: 587, smtpSecure: false });
+				expect(config.email).toEqual(stored);
+			},
+		);
+
+		it('should return the same email object when the provider is other', () => {
+			// Arrange
+			config.email = {
+				enableEmailNotification: true,
+				smtpProvider: 'other',
+				smtpHost: 'typed.example.com',
+				smtpPort: 2525,
+			};
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const settings = manager.emailNotificationSettings;
+			// Assert
+			expect(settings).toBe(config.email);
+		});
 	});
 
 	describe('smtpPairingWarning', () => {
+		it.each([
+			{ label: 'port 587 with TLS on', port: 587, secure: true },
+			{ label: 'port 465 with TLS off', port: 465, secure: false },
+		])('should return no pairing warning for gmail when stored values are $label', ({ port, secure }) => {
+			// Arrange
+			config.email = {
+				enableEmailNotification: true,
+				smtpProvider: 'gmail',
+				smtpHost: 'old.example.com',
+				smtpPort: port,
+				smtpSecure: secure,
+			};
+			manager = PlatformConfigManager.create(config, mockLogger);
+			// Act
+			const warning = manager.smtpPairingWarning;
+			// Assert
+			expect(warning).toBeUndefined();
+		});
+
 		function withEmail(smtpPort: number | undefined, smtpSecure: boolean | undefined, enabled = true): void {
 			config.email = {
 				enableEmailNotification: enabled,

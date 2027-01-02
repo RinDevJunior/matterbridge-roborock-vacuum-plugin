@@ -94,7 +94,7 @@ describe('EmailActionHandler', () => {
 				{ timeoutMs: 20000 },
 			);
 			expect(emailService.sendTestEmail).toHaveBeenCalledOnce();
-			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('saved-recipient@example.com'), 8000, 'success');
+			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('saved-recipient@example.com'), 8, 'success');
 		});
 
 		it('should use saved config values when formData has nothing', async () => {
@@ -188,7 +188,7 @@ describe('EmailActionHandler', () => {
 				// Act
 				await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
 				// Assert
-				expect(mockToast).toHaveBeenCalledWith(`Cannot send the test email. Missing: ${missing}.`, 8000, 'error');
+				expect(mockToast).toHaveBeenCalledWith(`Cannot send the test email. Missing: ${missing}.`, 8, 'error');
 				expect(EmailNotificationService).not.toHaveBeenCalled();
 			},
 		);
@@ -211,7 +211,7 @@ describe('EmailActionHandler', () => {
 			// Assert
 			expect(mockToast).toHaveBeenCalledWith(
 				expect.stringContaining('Cannot send the test email. Missing:'),
-				8000,
+				8,
 				'error',
 			);
 			expect(EmailNotificationService).not.toHaveBeenCalled();
@@ -254,7 +254,7 @@ describe('EmailActionHandler', () => {
 			// Act
 			await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
 			// Assert
-			expect(mockToast).toHaveBeenCalledWith('SMTP Port must be a whole number from 1 to 65535.', 8000, 'error');
+			expect(mockToast).toHaveBeenCalledWith('SMTP Port must be a whole number from 1 to 65535.', 8, 'error');
 			expect(EmailNotificationService).not.toHaveBeenCalled();
 		});
 
@@ -276,7 +276,7 @@ describe('EmailActionHandler', () => {
 			// Assert
 			expect(handled).toBe(true);
 			expect(mockLogger.error).toHaveBeenCalledWith('Test email failed: 535 Invalid login');
-			expect(mockToast).toHaveBeenCalledWith('Test email failed: 535 Invalid login', 10000, 'error');
+			expect(mockToast).toHaveBeenCalledWith('Test email failed: 535 Invalid login', 10, 'error');
 		});
 
 		it('should include the string in toast when sendTestEmail rejects with a non-Error value', async () => {
@@ -286,7 +286,7 @@ describe('EmailActionHandler', () => {
 			// Act
 			await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
 			// Assert
-			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('connection reset'), 10000, 'error');
+			expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('connection reset'), 10, 'error');
 		});
 
 		it('should never log or toast the password on success or failure paths', async () => {
@@ -334,7 +334,184 @@ describe('EmailActionHandler', () => {
 			const handled = await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
 			// Assert
 			expect(handled).toBe(true);
-			expect(mockToast).toHaveBeenCalledWith('Unexpected error: config unavailable', 10000, 'error');
+			expect(mockToast).toHaveBeenCalledWith('Unexpected error: config unavailable', 10, 'error');
+		});
+
+		describe('email provider presets', () => {
+			const PAGE_CREDENTIALS = {
+				smtpUser: 'page-user@example.com',
+				smtpPassword: 'page-pw',
+				recipient: 'page-recipient@example.com',
+			};
+
+			it.each([
+				{ provider: 'gmail', host: 'smtp.gmail.com' },
+				{ provider: 'icloud', host: 'smtp.mail.me.com' },
+			])(
+				'should send with the $provider preset values only when the page has no host, port or TLS',
+				async ({ provider, host }) => {
+					// Arrange
+					const formData = createFormData({ smtpProvider: provider, ...PAGE_CREDENTIALS });
+					// Act
+					await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
+					// Assert
+					expect(EmailNotificationService).toHaveBeenCalledWith(
+						{ smtpHost: host, smtpPort: 587, smtpSecure: false, ...PAGE_CREDENTIALS },
+						mockLogger,
+						{ timeoutMs: 20000 },
+					);
+					expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('page-recipient@example.com'), 8, 'success');
+				},
+			);
+
+			it('should use the gmail preset over stale host, port and TLS on the page', async () => {
+				// Arrange
+				const formData = createFormData({
+					smtpProvider: 'gmail',
+					smtpHost: 'old.example.com',
+					smtpPort: 465,
+					smtpSecure: true,
+					...PAGE_CREDENTIALS,
+				});
+				// Act
+				await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
+				// Assert
+				expect(EmailNotificationService).toHaveBeenCalledWith(
+					expect.objectContaining({ smtpHost: 'smtp.gmail.com', smtpPort: 587, smtpSecure: false }),
+					mockLogger,
+					{ timeoutMs: 20000 },
+				);
+			});
+
+			it('should send without a port error when the page has an out-of-range port and gmail is chosen', async () => {
+				// Arrange
+				const formData = createFormData({ smtpProvider: 'gmail', smtpPort: 70000, ...PAGE_CREDENTIALS });
+				// Act
+				await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
+				// Assert
+				expect(emailService.sendTestEmail).toHaveBeenCalledOnce();
+				expect(mockToast).not.toHaveBeenCalledWith(expect.stringContaining('SMTP Port'), expect.anything(), 'error');
+			});
+
+			it('should use the gmail preset when the saved config is Other and the page switches to gmail', async () => {
+				// Arrange
+				savedSettings = { ...FULL_SAVED_SETTINGS, smtpProvider: 'other' };
+				instance = buildInstance();
+				const formData = createFormData({ smtpProvider: 'gmail', ...PAGE_CREDENTIALS });
+				// Act
+				await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
+				// Assert
+				expect(EmailNotificationService).toHaveBeenCalledWith(
+					expect.objectContaining({ smtpHost: 'smtp.gmail.com', smtpPort: 587, smtpSecure: false }),
+					mockLogger,
+					{ timeoutMs: 20000 },
+				);
+			});
+
+			it('should use the typed page host, port and TLS when the page switches to other and the saved provider is gmail', async () => {
+				// Arrange
+				savedSettings = { ...FULL_SAVED_SETTINGS, smtpProvider: 'gmail' };
+				instance = buildInstance();
+				const formData = createFormData({
+					smtpProvider: 'other',
+					smtpHost: 'page.example.com',
+					smtpPort: 2525,
+					smtpSecure: true,
+					...PAGE_CREDENTIALS,
+				});
+				// Act
+				await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
+				// Assert
+				expect(EmailNotificationService).toHaveBeenCalledWith(
+					{ smtpHost: 'page.example.com', smtpPort: 2525, smtpSecure: true, ...PAGE_CREDENTIALS },
+					mockLogger,
+					{ timeoutMs: 20000 },
+				);
+			});
+
+			it('should treat the page as Other and ignore the saved gmail provider when the page has no smtpProvider', async () => {
+				// Arrange
+				savedSettings = { smtpProvider: 'gmail', smtpUser: 'saved-user@example.com', smtpPassword: 'saved-pw' };
+				instance = buildInstance();
+				const formData = createFormData({
+					smtpHost: 'page.example.com',
+					smtpPort: 2525,
+					smtpSecure: true,
+					...PAGE_CREDENTIALS,
+				});
+				// Act
+				await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
+				// Assert
+				expect(EmailNotificationService).toHaveBeenCalledWith(
+					{ smtpHost: 'page.example.com', smtpPort: 2525, smtpSecure: true, ...PAGE_CREDENTIALS },
+					mockLogger,
+					{ timeoutMs: 20000 },
+				);
+			});
+
+			it('should use the saved icloud preset when formData is undefined and saved config has no host', async () => {
+				// Arrange
+				savedSettings = {
+					smtpProvider: 'icloud',
+					smtpUser: 'saved-user@example.com',
+					smtpPassword: 'saved-pw',
+					recipient: 'saved-recipient@example.com',
+				};
+				instance = buildInstance();
+				// Act
+				await instance.handle(SEND_TEST_EMAIL_ACTION, undefined);
+				// Assert
+				expect(EmailNotificationService).toHaveBeenCalledWith(
+					{
+						smtpHost: 'smtp.mail.me.com',
+						smtpPort: 587,
+						smtpSecure: false,
+						smtpUser: 'saved-user@example.com',
+						smtpPassword: 'saved-pw',
+						recipient: 'saved-recipient@example.com',
+					},
+					mockLogger,
+					{ timeoutMs: 20000 },
+				);
+			});
+
+			it('should list only the missing username and password when gmail has no credentials', async () => {
+				// Arrange
+				const formData = createFormData({
+					smtpProvider: 'gmail',
+					smtpUser: '',
+					smtpPassword: '',
+					recipient: 'page-recipient@example.com',
+				});
+				// Act
+				await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
+				// Assert
+				expect(emailService.sendTestEmail).not.toHaveBeenCalled();
+				expect(mockToast).toHaveBeenCalledWith(
+					'Cannot send the test email. Missing: SMTP Username, SMTP Password.',
+					8,
+					'error',
+				);
+			});
+
+			it('should use the typed settings when the page provider is not a known preset', async () => {
+				// Arrange
+				const formData = createFormData({
+					smtpProvider: 'outlook',
+					smtpHost: 'typed.example.com',
+					smtpPort: 2525,
+					smtpSecure: true,
+					...PAGE_CREDENTIALS,
+				});
+				// Act
+				await instance.handle(SEND_TEST_EMAIL_ACTION, formData);
+				// Assert
+				expect(EmailNotificationService).toHaveBeenCalledWith(
+					{ smtpHost: 'typed.example.com', smtpPort: 2525, smtpSecure: true, ...PAGE_CREDENTIALS },
+					mockLogger,
+					{ timeoutMs: 20000 },
+				);
+			});
 		});
 	});
 });

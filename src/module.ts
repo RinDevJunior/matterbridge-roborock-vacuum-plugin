@@ -9,9 +9,11 @@ import NodePersist from 'node-persist';
 import {
 	DEFAULT_REFRESH_INTERVAL_SECONDS,
 	REFRESH_INTERVAL_BUFFER_MS,
+	SMTP_PROVIDER_PRESETS,
 	UNREGISTER_DEVICES_DELAY_MS,
 } from './constants/index.js';
 import type { RoborockPluginPlatformConfig } from './model/RoborockPluginPlatformConfig.js';
+import type { LoginSettings } from './platform/authActionHandler.js';
 import { AuthActionHandler } from './platform/authActionHandler.js';
 import type { ConfigMigrationResult } from './platform/configMigration.js';
 import { mirrorOldSettings, runConfigMigrations } from './platform/configMigration.js';
@@ -20,7 +22,8 @@ import { DeviceDiscovery } from './platform/deviceDiscovery.js';
 // Platform layer imports
 import { DeviceRegistry } from './platform/deviceRegistry.js';
 import { EmailActionHandler } from './platform/emailActionHandler.js';
-import { CLEAR_STORAGE_ACTION, MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
+import { LoginSchemaPublisher } from './platform/loginSchema.js';
+import { MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
 import { watchSchema } from './platform/schemaWatcher.js';
@@ -66,8 +69,10 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 	private readonly authActionHandler: AuthActionHandler;
 	private readonly maintenanceActionHandler: MaintenanceActionHandler;
 	private readonly emailActionHandler: EmailActionHandler;
+	private readonly loginSchema: LoginSchemaPublisher;
 	private pendingLegacyClearStorage = false;
 	private closeSchemaWatcher: (() => void) | undefined;
+	private storageReady: Promise<void> | undefined;
 
 	public get roborockService(): RoborockService | undefined {
 		return this.discovery.roborockService;
@@ -113,6 +118,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 		// Create discovery and configurator
 		this.snackbarMessage = getWssSendSnackbarMessage(this);
+		this.loginSchema = new LoginSchemaPublisher(this, this.configManager, () => this.persist, this.log);
 		this.discovery = new DeviceDiscovery(
 			this,
 			this.configManager,
@@ -120,6 +126,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			() => this.persist,
 			this.snackbarMessage,
 			this.log,
+			() => this.loginSchema.confirmLogin(),
 		);
 		this.configurator = new DeviceConfigurator(
 			this,
@@ -134,7 +141,9 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			() => this.persist,
 			this.snackbarMessage,
 			() => this.wssSendRestartRequired(),
+			(login) => this.saveLoginSettings(login),
 			this.log,
+			() => this.loginSchema.confirmLogin(),
 		);
 		this.maintenanceActionHandler = new MaintenanceActionHandler(
 			this.configManager,
@@ -155,13 +164,15 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		this.closeSchemaWatcher?.();
 		this.closeSchemaWatcher = watchSchema(
 			(schema) =>
-				this.setSchema(buildVacuumPickerSchema(schema, this.discovery.devices, this.config.devices?.whiteList ?? [])),
+				this.setSchema(
+					buildVacuumPickerSchema(schema, this.discovery.devices, this.config.devices?.whiteList ?? [], this.config),
+				),
 			this.log,
 		);
 
 		await this.ready;
 		await this.clearSelect();
-		await this.persist.init();
+		await this.initStorage();
 
 		// Only the first start after an upgrade or a fresh install copies. Later copies happen when the config is saved.
 		const firstCopy = !this.config.oldSettingsCopied && mirrorOldSettings(this.config);
@@ -172,6 +183,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		if (this.migration.clearLogin) {
 			await this.persist.clear();
 		}
+		await this.loginSchema.publish();
 
 		if (this.configManager.isPersistCleaningStateEnabled) {
 			this.cleaningRunStateStore = new CleaningRunStateStore(this.persist, this.log);
@@ -181,7 +193,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 		if (!this.configManager.validateConfig()) {
 			this.log.error('"username" (email address) is required in the config');
-			this.snackbarMessage('"username" (email address) is required in the config', 5000, 'error');
+			this.snackbarMessage('"username" (email address) is required in the config', 5, 'error');
 			this.state.setStartupCompleted(false);
 			return;
 		}
@@ -205,6 +217,29 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 		this.log.notice('onStart finished');
 		this.state.setStartupCompleted(true);
+	}
+
+	/** Opens the storage once. Buttons can be pressed before the first start, when the plugin is only loaded. */
+	private initStorage(): Promise<void> {
+		this.storageReady ??= this.openStorage();
+		return this.storageReady;
+	}
+
+	private async openStorage(): Promise<void> {
+		try {
+			await this.persist.init();
+		} catch (error) {
+			this.storageReady = undefined; // let the next call try again
+			throw error;
+		}
+	}
+
+	private saveLoginSettings(login: LoginSettings): void {
+		// Matterbridge replaces this.config with a copy on every save, so the config manager can hold an older object.
+		for (const config of new Set([this.config, this.configManager.rawConfig])) {
+			config.authentication = { ...config.authentication, ...login };
+		}
+		this.saveConfig(this.config);
 	}
 
 	private saveMigratedConfig(): void {
@@ -233,7 +268,8 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		if (this.pendingLegacyClearStorage) {
 			this.pendingLegacyClearStorage = false;
 			this.log.warn('Clearing persistence storage (legacy "Clear Storage On Startup" switch was on).');
-			await this.maintenanceActionHandler.handle(CLEAR_STORAGE_ACTION);
+			await this.maintenanceActionHandler.clearStorageWithoutConfirmation();
+			await this.loginSchema.publish();
 		}
 
 		if (!this.state.isStartupCompleted) {
@@ -253,7 +289,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 		this.platformRunner.startWatchdog();
 
-		this.snackbarMessage('Roborock Vacuum Plugin is ready', 5000, 'success');
+		this.snackbarMessage('Roborock Vacuum Plugin is ready', 5, 'success');
 	}
 
 	public override async onShutdown(reason?: string): Promise<void> {
@@ -294,13 +330,22 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		id?: string,
 		formData?: PlatformConfig,
 	): Promise<void> {
-		const handled =
-			(await this.authActionHandler.handle(action, value, formData)) ||
-			(await this.maintenanceActionHandler.handle(action)) ||
-			(await this.emailActionHandler.handle(action, formData));
-		if (!handled) {
-			this.log.debug(`Ignoring unknown action "${action}"${id ? ` (id: ${id})` : ''}`);
+		try {
+			await this.initStorage();
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			this.log.error(`Could not open the plugin storage: ${message}`);
+			this.snackbarMessage(`Unexpected error: ${message}`, 10, 'error');
+			return;
 		}
+
+		if (await this.authActionHandler.handle(action, value, formData)) return;
+		if (await this.maintenanceActionHandler.handle(action, value)) {
+			await this.loginSchema.publish();
+			return;
+		}
+		if (await this.emailActionHandler.handle(action, formData)) return;
+		this.log.debug(`Ignoring unknown action "${action}"${id ? ` (id: ${id})` : ''}`);
 	}
 
 	public override saveConfig(config: PlatformConfig): void {
@@ -320,11 +365,32 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		}
 	}
 
-	/** Updates the old sections of a config that already has them. Returns true when something changed. */
+	/**
+	 * Fills in the email provider's server settings, then updates the old sections of a config that already has them.
+	 * Returns true when something changed.
+	 */
 	private refreshOldSettings(config: PlatformConfig): boolean {
 		const roborockConfig = config as RoborockPluginPlatformConfig;
+		const presetWritten = this.writeSmtpPreset(roborockConfig);
 		// Without the marker this may be a pre-upgrade settings page; the next start migrates it instead.
-		return roborockConfig.oldSettingsCopied === true && mirrorOldSettings(roborockConfig);
+		const copied = roborockConfig.oldSettingsCopied === true && mirrorOldSettings(roborockConfig);
+		return presetWritten || copied;
+	}
+
+	/** Saves the Gmail/iCloud server settings, so an older version still has them after a downgrade. */
+	private writeSmtpPreset(config: RoborockPluginPlatformConfig): boolean {
+		const email = config.email;
+		const preset = SMTP_PROVIDER_PRESETS.get(email?.smtpProvider ?? 'other');
+		if (!preset) return false;
+		if (
+			email.smtpHost === preset.smtpHost &&
+			email.smtpPort === preset.smtpPort &&
+			email.smtpSecure === preset.smtpSecure
+		) {
+			return false;
+		}
+		Object.assign(email, preset);
+		return true;
 	}
 	// #endregion Lifecycle
 }

@@ -436,7 +436,7 @@ describe('DeviceConfigurator', () => {
 
 			await configurator.onConfigureDevice(roborockService);
 
-			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining(device.name), 5000, 'error');
+			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining(device.name), 5, 'error');
 		});
 	});
 
@@ -1312,7 +1312,7 @@ describe('DeviceConfigurator', () => {
 			expect(log.warn).toHaveBeenCalledTimes(1);
 			expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('(duid-1)'));
 			expect(snackbarMessage).toHaveBeenCalledTimes(1);
-			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining('Vacuum-duid-1'), 5000, 'error');
+			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining('Vacuum-duid-1'), 5, 'error');
 			expect(platform.registerDevice).toHaveBeenCalledTimes(2);
 		});
 	});
@@ -1359,7 +1359,7 @@ describe('DeviceConfigurator', () => {
 			expect(log.error).toHaveBeenCalledWith(
 				'Device Vacuum-duid-2 (duid-2) was not added, connecting failed: unreachable',
 			);
-			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining('Vacuum-duid-2'), 5000, 'error');
+			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining('Vacuum-duid-2'), 5, 'error');
 			expect(platformRunner.activateHandlerFunctions).toHaveBeenCalled();
 		});
 

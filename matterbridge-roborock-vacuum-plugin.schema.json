@@ -22,6 +22,7 @@
 		},
 		"authentication": {
 			"title": "Roborock account",
+			"description": "Log in to your Roborock account. A successful VERIFY (Email code) or LOG IN (Password) saves your email, region and authentication method.",
 			"type": "object",
 			"ui:order": [
 				"username",
@@ -30,6 +31,7 @@
 				"sendVerificationCode",
 				"verifyCode",
 				"password",
+				"passwordLogin",
 				"*",
 				"reLogin"
 			],
@@ -41,8 +43,13 @@
 				},
 				"region": {
 					"title": "Roborock account region",
+					"description": "Automatic finds your account's server. Pick a region only if that fails.",
 					"type": "string",
 					"oneOf": [
+						{
+							"const": "AUTO",
+							"title": "Automatic"
+						},
 						{
 							"const": "US",
 							"title": "United States / Americas"
@@ -60,7 +67,7 @@
 							"title": "Russia"
 						}
 					],
-					"default": "US"
+					"default": "AUTO"
 				},
 				"authenticationMethod": {
 					"title": "Authentication method",
@@ -83,7 +90,7 @@
 					"buttonClose": false,
 					"buttonSave": false,
 					"default": false,
-					"description": "Log in again: deletes the saved Roborock login now. Restart Matterbridge to log in with your settings."
+					"description": "Log in again (deletes the saved login, then restart)"
 				}
 			},
 			"required": ["username", "authenticationMethod"],
@@ -104,16 +111,16 @@
 								"buttonClose": false,
 								"buttonSave": false,
 								"default": false,
-								"description": "Log in: step 1. Email a 6-digit code to your Roborock account (once every 15 minutes)."
+								"description": "Step 1: email a login code (once every 15 minutes)"
 							},
 							"verifyCode": {
 								"type": "boolean",
 								"buttonField": "VERIFY",
 								"textPlaceholder": "6-digit code",
 								"buttonClose": false,
-								"buttonSave": true,
+								"buttonSave": false,
 								"default": false,
-								"description": "Log in: step 2. Enter the code and press VERIFY to log in and save your settings. Then restart Matterbridge."
+								"description": "Step 2: enter the code, then click Confirm and restart"
 							}
 						}
 					},
@@ -132,6 +139,14 @@
 									"description": "Password for your Roborock account.",
 									"type": "string",
 									"format": "password"
+								},
+								"passwordLogin": {
+									"type": "boolean",
+									"buttonText": "LOG IN",
+									"buttonClose": false,
+									"buttonSave": false,
+									"default": false,
+									"description": "Check the password and save the login, then click Confirm and restart"
 								}
 							},
 							"required": ["password"]
@@ -147,7 +162,7 @@
 			"properties": {
 				"whiteList": {
 					"title": "Only use these vacuums",
-					"description": "Only use these vacuums: tick one or more. Tick none to use all supported vacuums (only one when \"Add each vacuum as its own Matter device\" is off). To use more than one, turn that setting on. Then save and restart Matterbridge.",
+					"description": "Tick one or more. Tick none to use all supported vacuums (only one when \"Add each vacuum as its own Matter device\" is off). To use more than one, turn that setting on. Then save and restart Matterbridge.",
 					"type": "array",
 					"items": {
 						"type": "string"
@@ -157,13 +172,32 @@
 				},
 				"enableServerMode": {
 					"title": "Add each vacuum as its own Matter device",
-					"description": "Enable the Robot Vacuum Cleaner in server mode (Each vacuum will have its own server).",
+					"description": "Each vacuum gets its own Matter server, with its own pairing.",
 					"type": "boolean"
+				}
+			},
+			"if": {
+				"properties": {
+					"whiteList": {
+						"minItems": 2
+					},
+					"enableServerMode": {
+						"const": false
+					}
+				},
+				"required": ["whiteList"]
+			},
+			"then": {
+				"properties": {
+					"whiteList": {
+						"description": "Warning: \"Add each vacuum as its own Matter device\" is off, so only the first ticked vacuum is used. Tick one or more. Tick none to use all supported vacuums (only one when \"Add each vacuum as its own Matter device\" is off). To use more than one, turn that setting on. Then save and restart Matterbridge."
+					}
 				}
 			}
 		},
 		"homeApp": {
 			"title": "Features in your Home app",
+			"description": "Choose what your vacuum shows in your Home app.",
 			"type": "object",
 			"properties": {
 				"showRoutinesAsRoom": {
@@ -173,7 +207,7 @@
 				},
 				"enableMultipleMap": {
 					"title": "Multiple floor maps",
-					"description": "Enable multiple maps support.",
+					"description": "Use the rooms from more than one floor map.",
 					"type": "boolean"
 				},
 				"useVacationModeToSendVacuumToDock": {
@@ -200,6 +234,7 @@
 		},
 		"cleanModes": {
 			"title": "Cleaning modes",
+			"description": "Choose how the clean modes in your Home app behave.",
 			"type": "object",
 			"properties": {
 				"forceRunAtDefault": {
@@ -247,29 +282,27 @@
 										"$ref": "#/$defs/mopRouteMode"
 									}
 								},
-								"allOf": [
-									{
-										"if": {
-											"properties": {
-												"waterFlowMode": {
-													"const": "CustomizeWithDistanceOff"
-												}
-											},
-											"required": ["waterFlowMode"]
-										},
-										"then": {
-											"properties": {
-												"distanceOff": {
-													"type": "number",
-													"description": "Distance Off - Default = 25",
-													"minimum": 0,
-													"maximum": 100
-												}
-											},
-											"required": ["distanceOff"]
+								"if": {
+									"properties": {
+										"waterFlowMode": {
+											"const": "CustomizeWithDistanceOff"
 										}
-									}
-								]
+									},
+									"required": ["waterFlowMode"]
+								},
+								"then": {
+									"properties": {
+										"distanceOff": {
+											"type": "number",
+											"title": "Distance Off",
+											"description": "From 0 to 100. Default 25.",
+											"default": 25,
+											"minimum": 0,
+											"maximum": 100
+										}
+									},
+									"required": ["distanceOff"]
+								}
 							},
 							"vacmop": {
 								"title": "Vacuum and mop",
@@ -285,29 +318,45 @@
 										"$ref": "#/$defs/mopRouteMode"
 									}
 								},
-								"allOf": [
-									{
-										"if": {
-											"properties": {
-												"waterFlowMode": {
-													"const": "CustomizeWithDistanceOff"
-												}
-											},
-											"required": ["waterFlowMode"]
-										},
-										"then": {
-											"properties": {
-												"distanceOff": {
-													"type": "number",
-													"description": "Distance Off - Default = 25",
-													"minimum": 0,
-													"maximum": 100
-												}
-											},
-											"required": ["distanceOff"]
+								"if": {
+									"properties": {
+										"waterFlowMode": {
+											"const": "CustomizeWithDistanceOff"
 										}
-									}
-								]
+									},
+									"required": ["waterFlowMode"]
+								},
+								"then": {
+									"properties": {
+										"distanceOff": {
+											"type": "number",
+											"title": "Distance Off",
+											"description": "From 0 to 100. Default 25.",
+											"default": 25,
+											"minimum": 0,
+											"maximum": 100
+										}
+									},
+									"required": ["distanceOff"]
+								}
+							}
+						}
+					}
+				}
+			},
+			"items": {
+				"properties": {
+					"mopping": {
+						"properties": {
+							"waterFlowMode": {
+								"ui:help": "Custom (distance off) adds a Distance Off field."
+							}
+						}
+					},
+					"vacmop": {
+						"properties": {
+							"waterFlowMode": {
+								"ui:help": "Custom (distance off) adds a Distance Off field."
 							}
 						}
 					}
@@ -316,6 +365,7 @@
 		},
 		"deviceNaming": {
 			"title": "Model name in your Home app",
+			"description": "Change how your vacuum is identified in your Home app.",
 			"type": "object",
 			"properties": {
 				"overrideMatterConfiguration": {
@@ -342,7 +392,7 @@
 								"description": "Empty uses Robotic Vacuum Cleaner."
 							},
 							"deviceProductNames": {
-								"title": "Per-device model name - auto-populated on first run",
+								"title": "Model name per vacuum (filled in on first run)",
 								"description": "Edit an entry to set that device's 'Model' in your Home app. It takes priority over the default model name above.",
 								"type": "array",
 								"items": {
@@ -350,7 +400,7 @@
 									"properties": {
 										"serialNumber": {
 											"title": "Serial number",
-											"description": "Device serial number (sn) or duid",
+											"description": "Serial number or device ID (DUID) of the vacuum",
 											"type": "string"
 										},
 										"productName": {
@@ -388,11 +438,24 @@
 		},
 		"email": {
 			"title": "Email notifications",
+			"description": "Get email alerts about your vacuums.",
 			"type": "object",
+			"ui:order": [
+				"enableEmailNotification",
+				"smtpProvider",
+				"recipient",
+				"smtpHost",
+				"smtpPort",
+				"smtpSecure",
+				"smtpUser",
+				"smtpPassword",
+				"sendTestEmail",
+				"*"
+			],
 			"properties": {
 				"enableEmailNotification": {
 					"title": "Send me email alerts",
-					"description": "Email you when a vacuum connects, disconnects, goes offline or has a connection error. Server settings appear below.",
+					"description": "Email you when a vacuum connects, disconnects, goes offline or has a connection error. Email settings appear below.",
 					"type": "boolean"
 				}
 			},
@@ -407,26 +470,30 @@
 					},
 					"then": {
 						"properties": {
+							"smtpProvider": {
+								"title": "Email provider",
+								"type": "string",
+								"description": "Gmail and iCloud fill in the server settings for you. For iCloud, the username is your full iCloud email address.",
+								"default": "other",
+								"oneOf": [
+									{
+										"const": "gmail",
+										"title": "Gmail"
+									},
+									{
+										"const": "icloud",
+										"title": "iCloud"
+									},
+									{
+										"const": "other",
+										"title": "Other"
+									}
+								]
+							},
 							"recipient": {
 								"title": "Recipient email",
 								"type": "string",
 								"format": "email"
-							},
-							"smtpHost": {
-								"title": "SMTP host",
-								"type": "string"
-							},
-							"smtpPort": {
-								"title": "SMTP port",
-								"type": "integer",
-								"minimum": 1,
-								"maximum": 65535,
-								"description": "Empty uses 587."
-							},
-							"smtpSecure": {
-								"title": "Use TLS (port 465)",
-								"description": "Turn on only for port 465; keep off for port 587. A wrong pairing usually makes sending fail.",
-								"type": "boolean"
 							},
 							"smtpUser": {
 								"title": "SMTP username",
@@ -443,16 +510,88 @@
 								"buttonClose": false,
 								"buttonSave": false,
 								"default": false,
-								"description": "Send test email: uses the settings on this page, no need to save first. Check your inbox and spam folder."
+								"description": "Send a test email (no need to save first)"
 							}
 						},
-						"required": ["smtpHost", "smtpUser", "smtpPassword", "recipient"]
+						"required": ["smtpUser", "smtpPassword", "recipient"],
+						"if": {
+							"properties": {
+								"smtpProvider": {
+									"not": {
+										"enum": ["gmail", "icloud"]
+									}
+								}
+							}
+						},
+						"then": {
+							"properties": {
+								"smtpHost": {
+									"title": "SMTP host",
+									"type": "string"
+								},
+								"smtpPort": {
+									"title": "SMTP port",
+									"type": "integer",
+									"default": 587,
+									"minimum": 1,
+									"maximum": 65535,
+									"description": "Empty uses 587."
+								},
+								"smtpSecure": {
+									"title": "Use TLS (port 465)",
+									"description": "Turn on only for port 465; keep off for port 587. A wrong pairing usually makes sending fail.",
+									"type": "boolean"
+								}
+							},
+							"required": ["smtpHost"],
+							"if": {
+								"anyOf": [
+									{
+										"properties": {
+											"smtpSecure": {
+												"const": true
+											},
+											"smtpPort": {
+												"const": 587
+											}
+										},
+										"required": ["smtpSecure"]
+									},
+									{
+										"properties": {
+											"smtpPort": {
+												"const": 465
+											},
+											"smtpSecure": {
+												"const": false
+											}
+										},
+										"required": ["smtpPort"]
+									}
+								]
+							},
+							"then": {
+								"properties": {
+									"smtpSecure": {
+										"description": "Warning: this port and TLS setting do not match, so sending will probably fail. Turn on only for port 465; keep off for port 587. A wrong pairing usually makes sending fail."
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"items": {
+				"properties": {
+					"smtpPassword": {
+						"ui:help": "Gmail and iCloud need an app password (iCloud calls it app-specific), not your normal password. Some other providers do too."
 					}
 				}
 			}
 		},
 		"advanced": {
 			"title": "Advanced and experimental",
+			"description": "Most people can leave these as they are.",
 			"type": "object",
 			"ui:order": [
 				"refreshInterval",
@@ -468,6 +607,7 @@
 					"title": "Check for updates every (seconds)",
 					"description": "How often the plugin asks Roborock for new data, in seconds. Minimum 30, default 60.",
 					"type": "number",
+					"default": 60,
 					"minimum": 30,
 					"maximum": 3600
 				},
@@ -483,7 +623,7 @@
 				},
 				"enableEstimatedEndTime": {
 					"title": "Estimated finish time (experimental)",
-					"description": "V1 vacuums only: estimate the finish time from cleaning progress.",
+					"description": "V1 and Q10 vacuums only: estimate the finish time from cleaning progress.",
 					"type": "boolean"
 				},
 				"enablePersistCleaningState": {
@@ -507,6 +647,7 @@
 								"title": "Reachability delay (seconds)",
 								"description": "How long a vacuum must be silent before it is marked unreachable (default: 600, minimum: 120).",
 								"type": "integer",
+								"default": 600,
 								"minimum": 120
 							}
 						}
@@ -516,30 +657,47 @@
 		},
 		"troubleshooting": {
 			"title": "Troubleshooting",
+			"description": "Logs and reset. After CLEAR STORAGE, restart Matterbridge and log in again.",
 			"type": "object",
 			"properties": {
 				"debug": {
 					"title": "Debug logs",
-					"description": "Enable the debug for the plugin (development only)",
+					"description": "Write detailed logs, for finding problems.",
 					"type": "boolean"
 				},
 				"sanitizeSensitiveLogs": {
 					"title": "Hide private data in logs",
-					"description": "Sanitize sensitive information in logs (e.g., authentication tokens).",
+					"description": "Hide tokens and other private data in the logs.",
 					"type": "boolean"
 				},
 				"unregisterOnShutdown": {
 					"title": "Remove devices on shutdown (developers)",
-					"description": "Unregister all devices on shutdown (development only)",
+					"description": "Remove all devices when Matterbridge stops. For development only.",
 					"type": "boolean"
 				},
 				"clearStorage": {
 					"type": "boolean",
-					"buttonText": "CLEAR STORAGE",
+					"buttonField": "CLEAR STORAGE",
+					"textPlaceholder": "Type CLEAR",
 					"buttonClose": false,
 					"buttonSave": false,
 					"default": false,
-					"description": "Clear storage: deletes all saved plugin data (login, session, cleaning state) and removes its devices. Then restart Matterbridge and log in again."
+					"description": "Delete all plugin data and devices (type CLEAR)"
+				}
+			},
+			"if": {
+				"properties": {
+					"sanitizeSensitiveLogs": {
+						"const": false
+					}
+				},
+				"required": ["sanitizeSensitiveLogs"]
+			},
+			"then": {
+				"properties": {
+					"sanitizeSensitiveLogs": {
+						"description": "Hide tokens and other private data in the logs. Warning: hiding is off, so logs can show private data such as your email. Do not share these logs."
+					}
 				}
 			}
 		}
@@ -548,20 +706,78 @@
 		"fanMode": {
 			"type": "string",
 			"title": "Fan mode",
-			"description": "Suction power mode to use (e.g., 'Quiet', 'Balanced', 'Turbo', 'Max', 'MaxPlus'). Empty uses Balanced.",
-			"enum": ["Quiet", "Balanced", "Turbo", "Max", "MaxPlus"]
+			"default": "Balanced",
+			"description": "How strong the suction is. Empty uses Balanced.",
+			"oneOf": [
+				{
+					"const": "Quiet",
+					"title": "Quiet"
+				},
+				{
+					"const": "Balanced",
+					"title": "Balanced"
+				},
+				{
+					"const": "Turbo",
+					"title": "Turbo"
+				},
+				{
+					"const": "Max",
+					"title": "Max"
+				},
+				{
+					"const": "MaxPlus",
+					"title": "Max Plus"
+				}
+			]
 		},
 		"waterFlowMode": {
 			"type": "string",
 			"title": "Water flow mode",
-			"description": "Water flow mode to use (e.g., 'Low', 'Medium', 'High', 'CustomizeWithDistanceOff'). Empty uses Medium.",
-			"enum": ["Low", "Medium", "High", "CustomizeWithDistanceOff"]
+			"default": "Medium",
+			"description": "How much water the mop uses. Empty uses Medium.",
+			"oneOf": [
+				{
+					"const": "Low",
+					"title": "Low"
+				},
+				{
+					"const": "Medium",
+					"title": "Medium"
+				},
+				{
+					"const": "High",
+					"title": "High"
+				},
+				{
+					"const": "CustomizeWithDistanceOff",
+					"title": "Custom (distance off)"
+				}
+			]
 		},
 		"mopRouteMode": {
 			"type": "string",
 			"title": "Mop route mode",
-			"description": "Mop route intensity to use (e.g., 'Standard', 'Deep', 'DeepPlus', 'Fast'). Empty uses Standard.",
-			"enum": ["Standard", "Deep", "DeepPlus", "Fast"]
+			"default": "Standard",
+			"description": "How thorough the mopping route is. Empty uses Standard.",
+			"oneOf": [
+				{
+					"const": "Standard",
+					"title": "Standard"
+				},
+				{
+					"const": "Deep",
+					"title": "Deep"
+				},
+				{
+					"const": "DeepPlus",
+					"title": "Deep Plus"
+				},
+				{
+					"const": "Fast",
+					"title": "Fast"
+				}
+			]
 		}
 	}
 }

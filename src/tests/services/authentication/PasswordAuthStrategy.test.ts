@@ -66,6 +66,20 @@ describe('PasswordAuthStrategy', () => {
 			password,
 		});
 
+		describe('fresh login', () => {
+			it('should store the username and selected region when the password login succeeds', async () => {
+				Object.defineProperty(mockConfigManager, 'region', { get: () => 'US', configurable: true });
+				vi.mocked(mockUserDataRepository.loadUserData).mockResolvedValue(undefined);
+				vi.mocked(mockAuthService.loginWithPassword).mockResolvedValue(asPartial<UserData>({ region: 'eu' }));
+
+				await strategy.authenticate(createContext('new@example.com', 'password123'));
+
+				expect(mockUserDataRepository.saveUserData).toHaveBeenCalledWith(
+					expect.objectContaining({ username: 'new@example.com', selectedRegion: 'US' }),
+				);
+			});
+		});
+
 		describe('cached token authentication', () => {
 			it('should authenticate successfully with cached token', async () => {
 				const context = createContext('test@example.com', 'password123');

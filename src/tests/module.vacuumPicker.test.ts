@@ -44,6 +44,19 @@ function createShippedSchema(): PlatformSchema {
 					whiteList: { type: 'array', items: { type: 'string' }, uniqueItems: true, 'ui:widget': 'hidden' },
 				},
 			},
+			deviceNaming: {
+				dependencies: {
+					overrideMatterConfiguration: {
+						then: {
+							properties: {
+								deviceProductNames: {
+									items: { properties: { serialNumber: { title: 'Serial number', type: 'string' } } },
+								},
+							},
+						},
+					},
+				},
+			},
 		},
 	});
 }
@@ -58,10 +71,30 @@ function makeSerialDevice(duid: string, name: string, sn: string): Device {
 }
 
 function optionTitles(schema: PlatformSchema): string[] {
+	const root = asType<{ properties: { devices: { properties: { whiteList: Record<string, unknown> } } } }>(schema);
+	return asType<string[]>(root.properties.devices.properties.whiteList['ui:enumNames']);
+}
+
+function nameTitles(schema: PlatformSchema): string[] {
 	const root = asType<{
-		properties: { devices: { properties: { whiteList: { items: { oneOf: { title: string }[] } } } } };
+		properties: {
+			deviceNaming: {
+				dependencies: {
+					overrideMatterConfiguration: {
+						then: {
+							properties: {
+								deviceProductNames: { items: { properties: { serialNumber: { oneOf: { title: string }[] } } } };
+							};
+						};
+					};
+				};
+			};
+		};
 	}>(schema);
-	return root.properties.devices.properties.whiteList.items.oneOf.map((option) => option.title);
+	const serial =
+		root.properties.deviceNaming.dependencies.overrideMatterConfiguration.then.properties.deviceProductNames.items
+			.properties.serialNumber;
+	return serial.oneOf.map((option) => option.title);
 }
 
 describe('module.ts vacuum picker wiring', () => {
@@ -141,5 +174,41 @@ describe('module.ts vacuum picker wiring', () => {
 			'Alpha',
 			'Unknown vacuum 1 (not in your account)',
 		]);
+	});
+
+	it('should build the model name picker from the current config rows, not the ones read at startup', async () => {
+		// Arrange
+		const platform = await startPlatform([]);
+		platform.discovery.devices = [makeSerialDevice('duid-alpha', 'Alpha', 'SN-ALPHA')];
+		platform.config = {
+			...platform.config,
+			deviceNaming: {
+				...platform.config.deviceNaming,
+				overrideMatterConfiguration: true,
+				deviceProductNames: [{ serialNumber: 'SN-OLD', productName: 'Old' }],
+			},
+		};
+		const setSchema = vi.spyOn(platform, 'setSchema').mockImplementation(() => undefined);
+		// Act
+		captureWatcherCallback()(createShippedSchema());
+		// Assert
+		expect(nameTitles(vi.mocked(setSchema).mock.calls[0][0])).toEqual([
+			'Alpha',
+			'Unknown vacuum 1 (not in your account)',
+		]);
+	});
+
+	it('should build the dropdown with no saved entries when the config has no devices section', async () => {
+		// Arrange
+		const platform = await startPlatform(['SN-OLD']);
+		platform.discovery.devices = [makeSerialDevice('duid-alpha', 'Alpha', 'SN-ALPHA')];
+		const config = { ...platform.config };
+		Reflect.deleteProperty(config, 'devices');
+		platform.config = config;
+		const setSchema = vi.spyOn(platform, 'setSchema').mockImplementation(() => undefined);
+		// Act
+		captureWatcherCallback()(createShippedSchema());
+		// Assert
+		expect(optionTitles(vi.mocked(setSchema).mock.calls[0][0])).toEqual(['Alpha']);
 	});
 });

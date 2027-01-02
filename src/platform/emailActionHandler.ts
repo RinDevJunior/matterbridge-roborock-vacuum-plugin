@@ -1,7 +1,7 @@
 import type { PlatformConfig } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
 
-import { DEFAULT_SMTP_PORT, MAX_SMTP_PORT, MIN_SMTP_PORT } from '../constants/index.js';
+import { DEFAULT_SMTP_PORT, MAX_SMTP_PORT, MIN_SMTP_PORT, SMTP_PROVIDER_PRESETS } from '../constants/index.js';
 import type { EmailNotificationSettings, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
 import { EmailNotificationService } from '../services/emailNotificationService.js';
 import type { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
@@ -39,15 +39,17 @@ export class EmailActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Email action "${action}" failed: ${message}`);
-			this.toastMessage(`Unexpected error: ${message}`, 10000, 'error');
+			this.toastMessage(`Unexpected error: ${message}`, 10, 'error');
 		}
 	}
 
 	private async sendTestEmail(formData: PlatformConfig | undefined): Promise<void> {
 		const pageSettings = (formData as Partial<RoborockPluginPlatformConfig> | undefined)?.email;
 		const savedSettings = this.configManager.rawConfig.email;
+		// The page's choice wins as a whole: no provider on the page means Other, not the saved provider.
+		const preset = SMTP_PROVIDER_PRESETS.get((pageSettings ?? savedSettings)?.smtpProvider ?? 'other');
 
-		const smtpHost = this.pickString(pageSettings, savedSettings, 'smtpHost').trim();
+		const smtpHost = preset?.smtpHost ?? this.pickString(pageSettings, savedSettings, 'smtpHost').trim();
 		const smtpUser = this.pickString(pageSettings, savedSettings, 'smtpUser').trim();
 		const smtpPassword = this.pickString(pageSettings, savedSettings, 'smtpPassword');
 		const recipient = this.pickString(pageSettings, savedSettings, 'recipient').trim();
@@ -59,20 +61,20 @@ export class EmailActionHandler {
 			recipient === '' ? 'Recipient Email' : undefined,
 		].filter((name): name is string => name !== undefined);
 		if (missing.length > 0) {
-			this.toastMessage(`Cannot send the test email. Missing: ${missing.join(', ')}.`, 8000, 'error');
+			this.toastMessage(`Cannot send the test email. Missing: ${missing.join(', ')}.`, 8, 'error');
 			return;
 		}
 
-		const smtpPort = pageSettings?.smtpPort ?? savedSettings?.smtpPort ?? DEFAULT_SMTP_PORT;
+		const smtpPort = preset?.smtpPort ?? pageSettings?.smtpPort ?? savedSettings?.smtpPort ?? DEFAULT_SMTP_PORT;
 		if (!Number.isInteger(smtpPort) || smtpPort < MIN_SMTP_PORT || smtpPort > MAX_SMTP_PORT) {
-			this.toastMessage(`SMTP Port must be a whole number from ${MIN_SMTP_PORT} to ${MAX_SMTP_PORT}.`, 8000, 'error');
+			this.toastMessage(`SMTP Port must be a whole number from ${MIN_SMTP_PORT} to ${MAX_SMTP_PORT}.`, 8, 'error');
 			return;
 		}
 
 		const settings: EmailNotificationSettings = {
 			smtpHost,
 			smtpPort,
-			smtpSecure: pageSettings?.smtpSecure ?? savedSettings?.smtpSecure ?? false,
+			smtpSecure: preset?.smtpSecure ?? pageSettings?.smtpSecure ?? savedSettings?.smtpSecure ?? false,
 			smtpUser,
 			smtpPassword,
 			recipient,
@@ -83,10 +85,10 @@ export class EmailActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Test email failed: ${message}`);
-			this.toastMessage(`Test email failed: ${message}`, 10000, 'error');
+			this.toastMessage(`Test email failed: ${message}`, 10, 'error');
 			return;
 		}
-		this.toastMessage(`Test email sent to ${recipient}. Check your inbox (and spam folder).`, 8000, 'success');
+		this.toastMessage(`Test email sent to ${recipient}. Check your inbox (and spam folder).`, 8, 'success');
 	}
 
 	private pickString(

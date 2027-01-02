@@ -1,9 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import type { MatterbridgeDynamicPlatform } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PlatformSchema } from '../../platform/schemaWatcher.js';
-import { buildVacuumPickerSchema, type PickerVacuum, publishVacuumPicker } from '../../platform/vacuumPickerSchema.js';
+import {
+	buildVacuumPickerSchema,
+	type PickerSettings,
+	type PickerVacuum,
+	publishVacuumPicker,
+} from '../../platform/vacuumPickerSchema.js';
 import { DeviceModel } from '../../roborockCommunication/models/deviceModel.js';
 import type { DeviceSpecs } from '../../roborockCommunication/models/index.js';
 import { asPartial, asType, createMockLogger } from '../helpers/testUtils.js';
@@ -14,6 +22,14 @@ interface PickerOption {
 }
 
 type PickerPlatform = Pick<MatterbridgeDynamicPlatform, 'getSchema' | 'setSchema'>;
+
+type SectionKey = 'homeApp' | 'advanced';
+
+const MODEL_KEYS: readonly { section: SectionKey; key: string }[] = [
+	{ section: 'homeApp', key: 'enableFilterMonitoring' },
+	{ section: 'advanced', key: 'enableEstimatedEndTime' },
+	{ section: 'advanced', key: 'enablePersistCleaningState' },
+];
 
 function createShippedSchema(): PlatformSchema {
 	return asType<PlatformSchema>({
@@ -40,11 +56,20 @@ function createShippedSchema(): PlatformSchema {
 	});
 }
 
-function makeVacuum(name: string, duid: string, sn: string, model: string = DeviceModel.S7): PickerVacuum {
+/** The schema file shipped in the repository root, read the same way as the tests in `src/tests/schema/`. */
+function loadShippedSchema(): PlatformSchema {
+	const raw: unknown = JSON.parse(
+		fs.readFileSync(path.join(process.cwd(), 'matterbridge-roborock-vacuum-plugin.schema.json'), 'utf8'),
+	);
+	return asType<PlatformSchema>(raw);
+}
+
+function makeVacuum(name: string, duid: string, sn: string, model: string = DeviceModel.S7, pv?: string): PickerVacuum {
 	return asPartial<PickerVacuum>({
 		name,
 		duid,
 		sn,
+		pv,
 		specs: asPartial<DeviceSpecs>({ model: asType<DeviceModel>(model) }),
 	});
 }
@@ -58,13 +83,82 @@ function devicesOf(schema: PlatformSchema): Record<string, unknown> {
 	return asType<{ properties: { devices: Record<string, unknown> } }>(schema).properties.devices;
 }
 
+function propertiesOf(schema: PlatformSchema): Record<string, unknown> {
+	return asType<{ properties: Record<string, unknown> }>(schema).properties;
+}
+
+/** Zips the vacuum list enum with its `ui:enumNames` titles. */
 function optionsOf(schema: PlatformSchema): PickerOption[] {
-	return asType<{ oneOf: PickerOption[] }>(whiteListOf(schema)['items']).oneOf;
+	const whiteList = whiteListOf(schema);
+	const values = asType<{ enum: string[] }>(whiteList['items']).enum;
+	const titles = asType<string[]>(whiteList['ui:enumNames']);
+	return values.map((value, index) => ({ const: value, title: titles[index] }));
+}
+
+interface NameRowSchema {
+	properties: {
+		deviceNaming: {
+			dependencies: {
+				overrideMatterConfiguration: {
+					then: {
+						properties: {
+							deviceProductNames: {
+								items: { properties: Record<string, unknown>; required: unknown };
+							};
+						};
+					};
+				};
+			};
+		};
+	};
+}
+
+function rowItemOf(schema: PlatformSchema): { properties: Record<string, unknown>; required: unknown } {
+	return asType<NameRowSchema>(schema).properties.deviceNaming.dependencies.overrideMatterConfiguration.then.properties
+		.deviceProductNames.items;
+}
+
+function serialFieldOf(schema: PlatformSchema): Record<string, unknown> {
+	return asType<Record<string, unknown>>(rowItemOf(schema).properties['serialNumber']);
+}
+
+function serialOptionsOf(schema: PlatformSchema): PickerOption[] {
+	return asType<{ oneOf: PickerOption[] }>(serialFieldOf(schema)).oneOf;
+}
+
+/** Lists which of the three model-specific settings are still in the schema. */
+function shownSettings(schema: PlatformSchema): string[] {
+	const root = asType<{ properties: Record<SectionKey, { properties: Record<string, unknown> }> }>(schema);
+	return MODEL_KEYS.filter(({ section, key }) => Object.hasOwn(root.properties[section].properties, key)).map(
+		({ section, key }) => `${section}.${key}`,
+	);
+}
+
+function namePickerSettings(rows: unknown, overrideMatterConfiguration = true): PickerSettings {
+	return asType<PickerSettings>({ deviceNaming: { overrideMatterConfiguration, deviceProductNames: rows } });
+}
+
+function pickerOptionsFor(
+	vacuums: readonly PickerVacuum[],
+	rows: unknown,
+	overrideMatterConfiguration = true,
+): PickerOption[] {
+	return serialOptionsOf(
+		buildVacuumPickerSchema(loadShippedSchema(), vacuums, [], namePickerSettings(rows, overrideMatterConfiguration)),
+	);
 }
 
 const alpha = makeVacuum('Alpha', 'duid-alpha', 'SN-ALPHA');
 const beta = makeVacuum('Beta', 'duid-beta', 'SN-BETA');
 const unsupportedGamma = makeVacuum('Gamma', 'duid-gamma', 'SN-GAMMA', 'other.device.model');
+
+const q7 = makeVacuum('Kitchen', 'duid-q7', 'SN-Q7', 'roborock.vacuum.sc05', 'B01');
+const v1 = makeVacuum('Hall', 'duid-v1', 'SN-V1', DeviceModel.S7, '1.0');
+const q10 = makeVacuum('Den', 'duid-q10', 'SN-Q10', DeviceModel.Q10_S5_PLUS, 'B01');
+const l01 = makeVacuum('Study', 'duid-l01', 'SN-L01', DeviceModel.S7, 'L01');
+const noProtocol = makeVacuum('Attic', 'duid-attic', 'SN-ATTIC', DeviceModel.S7, '');
+
+const NOTHING_ON = asType<PickerSettings>({});
 
 describe('buildVacuumPickerSchema', () => {
 	describe('when there is nothing to offer', () => {
@@ -216,11 +310,50 @@ describe('buildVacuumPickerSchema', () => {
 			);
 		});
 
-		it('should not add enum to items so the form shows titles', () => {
+		it('should give items a plain string enum with no oneOf', () => {
 			// Act
 			const result = buildVacuumPickerSchema(createShippedSchema(), [alpha], []);
 			// Assert
-			expect(Object.hasOwn(asType<Record<string, unknown>>(whiteListOf(result)['items']), 'enum')).toBe(false);
+			expect(whiteListOf(result)['items']).toEqual({ type: 'string', enum: ['SN-ALPHA'] });
+			expect(Object.hasOwn(asType<Record<string, unknown>>(whiteListOf(result)['items']), 'oneOf')).toBe(false);
+		});
+
+		it('should put ui:enumNames on the list property in the same order as enum', () => {
+			// Arrange
+			const vacuums = [alpha, beta, unsupportedGamma];
+			const saved = ['duid-beta', '', 'SN-GAMMA', 'SN-NEW'];
+			// Act
+			const result = buildVacuumPickerSchema(createShippedSchema(), vacuums, saved);
+			// Assert
+			expect(whiteListOf(result)['items']).toEqual({
+				type: 'string',
+				enum: ['SN-ALPHA', 'duid-beta', '', 'SN-GAMMA', 'SN-NEW'],
+			});
+			expect(whiteListOf(result)['ui:enumNames']).toEqual([
+				'Alpha',
+				'Beta',
+				'Empty entry (untick to remove)',
+				'Gamma (not supported)',
+				'Unknown vacuum 1 (not in your account)',
+			]);
+			expect(Object.hasOwn(asType<Record<string, unknown>>(whiteListOf(result)['items']), 'ui:enumNames')).toBe(false);
+		});
+
+		it('should keep enum free of duplicates for a saved DUID, an old duplicate, an unknown and an empty entry', () => {
+			// Act
+			const result = buildVacuumPickerSchema(
+				createShippedSchema(),
+				[alpha],
+				['duid-alpha', 'SN-ALPHA', 'SN-X', '', 'SN-X'],
+			);
+			// Assert
+			expect(whiteListOf(result)['items']).toEqual({ type: 'string', enum: ['SN-ALPHA', 'duid-alpha', 'SN-X', ''] });
+			expect(whiteListOf(result)['ui:enumNames']).toEqual([
+				'Alpha',
+				'Alpha (old duplicate entry)',
+				'Unknown vacuum 1 (not in your account)',
+				'Empty entry (untick to remove)',
+			]);
 		});
 	});
 
@@ -373,6 +506,323 @@ describe('buildVacuumPickerSchema', () => {
 			expect(twice).toEqual(once);
 		});
 	});
+
+	describe('model name picker', () => {
+		it('should apply the name picker to the deviceProductNames serialNumber of the shipped schema file', () => {
+			// Arrange
+			const shipped = loadShippedSchema();
+			// Act
+			const result = buildVacuumPickerSchema(shipped, [alpha], [], namePickerSettings([]));
+			// Assert
+			expect(serialFieldOf(shipped)).not.toHaveProperty('oneOf');
+			expect(serialFieldOf(result)).toEqual({
+				type: 'string',
+				title: 'Vacuum',
+				description: 'Pick the vacuum this model name is for.',
+				oneOf: [{ const: 'SN-ALPHA', title: 'Alpha' }],
+			});
+		});
+
+		it('should add no ui:* key to the serial field', () => {
+			// Act
+			const result = buildVacuumPickerSchema(loadShippedSchema(), [alpha], [], namePickerSettings([]));
+			// Assert
+			expect(Object.keys(serialFieldOf(result)).filter((key) => key.startsWith('ui:'))).toEqual([]);
+		});
+
+		it('should keep productName and required on the row unchanged', () => {
+			// Arrange
+			const shipped = loadShippedSchema();
+			// Act
+			const result = buildVacuumPickerSchema(shipped, [alpha], [], namePickerSettings([]));
+			// Assert
+			expect(rowItemOf(result).properties['productName']).toEqual(rowItemOf(shipped).properties['productName']);
+			expect(rowItemOf(result).required).toEqual(rowItemOf(shipped).required);
+		});
+
+		it('should offer each supported vacuum by serial number with its name as title', () => {
+			// Act
+			const result = pickerOptionsFor([alpha, beta], []);
+			// Assert
+			expect(result).toEqual([
+				{ const: 'SN-ALPHA', title: 'Alpha' },
+				{ const: 'SN-BETA', title: 'Beta' },
+			]);
+		});
+
+		it('should value a vacuum with no serial number by its DUID', () => {
+			// Arrange
+			const noSerial = makeVacuum('Alpha', 'duid-alpha', '');
+			// Act
+			const result = pickerOptionsFor([noSerial], []);
+			// Assert
+			expect(result).toEqual([{ const: 'duid-alpha', title: 'Alpha' }]);
+		});
+
+		it('should not offer an unsupported vacuum', () => {
+			// Act
+			const result = pickerOptionsFor([alpha, unsupportedGamma], []);
+			// Assert
+			expect(result).toEqual([{ const: 'SN-ALPHA', title: 'Alpha' }]);
+		});
+
+		it('should add no extra option for a saved serial that is the current serial number', () => {
+			// Act
+			const result = pickerOptionsFor([alpha], [{ serialNumber: 'SN-ALPHA', productName: 'Kitchen' }]);
+			// Assert
+			expect(result).toEqual([{ const: 'SN-ALPHA', title: 'Alpha' }]);
+		});
+
+		it('should keep the serial option and offer a saved DUID as an old entry that is not used', () => {
+			// Act
+			const result = pickerOptionsFor([alpha], [{ serialNumber: 'duid-alpha', productName: 'Kitchen' }]);
+			// Assert
+			expect(result).toEqual([
+				{ const: 'SN-ALPHA', title: 'Alpha' },
+				{ const: 'duid-alpha', title: 'Alpha (old entry by device ID, not used)' },
+			]);
+		});
+
+		it('should label a saved serial of an unsupported vacuum as not supported', () => {
+			// Act
+			const result = pickerOptionsFor([alpha, unsupportedGamma], [{ serialNumber: 'SN-GAMMA', productName: 'Old' }]);
+			// Assert
+			expect(result).toEqual([
+				{ const: 'SN-ALPHA', title: 'Alpha' },
+				{ const: 'SN-GAMMA', title: 'Gamma (not supported)' },
+			]);
+		});
+
+		it('should name an unknown saved serial with a counter', () => {
+			// Act
+			const result = pickerOptionsFor(
+				[alpha],
+				[
+					{ serialNumber: 'SN-OLD-1', productName: 'One' },
+					{ serialNumber: 'SN-OLD-2', productName: 'Two' },
+				],
+			);
+			// Assert
+			expect(result).toEqual([
+				{ const: 'SN-ALPHA', title: 'Alpha' },
+				{ const: 'SN-OLD-1', title: 'Unknown vacuum 1 (not in your account)' },
+				{ const: 'SN-OLD-2', title: 'Unknown vacuum 2 (not in your account)' },
+			]);
+		});
+
+		it('should offer an empty saved serial as an option to pick a vacuum', () => {
+			// Act
+			const result = pickerOptionsFor([alpha], [{ serialNumber: '', productName: 'Blank' }]);
+			// Assert
+			expect(result).toEqual([
+				{ const: 'SN-ALPHA', title: 'Alpha' },
+				{ const: '', title: 'Empty entry (pick a vacuum)' },
+			]);
+		});
+
+		it('should give each repeated saved serial exactly one option', () => {
+			// Arrange
+			const rows = [
+				{ serialNumber: 'SN-OLD', productName: 'One' },
+				{ serialNumber: 'SN-OLD', productName: 'Two' },
+				{ serialNumber: 'SN-ALPHA', productName: 'Three' },
+				{ serialNumber: 'SN-ALPHA', productName: 'Four' },
+			];
+			// Act
+			const values = pickerOptionsFor([alpha], rows).map((option) => option.const);
+			// Assert
+			expect(new Set(values).size).toBe(values.length);
+			expect(values.filter((value) => value === 'SN-OLD')).toHaveLength(1);
+			expect(values.filter((value) => value === 'SN-ALPHA')).toHaveLength(1);
+		});
+
+		it('should keep the picker with only the supported options when deviceProductNames is not a list', () => {
+			// Act
+			const result = pickerOptionsFor([alpha], 'not a list');
+			// Assert
+			expect(result).toEqual([{ const: 'SN-ALPHA', title: 'Alpha' }]);
+		});
+
+		it('should skip rows that are not objects or have no string serialNumber without throwing', () => {
+			// Act
+			const result = pickerOptionsFor([alpha], [null, 'SN-ALPHA', { productName: 'No serial' }, { serialNumber: 42 }]);
+			// Assert
+			expect(result).toEqual([{ const: 'SN-ALPHA', title: 'Alpha' }]);
+		});
+
+		it('should still build the options when overrideMatterConfiguration is off', () => {
+			// Act
+			const result = pickerOptionsFor([alpha], [{ serialNumber: 'SN-OLD', productName: 'Old' }], false);
+			// Assert
+			expect(result).toEqual([
+				{ const: 'SN-ALPHA', title: 'Alpha' },
+				{ const: 'SN-OLD', title: 'Unknown vacuum 1 (not in your account)' },
+			]);
+		});
+
+		it('should leave the serial field as shipped when settings are omitted', () => {
+			// Arrange
+			const shipped = loadShippedSchema();
+			// Act
+			const result = buildVacuumPickerSchema(shipped, [alpha], []);
+			// Assert
+			expect(serialFieldOf(result)).toEqual(serialFieldOf(shipped));
+			expect(serialFieldOf(result)).not.toHaveProperty('oneOf');
+		});
+	});
+
+	describe('model-specific settings', () => {
+		const rows: { label: string; vacuums: PickerVacuum[]; settings: PickerSettings; shown: string[] }[] = [
+			{ label: 'a Q7 only with all settings off', vacuums: [q7], settings: NOTHING_ON, shown: [] },
+			{
+				label: 'a Q10 only',
+				vacuums: [q10],
+				settings: NOTHING_ON,
+				shown: ['homeApp.enableFilterMonitoring', 'advanced.enableEstimatedEndTime'],
+			},
+			{
+				label: 'a V1 only',
+				vacuums: [v1],
+				settings: NOTHING_ON,
+				shown: [...MODEL_KEYS].map(({ section, key }) => `${section}.${key}`),
+			},
+			{
+				label: 'an L01 only',
+				vacuums: [l01],
+				settings: NOTHING_ON,
+				shown: ['homeApp.enableFilterMonitoring', 'advanced.enableEstimatedEndTime'],
+			},
+			{
+				label: 'a Q7 and a V1',
+				vacuums: [q7, v1],
+				settings: NOTHING_ON,
+				shown: [...MODEL_KEYS].map(({ section, key }) => `${section}.${key}`),
+			},
+			{
+				label: 'a Q7 with filter monitoring on',
+				vacuums: [q7],
+				settings: asType<PickerSettings>({ homeApp: { enableFilterMonitoring: true } }),
+				shown: ['homeApp.enableFilterMonitoring'],
+			},
+			{
+				label: 'a Q7 with estimated finish time on',
+				vacuums: [q7],
+				settings: asType<PickerSettings>({ advanced: { enableEstimatedEndTime: true } }),
+				shown: ['advanced.enableEstimatedEndTime'],
+			},
+			{
+				label: 'a Q7 with room progress on',
+				vacuums: [q7],
+				settings: asType<PickerSettings>({ advanced: { enablePersistCleaningState: true } }),
+				shown: ['advanced.enablePersistCleaningState'],
+			},
+			{
+				label: 'a Q7 and an unsupported V1 vacuum',
+				vacuums: [q7, makeVacuum('Gamma', 'duid-g', 'SN-G', 'other.device.model', '1.0')],
+				settings: NOTHING_ON,
+				shown: [],
+			},
+			{
+				label: 'a vacuum with an empty protocol',
+				vacuums: [noProtocol],
+				settings: NOTHING_ON,
+				shown: [...MODEL_KEYS].map(({ section, key }) => `${section}.${key}`),
+			},
+		];
+
+		it.each(rows)(
+			'should show only the settings the listed vacuums can use when $label',
+			({ vacuums, settings, shown }) => {
+				// Act
+				const result = buildVacuumPickerSchema(loadShippedSchema(), vacuums, [], settings);
+				// Assert
+				expect(shownSettings(result)).toEqual(shown);
+			},
+		);
+
+		it('should return the same reference and show everything when no supported vacuum is listed', () => {
+			// Arrange
+			const shipped = loadShippedSchema();
+			// Act
+			const result = buildVacuumPickerSchema(shipped, [unsupportedGamma], [], NOTHING_ON);
+			// Assert
+			expect(result).toBe(shipped);
+			expect(shownSettings(result)).toHaveLength(MODEL_KEYS.length);
+		});
+
+		it('should show every setting when settings are omitted', () => {
+			// Act
+			const result = buildVacuumPickerSchema(loadShippedSchema(), [q7], []);
+			// Assert
+			expect(shownSettings(result)).toHaveLength(MODEL_KEYS.length);
+		});
+
+		it('should not mutate the shipped schema when hiding settings', () => {
+			// Arrange
+			const shipped = loadShippedSchema();
+			const snapshot = structuredClone(shipped);
+			// Act
+			buildVacuumPickerSchema(shipped, [q7], [], NOTHING_ON);
+			// Assert
+			expect(shipped).toEqual(snapshot);
+		});
+
+		it('should give the same result when hiding runs on its own output', () => {
+			// Arrange
+			const once = buildVacuumPickerSchema(loadShippedSchema(), [q7, q10], [], NOTHING_ON);
+			// Act
+			const twice = buildVacuumPickerSchema(once, [q7, q10], [], NOTHING_ON);
+			// Assert
+			expect(twice).toEqual(once);
+		});
+	});
+
+	describe('newer schema parts survive on the shipped file', () => {
+		it.each(['authentication', 'cleanModes', 'email', 'troubleshooting'])(
+			'should keep %s exactly as shipped when only a Q7 vacuum is listed',
+			(section) => {
+				// Arrange
+				const shipped = loadShippedSchema();
+				// Act
+				const result = buildVacuumPickerSchema(shipped, [q7], [], NOTHING_ON);
+				// Assert
+				expect(propertiesOf(result)[section]).toEqual(propertiesOf(shipped)[section]);
+			},
+		);
+
+		it('should keep advanced ui:order and the enableReachability dependency as shipped', () => {
+			// Arrange
+			const shipped = loadShippedSchema();
+			// Act
+			const result = buildVacuumPickerSchema(shipped, [q7], [], NOTHING_ON);
+			// Assert
+			const advanced = asType<Record<string, unknown>>(propertiesOf(result)['advanced']);
+			const shippedAdvanced = asType<Record<string, unknown>>(propertiesOf(shipped)['advanced']);
+			expect(advanced['ui:order']).toEqual(shippedAdvanced['ui:order']);
+			expect(advanced['dependencies']).toEqual(shippedAdvanced['dependencies']);
+		});
+	});
+});
+
+describe('buildVacuumPickerSchema with unusual input', () => {
+	it('should offer one option when two vacuums share a serial number', () => {
+		// Arrange
+		const twin = makeVacuum('Twin', 'duid-twin', 'SN-ALPHA');
+		// Act
+		const result = buildVacuumPickerSchema(createShippedSchema(), [alpha, twin], []);
+		// Assert
+		expect(optionsOf(result)).toEqual([{ const: 'SN-ALPHA', title: 'Alpha' }]);
+	});
+
+	it('should still build the list and add no sections when the schema has no naming or model settings', () => {
+		// Arrange
+		const settings = asType<PickerSettings>({ deviceNaming: { overrideMatterConfiguration: true } });
+		// Act
+		const result = buildVacuumPickerSchema(createShippedSchema(), [q7], [], settings);
+		// Assert
+		expect(optionsOf(result)).toEqual([{ const: 'SN-Q7', title: 'Kitchen' }]);
+		expect(Object.keys(propertiesOf(result))).toEqual(['devices']);
+	});
 });
 
 describe('publishVacuumPicker', () => {
@@ -400,6 +850,16 @@ describe('publishVacuumPicker', () => {
 		expect(platform.setSchema).toHaveBeenCalledTimes(1);
 		expect(optionsOf(vi.mocked(platform.setSchema).mock.calls[0][0])).toEqual([{ const: 'SN-ALPHA', title: 'Alpha' }]);
 		expect(log.warn).not.toHaveBeenCalled();
+	});
+
+	it('should publish the schema with the settings hidden when settings are passed', async () => {
+		// Arrange
+		const platform = createPlatform({ getSchema: vi.fn().mockResolvedValue(loadShippedSchema()) });
+		// Act
+		await publishVacuumPicker(platform, [q7], [], log, NOTHING_ON);
+		// Assert
+		expect(platform.setSchema).toHaveBeenCalledTimes(1);
+		expect(shownSettings(vi.mocked(platform.setSchema).mock.calls[0][0])).toEqual([]);
 	});
 
 	it('should not call getSchema or setSchema when no supported vacuum is listed', async () => {

@@ -75,11 +75,7 @@ export class DeviceConfigurator {
 			if (connection?.status === 'rejected') {
 				const reason = connection.reason instanceof Error ? connection.reason.message : String(connection.reason);
 				this.log.error(`Device ${vacuum.name} (${vacuum.duid}) was not added, connecting failed: ${reason}`);
-				this.snackbarMessage(
-					`Vacuum: ${vacuum.name} could not be added, restart the plugin to try again`,
-					5000,
-					'error',
-				);
+				this.snackbarMessage(`Vacuum: ${vacuum.name} could not be added, restart the plugin to try again`, 5, 'error');
 				continue;
 			}
 			await this.configureDevice(vacuum, roborockService);
@@ -117,7 +113,7 @@ export class DeviceConfigurator {
 			this.log.warn(`Device ${vacuum.name} (${vacuum.duid}) could not connect to local network, using MQTT only`);
 			this.snackbarMessage(
 				`Vacuum: ${vacuum.name} does not appear to be connected to local network, please double-check`,
-				5000,
+				5,
 				'error',
 			);
 		}

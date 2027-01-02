@@ -103,7 +103,7 @@ describe('guided setup schema', () => {
 					buttonField: 'VERIFY',
 					textPlaceholder: '6-digit code',
 					buttonClose: false,
-					buttonSave: true,
+					buttonSave: false,
 					default: false,
 				}),
 			);
@@ -118,15 +118,19 @@ describe('guided setup schema', () => {
 			expect(hasVerificationCode).toBe(false);
 		});
 
-		it('should not define button fields on the password branch', () => {
+		it('should define exactly one LOG IN button without a button field on the password branch', () => {
 			// Arrange
 			const passwordProps = schema.properties.authentication.dependencies.authenticationMethod.else.then.properties;
 			// Act
-			const buttonFields = Object.values(passwordProps).filter(
-				(field) => field.buttonText !== undefined || field.buttonField !== undefined,
+			const buttons = Object.entries(passwordProps).filter(
+				([, field]) => field.buttonText !== undefined || field.buttonField !== undefined,
 			);
 			// Assert
-			expect(buttonFields).toEqual([]);
+			expect(buttons.map(([name]) => name)).toEqual(['passwordLogin']);
+			expect(passwordProps['passwordLogin']).toEqual(
+				expect.objectContaining({ type: 'boolean', buttonText: 'LOG IN', buttonSave: false, default: false }),
+			);
+			expect(passwordProps['passwordLogin']?.buttonField).toBeUndefined();
 		});
 	});
 });

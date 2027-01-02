@@ -170,6 +170,37 @@ describe('UserDataRepository', () => {
 			expect(result?.username).toBe('test@example.com');
 		});
 
+		it('should return the saved data when the saved username has trailing spaces', async () => {
+			// Arrange
+			vi.mocked(mockPersist.getItem).mockResolvedValue({ ...mockUserData, username: 'test@example.com ' });
+			// Act
+			const result = await repository.loadUserData('test@example.com');
+			// Assert
+			expect(result).toEqual({ ...mockUserData, username: 'test@example.com ' });
+			expect(mockPersist.removeItem).not.toHaveBeenCalled();
+		});
+
+		it('should return the saved data when the requested username has surrounding spaces', async () => {
+			// Arrange
+			vi.mocked(mockPersist.getItem).mockResolvedValue(mockUserData);
+			// Act
+			const result = await repository.loadUserData(' test@example.com ');
+			// Assert
+			expect(result).toEqual(mockUserData);
+			expect(mockPersist.removeItem).not.toHaveBeenCalled();
+		});
+
+		it('should return undefined and clear when the saved username differs only after trimming', async () => {
+			// Arrange
+			vi.mocked(mockPersist.getItem).mockResolvedValue({ ...mockUserData, username: 'other@example.com ' });
+			vi.mocked(mockPersist.removeItem).mockResolvedValue(undefined as never);
+			// Act
+			const result = await repository.loadUserData('test@example.com');
+			// Assert
+			expect(mockPersist.removeItem).toHaveBeenCalledWith('userData');
+			expect(result).toBeUndefined();
+		});
+
 		it('should validate region against config manager region', async () => {
 			const euUserData = { ...mockUserData, region: 'EU' };
 			mockConfigManager.rawConfig.authentication.region = 'EU';
@@ -179,6 +210,34 @@ describe('UserDataRepository', () => {
 
 			expect(mockLogger.debug).toHaveBeenCalledWith('Loading saved userData');
 			expect(result).toEqual(euUserData);
+		});
+	});
+
+	describe('saved login regions', () => {
+		it.each([
+			{ configRegion: 'AUTO', saved: { region: 'eu' } },
+			{ configRegion: 'US', saved: { region: 'eu', selectedRegion: 'US' } },
+		])('should load and keep the login when config is $configRegion', async ({ configRegion, saved }) => {
+			// Arrange
+			Object.defineProperty(mockConfigManager, 'region', { get: () => configRegion, configurable: true });
+			const data = { ...mockUserData, ...saved };
+			vi.mocked(mockPersist.getItem).mockResolvedValue(data);
+			// Act
+			const result = await repository.loadUserData('test@example.com');
+			// Assert
+			expect(result).toEqual(data);
+			expect(mockPersist.removeItem).not.toHaveBeenCalled();
+		});
+
+		it('should remove the login when config matches neither saved region', async () => {
+			// Arrange
+			Object.defineProperty(mockConfigManager, 'region', { get: () => 'CN', configurable: true });
+			vi.mocked(mockPersist.getItem).mockResolvedValue({ ...mockUserData, region: 'eu', selectedRegion: 'US' });
+			// Act
+			const result = await repository.loadUserData('test@example.com');
+			// Assert
+			expect(result).toBeUndefined();
+			expect(mockPersist.removeItem).toHaveBeenCalledWith('userData');
 		});
 	});
 

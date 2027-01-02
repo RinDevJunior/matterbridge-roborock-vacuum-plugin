@@ -4,6 +4,144 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Five review findings on the settings popup work (branch feat/settings-popup-enhancements, uncommitted)
+
+**Task:** Fix five review findings before PR 239 is merged.
+**Changes:**
+
+- `src/roborockCommunication/api/authClient.ts` — region lookup sends no token; saved login asks its own region's server first
+- `src/platform/authActionHandler.ts` — LOG IN uses only the form password when the form is sent
+- `src/module.ts` — Gmail/iCloud host, port and TLS are saved to the config, so a downgrade keeps them
+- `matterbridge-roborock-vacuum-plugin.schema.json` — vacuum list description no longer repeats the title
+
+**Outcome:** format, lint and type check pass. `test:ci`: one expected failure (`authActionHandler.test.ts`, config password fallback with a form); tests to be updated by the test-writer.
+
+---
+
+## 2027-01-02 — Settings popup work committed in PR 239 (branch feat/settings-popup-enhancements)
+
+**Task:** Record that the settings popup work (T107, T111, T112, T114–T117) is committed in one PR into dev, and add the wiki follow-up.
+**Changes:**
+
+- `workspace/to_do.md` — T107, T111, T112, T114–T117 point to PR 239 and stale "commit" items removed; T118 added (wiki still documents the old `pluginConfiguration`/`advancedFeature.settings` sections and Code-Structure lacks the new files; revisit before the next release)
+- `workspace/claude_history.md` — this entry
+- `wiki/` — Configuration-Domain, Email-Notifications and Authentication-Flow refreshed for these changes (by the user's wiki step; not edited by the Documenter); wiki push pending
+
+**Outcome:** Items stay `[~]` until PR 239 is merged. Live checks from the earlier entries still apply; real Roborock login and real Gmail/iCloud send remain open (T113, T117). No memory notes.
+
+---
+
+## 2027-01-02 — Settings popup group C: Logged in as, automatic region, LOG IN button (branch feat/settings-popup-login, uncommitted, unmerged, stacked on six unmerged branches)
+
+**Task:** Login section shows "Logged in as ...", region "Automatic" finds the account's region, LOG IN button for the password method (items 4, 5, 6 of `workspace/rjsf-settings-ui/answer.md`).
+**Changes:**
+
+- `src/platform/loginSchema.ts` (new) — "Logged in as" only for a token that worked this run; hides login steps
+- `src/initialData/regionChoice.ts` (new) — region "Automatic" asks US, EU, CN, RU
+- `src/services/authentication/savedLoginRegions.ts` (new) — returned region saved
+- `src/roborockCommunication/api/authClient.ts`, `src/roborockCommunication/models/userData.ts` — region lookup and stored region
+- `src/services/authentication/PasswordAuthStrategy.ts`, `TwoFactorAuthStrategy.ts`, `UserDataRepository.ts` — saved region used on login
+- `src/platform/authActionHandler.ts`, `src/module.ts` — LOG IN button wiring
+- `matterbridge-roborock-vacuum-plugin.schema.json` — login section and LOG IN row
+- `src/tests/platform/loginSchema.test.ts`, `src/tests/initialData/regionChoice.test.ts`, `src/tests/services/authentication/savedLoginRegions.test.ts`, `src/tests/roborockCommunication/api/authClient.region.test.ts` (new); existing auth, module and schema tests updated
+
+**Outcome:** Reviewer APPROVE. `test:ci` passed. Not tried against real Roborock servers or in the live popup. Known limit: a cleared password field may fall back to the saved password (unverified). Uncommitted, unmerged. to_do T117 `[~]`; T110 items 4, 5, 6 moved there.
+
+---
+
+## 2027-01-02 — Settings popup group B: vacuum list, vacuum names, vacuum-aware settings (branch feat/settings-popup-vacuum-aware, uncommitted, unmerged, stacked on five unmerged branches)
+
+**Task:** Vacuum list title and box, pick vacuums by name, hide settings that do not fit the user's vacuums (items 13, 9, 7 of `workspace/rjsf-settings-ui/answer.md`).
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — vacuum list as enum with `ui:enumNames` (title and box); per-vacuum model name rows pick by vacuum name; V1/Q10-only toggles hidden unless on or unknown
+- `src/platform/vacuumPickerSchema.ts` — enum and names built from the vacuums
+- `src/platform/deviceDiscovery.ts` — vacuum name and model data for the picker
+- `src/module.ts` — picker wiring
+- `src/tests/platform/vacuumPickerSchema.test.ts`, `src/tests/platform/deviceDiscovery.test.ts`, `src/tests/module.vacuumPicker.test.ts` — tests updated
+
+**Outcome:** Reviewer APPROVE. Saved values and login unchanged. Estimated finish time text now says "V1 and Q10". Multi-vacuum and other-model cases tested with fakes only; not checked in the live popup. Greying out unsupported options (part of item 7) not done; they are hidden instead. `test:ci` passed. Uncommitted, unmerged. to_do T116 `[~]`.
+
+---
+
+## 2027-01-02 — Settings popup group A: wording and defaults (branch feat/settings-popup-wording, uncommitted, unmerged, stacked on four unmerged branches)
+
+**Task:** Short button-row labels, section descriptions, readable option names, visible defaults, wording cleanup, debug off for new installs (item 14).
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — labels, descriptions, `oneOf` option names; defaults equal to the unset behaviour; `distanceOff` if/then moved out of `allOf` so its default applies
+- `matterbridge-roborock-vacuum-plugin.config.json` — `debug` false
+- `src/tests/schema/schemaShapeLock.test.ts`, `src/tests/schema/settingsValidationSchema.test.ts` — updated
+
+**Outcome:** Checked with RJSF 6.11.1 in the scratchpad: Confirm only adds values the code already uses; warnings and preset hiding unchanged. Not checked live. `textLabel` not added (duplicates the label). One `test:ci` timeout in `connectionService.localSetup.test.ts` (T92); the file passes alone.
+
+---
+
+## 2027-01-02 — Settings popup item 11: type CLEAR to confirm CLEAR STORAGE (branch feat/clear-storage-confirm, uncommitted, unmerged)
+
+**Task:** CLEAR STORAGE only deletes when the word CLEAR is typed (item 11 of `workspace/rjsf-settings-ui/answer.md`).
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — `buttonField` row with "Type CLEAR" placeholder
+- `src/platform/maintenanceActionHandler.ts` — word check (trimmed, any case), warning toast; `clearStorageWithoutConfirmation()` for the migration
+- `src/module.ts` — passes the typed value; migration uses the unconfirmed method
+- `README.md`, `wiki/Configuration-Domain.md`, tests — updated
+
+**Outcome:** Not checked live.
+
+---
+
+## 2027-01-02 — Settings popup item 10: email provider list (branch feat/email-provider-list, uncommitted, unmerged, stacked on T107 and T111)
+
+**Task:** Email provider list (item 10 of `workspace/rjsf-settings-ui/answer.md`): a new `smtpProvider` setting (Gmail, iCloud, Other) fills in SMTP host, port and TLS; server fields hidden for Gmail and iCloud.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — `smtpProvider` setting; server fields hidden for gmail/icloud
+- `README.md` — email provider setup described
+- `src/constants/email.ts` — provider presets (host, port, TLS)
+- `src/model/RoborockPluginPlatformConfig.ts` — `smtpProvider` field
+- `src/platform/platformConfigManager.ts` — presets applied on read; never written to config
+- `src/platform/emailActionHandler.ts` — presets used for SEND TEST EMAIL
+- `src/tests/constants/email.test.ts`, `src/tests/platform/emailActionHandler.test.ts`, `src/tests/platform/platformConfig.test.ts` — tests added/updated
+- `src/tests/schema/schemaShapeLock.test.ts`, `src/tests/schema/settingsActionsSchema.test.ts`, `src/tests/schema/settingsHintsSchema.test.ts`, `src/tests/schema/settingsValidationSchema.test.ts` — schema tests updated
+
+**Outcome:** Reviewer APPROVE. Existing configs unchanged; older plugin versions ignore the provider. Not tried in the live popup; no real Gmail or iCloud send. Uncommitted, unmerged. to_do T112 `[~]`. Gates: 11 timeouts seen in two untouched test files under load average 265 (related to T92); rerun needed before commit.
+
+---
+
+## 2027-01-02 — Settings popup items 8 and 12: warnings and hints (branch feat/settings-popup-hints, uncommitted, unmerged)
+
+**Task:** Live warnings while editing (item 8) and hints inside conditional settings (item 12), schema only.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — warnings for two vacuums with own-device off, SMTP port/TLS mismatch, private data not hidden; `items` blocks with help for clean mode and email fields (placeholders removed after the live check: Matterbridge repeats the field title as a floating label)
+- `src/tests/schema/settingsHintsSchema.test.ts` — new tests
+
+**Outcome:** Gates pass incl. `test:ci`. Rendered in the scratchpad with RJSF 6.11.1: saved values and validation errors unchanged. Live check: port/TLS and log warnings and water flow help shown; two-vacuum warning not seen. Greying out unsupported options skipped (needs code). to_do T111 `[~]`.
+
+---
+
+## 2027-01-02 — Settings popup bug fixes: VERIFY, message timeouts, login before first restart (branch fix/settings-popup-login-bugs, uncommitted, unmerged)
+
+**Task:** Fix three settings popup bugs: VERIFY losing typed values, snackbar messages closing too soon, and login buttons failing before the first restart. Email also trimmed.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — VERIFY has `buttonSave` false
+- `src/platform/authActionHandler.ts`, `src/platform/emailActionHandler.ts`, `src/platform/maintenanceActionHandler.ts` — plugin saves email, region and login method after login; snackbar timeouts in seconds; storage opened before button actions
+- `src/platform/platformConfigManager.ts` — `username` returns trimmed email
+- `src/platform/deviceConfigurator.ts`, `src/module.ts` — storage opened before any popup button action
+- `src/services/authentication/UserDataRepository.ts` — saved-login comparison trims email
+- `src/services/authentication/TwoFactorAuthStrategy.ts`, `src/services/roborockService.ts`, `src/types/WssSendSnackbarMessage.ts` — timeout and login wiring
+- `README.md` — login steps updated
+- `src/tests/module.onAction.test.ts`, `src/tests/module.orchestration.test.ts`, `src/tests/platform/authActionHandler.test.ts`, `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/platform/emailActionHandler.test.ts`, `src/tests/platform/maintenanceActionHandler.test.ts`, `src/tests/platform/platformConfig.test.ts`, `src/tests/schema/guidedSetupSchema.test.ts`, `src/tests/services/authentication/TwoFactorAuthStrategy.gaps.test.ts`, `src/tests/services/authentication/UserDataRepository.test.ts`, `src/tests/services/roborockService/roborockService.authentication.test.ts` — tests updated
+- `.claude/memory.md` — reviewer note added
+
+**Outcome:** Reviewer APPROVE. Not yet tried in the live popup (needs user approval). Uncommitted, unmerged. to_do T107 stays `[~]`. Follow-ups: T108 (live check), T109 (`as` cast in `module.onAction.test.ts:261`), T110 (rjsf enhancement ideas, deferred).
+
+---
+
+**Live check (2027-01-02):** with the saved email cleared, SEND CODE then VERIFY kept the popup open and restored email/region/method (config identical to the original); success message sent with timeout 10 and closed. Login before first restart not checked.
+
 ## 2027-01-01 — T102: recheck the room list read after a floor switch (branch fix/floor-switch-followups, uncommitted, unmerged)
 
 **Task:** Follow-up to PR 235 (task folder `workspace/floor-switch-followups/`): T102 only, so a room list that still matches the previous floor is read again and never saved. T99 (move the robot back on shutdown) was not built.

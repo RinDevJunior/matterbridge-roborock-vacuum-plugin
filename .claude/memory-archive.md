@@ -313,3 +313,51 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Common Pitfalls (archived Jan 1, 2027, Common Pitfalls cap)
 
 - A single-target restore marker overwritten per switch loses the floor when a run stops between switches.
+
+## Module Notes (archived Jan 2, 2027, Module Notes cap)
+
+- `roomNameNormalizer.ts` (b01): pure module, no imports. `normalizeB01RoomName(roomName, roomTypeId?, roomId?)` returns non-empty; callers may still chain `|| fallback`. `rr_other` (typeId 0) always resolves to `Room ${roomId}`.
+
+## Common Pitfalls (archived Jan 2, 2027, Common Pitfalls cap)
+
+- CI skip (`scripts/detect-ci-changes.mjs`) masks only listed version fields; a bump that writes a version to a new place runs full CI until added.
+
+## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
+
+- Filter monitoring → Q10 (Nov 4, 2026 plan): `ConsumableStatus` gets optional `filterConditionPercent` (DP127 `filter_life`, assumed already a 0-100 percent, not elapsed-sec like V1) + `resolveFilterConditionPercent()` merges both shapes; gate widened to `isV1Device||isQ10Device`. DP127/DP22 semantics unverified on real hardware — see `workspace/filter-monitoring-q10/plan.md`.
+
+## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
+
+- Import cycles (Jan 2027, planned): `dist/` has none; source cycles are missing `import type`. Check via oxlint
+  `import/no-cycle` (already in CI lint), no custom script. Handler-context refactor skipped: high churn, no gain.
+
+## Test Patterns (archived Jan 2, 2027, Section cap)
+
+- **Factory-built platform tests (config migration):** use `initializePlugin` + `setReadOnlyProperty(p,'log',…)`, stub `saveConfig` (BroadcastChannel). Legacy keys must be set BEFORE construction.
+- **Legacy-to-new settings fixtures (Dec 2026):** spread `...createDefaultSettingsSections()` and override one section (`homeApp: { ...defaults.homeApp, x }`); `as RoborockPluginPlatformConfig` casts need the full section shape.
+
+## Tooling & Environment (archived Jan 2, 2027, Section cap)
+
+- **Edit tab counts (Dec 26):** Edit fails silently on wrong tab depth; check with `grep -n '...' file | od -c` before retrying, and anchor on unique text.
+
+## Test Patterns (archived Jan 2, 2027, Section cap)
+
+- **Schema-shape tests (Dec 2026):** `schemaShapeLock.test.ts` walks properties/items/dependencies then/else/allOf/$ref (skips `if`) and compares sorted `path: type` lines.
+
+## Common Pitfalls (archived Jan 2, 2027, Section cap)
+
+- Confirming a switch back by `map_status` proves nothing if the first switch was never confirmed.
+- `container.destroy()` does not cancel a running `resolveInitialAreas`; restore steps are lost on shutdown.
+
+## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
+
+- V1 map request (Jan 2027): send-only, at least 10 s apart per vacuum; room confirmation needs 2 map pushes, so a new current room can take 10 s or more.
+
+## Module Notes (archived Jan 2, 2027, Module Notes cap)
+
+- Q10 map format: python-roborock's `lz4_block_decompress` (`b01_q10_map_parser.py:190-237`) is a hand-rolled zero-dep LZ4 _block_-format decoder, NOT a call into the Python `lz4` package — no size param, decodes until input exhausted.
+
+## Common Pitfalls (archived Jan 2, 2027, login-section tests)
+
+- The constructor fills missing sections, so test fixtures on the old layout still pass while their settings are ignored.
+- `LocalNetworkClient.onMessage` now keeps a trailing partial frame; `ChunkBuffer.consume` must exist on every buffer mock or onMessage logs "read socket buffer error" (Jan 1, 2027).

@@ -103,18 +103,18 @@ export class RoborockService {
 			});
 		} catch (error) {
 			this.logger.error(`Authentication failed: ${(error as Error).message}`);
-			this.toastMessage(`Authentication failed: ${(error as Error).message}`, 5000, 'error');
+			this.toastMessage(`Authentication failed: ${(error as Error).message}`, 5, 'error');
 			return { userData: undefined, shouldContinue: false, isSuccess: false };
 		}
 
 		if (!userData) {
 			this.logger.info('Authentication incomplete. Further action required (e.g., 2FA).');
-			this.toastMessage('Authentication incomplete. Further action required (e.g., 2FA).', 5000, 'warning');
+			this.toastMessage('Authentication incomplete. Further action required (e.g., 2FA).', 5, 'warning');
 			return { userData: undefined, shouldContinue: false, isSuccess: false };
 		}
 
 		this.logger.info(`Authentication successful for user: ${userData.nickname} (${userData.username})`);
-		this.toastMessage(`Authentication successful for user: ${userData.username}`, 5000, 'success');
+		this.toastMessage(`Authentication successful for user: ${userData.username}`, 5, 'success');
 		this.container.setUserData(userData);
 		return { userData, shouldContinue: true, isSuccess: true };
 	}

@@ -49,6 +49,8 @@ describe('RoborockMatterbridgePlatform - old settings copy', () => {
 		setReadOnlyProperty(target, 'log', mockLogger);
 		(target as { ready?: Promise<void> }).ready = Promise.resolve();
 		target.persist = mockPersist;
+		// Without a running Matterbridge the real getSchema waits on fake timers.
+		Object.defineProperty(target, 'getSchema', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
 		Object.defineProperty(target, 'clearSelect', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
 		Object.defineProperty(target, 'unregisterAllDevices', {
 			value: vi.fn().mockResolvedValue(undefined),
@@ -233,6 +235,89 @@ describe('RoborockMatterbridgePlatform - old settings copy', () => {
 			// Assert
 			const oldNaming = asType<Record<string, unknown>>(config.advancedFeature?.settings?.['matterOverrideSettings']);
 			expect(oldNaming['deviceProductNames']).toEqual([{ serialNumber: 'SN9', productName: 'Robotic Vacuum Cleaner' }]);
+		});
+	});
+
+	describe('email provider preset', () => {
+		const GMAIL = { smtpHost: 'smtp.gmail.com', smtpPort: 587, smtpSecure: false };
+		const ICLOUD = { smtpHost: 'smtp.mail.me.com', smtpPort: 587, smtpSecure: false };
+
+		function createEmailConfig(provider: 'gmail' | 'icloud' | 'other', copied: boolean): RoborockPluginPlatformConfig {
+			const config = createFreshConfig();
+			config.email = { ...config.email, smtpProvider: provider, smtpHost: 'mail.example.com', smtpPort: 465 };
+			if (copied) mirrorOldSettings(config);
+			return config;
+		}
+
+		describe.each([false, true])('when oldSettingsCopied is %s', (copied) => {
+			it.each([
+				{ provider: 'gmail' as const, preset: GMAIL },
+				{ provider: 'icloud' as const, preset: ICLOUD },
+			])('should write the $provider server settings on saveConfig', ({ provider, preset }) => {
+				// Arrange
+				const baseSave = vi.spyOn(MatterbridgeDynamicPlatform.prototype, 'saveConfig').mockImplementation(() => {});
+				const platform = createPlatform();
+				const config = createEmailConfig(provider, copied);
+				// Act
+				platform.saveConfig(config);
+				// Assert
+				expect(config.email).toMatchObject(preset);
+				expect(baseSave).toHaveBeenCalledWith(config);
+			});
+
+			it('should save once on onConfigChanged and not again when nothing changes', async () => {
+				// Arrange
+				const platform = createPlatform();
+				const saveSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+				const config = createEmailConfig('gmail', copied);
+				// Act
+				await platform.onConfigChanged(config);
+				await platform.onConfigChanged(config);
+				// Assert
+				expect(config.email).toMatchObject(GMAIL);
+				expect(saveSpy).toHaveBeenCalledTimes(1);
+			});
+		});
+
+		it.each([
+			{ field: 'smtpPort', value: 25 },
+			{ field: 'smtpSecure', value: true },
+		])('should restore the preset when only $field differs', async ({ field, value }) => {
+			// Arrange
+			const platform = createPlatform();
+			const saveSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+			const config = createFreshConfig();
+			config.email = { ...config.email, smtpProvider: 'gmail', ...GMAIL, [field]: value };
+			// Act
+			await platform.onConfigChanged(config);
+			// Assert
+			expect(config.email).toMatchObject(GMAIL);
+			expect(saveSpy).toHaveBeenCalledTimes(1);
+		});
+
+		it('should leave the typed server settings when the provider is other', async () => {
+			// Arrange
+			const platform = createPlatform();
+			const saveSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+			const config = createEmailConfig('other', false);
+			// Act
+			await platform.onConfigChanged(config);
+			// Assert
+			expect(config.email).toMatchObject({ smtpHost: 'mail.example.com', smtpPort: 465 });
+			expect(saveSpy).not.toHaveBeenCalled();
+		});
+
+		it('should not add an email section or save when there is none', async () => {
+			// Arrange
+			const platform = createPlatform();
+			const saveSpy = vi.spyOn(platform, 'saveConfig').mockImplementation(() => {});
+			const config = createFreshConfig();
+			Reflect.deleteProperty(config, 'email');
+			// Act
+			await platform.onConfigChanged(config);
+			// Assert
+			expect(Object.hasOwn(config, 'email')).toBe(false);
+			expect(saveSpy).not.toHaveBeenCalled();
 		});
 	});
 

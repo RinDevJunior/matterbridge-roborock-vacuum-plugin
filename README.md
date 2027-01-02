@@ -78,10 +78,14 @@ Requires matterbridge@3.11.8
 
 ### Log in
 
-1. Open the plugin settings and enter your Roborock account. Choose the **Email code** authentication method.
+1. Open the plugin settings and enter your Roborock account. Leave **Roborock account region** on **Automatic**. Choose the **Email code** authentication method.
 2. Press **SEND CODE** to email a 6-digit code to your Roborock account.
-3. Enter the code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your settings.
-4. Click **Confirm** to close the settings, then restart Matterbridge when it asks you to.
+3. Enter the code in the field next to **VERIFY**, then press **VERIFY**. This logs in and saves your email, region and authentication method. The settings stay open.
+4. Click **Confirm** to close the settings and save any other changes, then restart Matterbridge when it asks you to. If you closed the settings with **Cancel** instead, reload the web page before you open them again.
+
+To use your password instead, choose **Password** in step 1, type it, press **LOG IN**, then continue with step 4.
+
+After you log in and restart, the settings show **Logged in as** with your email and hide the code and password steps. Change the email or region to see them again. They also stay visible if the saved login no longer works after a restart.
 
 ### Pair with your Home app
 
@@ -117,7 +121,10 @@ Choices saved by an older version still work. A saved vacuum that is no longer i
 
 ### Email notifications
 
-Email alerts are optional. Turn on **Send me email alerts** and fill in your email server settings.
+Email alerts are optional. Turn on **Send me email alerts** and pick your **Email provider**.
+
+- **Gmail** or **iCloud**: the server settings are filled in for you. Enter the recipient, your email address as the username, and an app password (an app-specific password for iCloud). Your normal password will not work.
+- **Other**: fill in your email server's host, port and TLS yourself.
 
 **SEND TEST EMAIL** sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
 
@@ -128,10 +135,10 @@ Email alerts are optional. Turn on **Send me email alerts** and fill in your ema
 
 ## Troubleshooting
 
-| Button                              | What it does                                               | What to do next                                 |
-| ----------------------------------- | ---------------------------------------------------------- | ----------------------------------------------- |
-| **RE-LOGIN** (Roborock account)     | Deletes the saved Roborock login now.                      | Restart Matterbridge. The plugin logs in again. |
-| **CLEAR STORAGE** (Troubleshooting) | Deletes all data the plugin saved and removes its devices. | Restart Matterbridge, then log in again.        |
+| Button                              | What it does                                                                 | What to do next                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------- |
+| **RE-LOGIN** (Roborock account)     | Deletes the saved Roborock login now (shown when a login is saved).          | Restart Matterbridge. The plugin logs in again. |
+| **CLEAR STORAGE** (Troubleshooting) | Type CLEAR first. Deletes all data the plugin saved and removes its devices. | Restart Matterbridge, then log in again.        |
 
 <details>
 <summary>Upgrading from an older version</summary>

@@ -5,6 +5,8 @@ export interface UserData {
 	token: string;
 	rruid: string;
 	region: string;
+	/** Region selected at login; may differ from the server's `region`. */
+	selectedRegion?: string;
 	countrycode: string;
 	country: string;
 	nickname: string;

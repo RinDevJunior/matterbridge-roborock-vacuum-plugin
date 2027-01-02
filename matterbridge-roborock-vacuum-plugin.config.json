@@ -5,7 +5,7 @@
 	"configVersion": 2,
 	"authentication": {
 		"username": "",
-		"region": "US",
+		"region": "AUTO",
 		"authenticationMethod": "VerificationCode",
 		"password": ""
 	},
@@ -62,7 +62,7 @@
 		"enablePersistCleaningState": false
 	},
 	"troubleshooting": {
-		"debug": true,
+		"debug": false,
 		"sanitizeSensitiveLogs": true,
 		"unregisterOnShutdown": false
 	}
