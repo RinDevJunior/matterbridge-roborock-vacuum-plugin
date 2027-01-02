@@ -4,6 +4,19 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Settings popup work committed in PR 239 (branch feat/settings-popup-enhancements)
+
+**Task:** Record that the settings popup work (T107, T111, T112, T114–T117) is committed in one PR into dev, and add the wiki follow-up.
+**Changes:**
+
+- `workspace/to_do.md` — T107, T111, T112, T114–T117 point to PR 239 and stale "commit" items removed; T118 added (wiki still documents the old `pluginConfiguration`/`advancedFeature.settings` sections and Code-Structure lacks the new files; revisit before the next release)
+- `workspace/claude_history.md` — this entry
+- `wiki/` — Configuration-Domain, Email-Notifications and Authentication-Flow refreshed for these changes (by the user's wiki step; not edited by the Documenter); wiki push pending
+
+**Outcome:** Items stay `[~]` until PR 239 is merged. Live checks from the earlier entries still apply; real Roborock login and real Gmail/iCloud send remain open (T113, T117). No memory notes.
+
+---
+
 ## 2027-01-02 — Settings popup group C: Logged in as, automatic region, LOG IN button (branch feat/settings-popup-login, uncommitted, unmerged, stacked on six unmerged branches)
 
 **Task:** Login section shows "Logged in as ...", region "Automatic" finds the account's region, LOG IN button for the password method (items 4, 5, 6 of `workspace/rjsf-settings-ui/answer.md`).
