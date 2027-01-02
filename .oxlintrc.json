@@ -284,6 +284,13 @@
 				"no-console": "off",
 				"unicorn/no-process-exit": "off"
 			}
+		},
+		{
+			"files": ["apps/frontend/build/*.js"],
+			"env": { "browser": true, "node": false },
+			"rules": {
+				"n-js/no-unsupported-features/node-builtins": "off"
+			}
 		}
 	],
 	"jsPlugins": [

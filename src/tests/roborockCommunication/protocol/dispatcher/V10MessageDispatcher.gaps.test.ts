@@ -337,6 +337,40 @@ describe('V10MessageDispatcher (gap coverage)', () => {
 			// Assert
 			expect(result).toEqual({ filterWorkTimeSec: 0 });
 		});
+
+		it('should return all four times when the reply holds them', async () => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce({
+				filter_work_time: 100,
+				main_brush_work_time: 200,
+				side_brush_work_time: 300,
+				sensor_dirty_time: 400,
+			});
+			// Act
+			const result = await dispatcher.getConsumableStatus('duid-1');
+			// Assert
+			expect(result).toStrictEqual({
+				filterWorkTimeSec: 100,
+				mainBrushWorkTimeSec: 200,
+				sideBrushWorkTimeSec: 300,
+				sensorDirtyTimeSec: 400,
+			});
+		});
+
+		it.each([
+			['a string', '200'],
+			['NaN', Number.NaN],
+			['Infinity', Number.POSITIVE_INFINITY],
+			['null', null],
+		])('should leave a brush value undefined and keep the filter when it is %s', async (_name, value) => {
+			// Arrange
+			vi.mocked(client.query).mockResolvedValueOnce({ filter_work_time: 100, main_brush_work_time: value });
+			// Act
+			const result = await dispatcher.getConsumableStatus('duid-1');
+			// Assert
+			expect(result?.filterWorkTimeSec).toBe(100);
+			expect(result?.mainBrushWorkTimeSec).toBeUndefined();
+		});
 	});
 
 	describe('resetFilterConsumable', () => {

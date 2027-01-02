@@ -22,6 +22,7 @@ export async function handleErrorOccurred(
 	platform: RoborockMatterbridgePlatform,
 ): Promise<void> {
 	platform.log.debug(`Handling error occurred: ${debugStringify(message)}`);
+	robot.lastVacuumErrorCode = message.vacuumErrorCode;
 	if (!platform.configManager.includeVacuumErrorStatus) {
 		platform.log.debug(
 			`Skipping error handling: includeVacuumErrorStatus is disabled, message: ${debugStringify(message)}`,

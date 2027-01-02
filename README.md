@@ -128,6 +128,22 @@ Email alerts are optional. Turn on **Send me email alerts** and pick your **Emai
 
 **SEND TEST EMAIL** sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
 
+## Status page
+
+The plugin has its own page in Matterbridge. It is off by default. To turn it on, open the plugin settings, turn on **Enable the plugin web page** under **Advanced and experimental** and click **Confirm**. While it is off, the page button stays visible because Matterbridge shows it, but the page has no data and runs no commands.
+
+Open it with the page button of this plugin in the plugin list.
+
+It shows each vacuum with its state, battery, connection and last error, the rooms of each floor, and a report you can copy into a GitHub issue. These three tabs only read: they change nothing.
+
+The Terminal tab runs the commands of the [command-line tool](./docs/README_CLI.md#in-the-plugin-page) inside the running plugin. Type `help` to see them. Some act on your vacuum: `start`, `stop`, `pause`, `resume`, `ping` and `custom`, and `custom` can change or erase its settings. For a public GitHub issue, copy only the answer of `diagnose`, because the other answers can show your vacuum names.
+
+Before you turn the page on:
+
+- Set a password in Matterbridge first. Without one, anyone on your network can read this information and run these commands.
+- A password does not stop every attack: while Matterbridge is open in your browser, a harmful website may be able to reach it through your browser. Turn the page off when you do not need it, and close Matterbridge when you are done.
+- Opening Matterbridge over HTTPS (its `--ssl` option) makes this attack much harder.
+
 ## Supported devices
 
 - [Supported and tested Roborock devices](./docs/README_SUPPORTED.md). The Q10 series (`roborock.vacuum.ss07`) is partially supported.

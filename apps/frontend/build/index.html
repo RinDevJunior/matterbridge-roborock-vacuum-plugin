@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roborock vacuums</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" type="image/png" href="./logo.png">
+<script type="module" src="./page.js"></script>
+</head>
+<body>
+
+<div class="page">
+	<header>
+		<div class="wrap">
+			<div class="brand">
+				<img class="mark" src="./logo.png" alt="" width="64" height="64">
+				<div>
+					<h1>Roborock vacuums</h1>
+					<p class="sub" id="summary">Loading...</p>
+				</div>
+			</div>
+			<div class="tabs" id="tabs" role="tablist" aria-label="Sections">
+				<button type="button" role="tab" id="tab-vacuums" aria-controls="vacuums" aria-selected="true">Vacuums</button>
+				<button type="button" role="tab" id="tab-rooms" aria-controls="rooms" aria-selected="false" tabindex="-1">Rooms</button>
+				<button type="button" role="tab" id="tab-report" aria-controls="report" aria-selected="false" tabindex="-1">Report a problem</button>
+				<button type="button" role="tab" id="tab-terminal" aria-controls="terminal" aria-selected="false" tabindex="-1">Terminal</button>
+			</div>
+		</div>
+	</header>
+
+	<div class="wrap">
+		<main>
+			<div id="problem" class="note warn-box" role="alert" hidden></div>
+
+			<section id="off" hidden></section>
+
+			<section id="vacuums" role="tabpanel" aria-labelledby="tab-vacuums"></section>
+
+			<section id="rooms" role="tabpanel" aria-labelledby="tab-rooms" hidden></section>
+
+			<section id="report" role="tabpanel" aria-labelledby="tab-report" hidden>
+				<div class="report">
+					<h2>Copy this report into your GitHub issue</h2>
+					<p class="sub">It has no email, password, serial number, network address, or vacuum and room names.</p>
+					<div class="row"><button type="button" class="primary" id="copy">Copy report</button><span id="copied" role="status"></span></div>
+					<pre id="text" tabindex="0"></pre>
+				</div>
+			</section>
+
+			<section id="terminal" role="tabpanel" aria-labelledby="tab-terminal" hidden>
+				<div class="terminal">
+					<h2>Ask the running plugin</h2>
+					<p class="sub">Commands run in the plugin right away. start, stop, pause, resume, ping and custom act on your vacuum. custom can also change or erase its settings.</p>
+					<div class="row quick">
+						<button type="button" class="quiet" data-command="help">help</button>
+						<button type="button" class="quiet" data-command="diagnose">diagnose</button>
+						<button type="button" class="quiet" data-command="devices">devices</button>
+						<button type="button" class="quiet" data-command="consumable">consumable</button>
+					</div>
+					<div class="console">
+						<div id="log" role="log" aria-label="Answers" tabindex="0"></div>
+						<form class="ask" id="ask">
+							<label for="command" aria-label="Command">&gt;</label>
+							<input id="command" type="text" maxlength="2000" placeholder="Type a command" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send">
+							<button type="submit" class="primary" id="run">Run</button>
+						</form>
+					</div>
+					<div class="row">
+						<span class="keys"><span class="arrow">Up arrow: last command. </span><span id="term-copied" role="status"></span></span>
+						<button type="button" class="quiet" id="copy-all" disabled>Copy all</button>
+						<button type="button" class="quiet" id="clear" disabled>Clear</button>
+					</div>
+					<p class="sub">For a public GitHub issue, copy the answer of diagnose. The other answers can show your vacuum names.</p>
+				</div>
+			</section>
+		</main>
+
+		<footer>
+			<span id="version">Plugin</span>
+			<a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin#readme" target="_blank" rel="noopener noreferrer">Help</a>
+			<a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/blob/main/docs/README_SUPPORTED.md" target="_blank" rel="noopener noreferrer">Supported vacuums</a>
+			<a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/issues/new" target="_blank" rel="noopener noreferrer">New issue</a>
+		</footer>
+	</div>
+</div>
+
+</body>
+</html>

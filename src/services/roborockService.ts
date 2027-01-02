@@ -5,6 +5,7 @@ import { LocalStorage } from 'node-persist';
 import { SCENE_AREA_ID_MIN } from '../constants/index.js';
 import { MapInfo, RoomIndexMap } from '../core/application/models/index.js';
 import { CleanModeSetting } from '../core/domain/entities/CleanModeSetting.js';
+import { DeviceError } from '../errors/index.js';
 import { AuthenticationResponse } from '../model/AuthenticationResponse.js';
 import { CleanCommand } from '../model/CleanCommand.js';
 import { ConsumableStatus } from '../model/ConsumableStatus.js';
@@ -13,6 +14,8 @@ import { RoborockAuthenticateApi } from '../roborockCommunication/api/authClient
 import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
 import { RawRoomMappingData, RoomDto } from '../roborockCommunication/models/home/index.js';
 import { Device, Home, Scene, UserData } from '../roborockCommunication/models/index.js';
+import type { ConnectionRoute } from '../roborockCommunication/routing/clientRouter.js';
+import type { DeviceConnection } from '../roborockCommunication/routing/deviceConnection.js';
 import {
 	AreaManagementService,
 	ConnectionService,
@@ -267,6 +270,18 @@ export class RoborockService {
 	/** Get supported cleaning areas for a device. */
 	public getSupportedAreas(duid: string): ServiceArea.Area[] {
 		return this.areaService.getSupportedAreas(duid);
+	}
+
+	/** Which way a normal request to this vacuum goes right now. */
+	public getConnectionRoute(duid: string): ConnectionRoute {
+		return this.connectionService.getMessageClient()?.getConnectionRoute(duid) ?? 'none';
+	}
+
+	/** The plugin's own connection to a vacuum. The caller must not disconnect it. */
+	public getDeviceConnection(duid: string): DeviceConnection {
+		const clientRouter = this.connectionService.getMessageClient();
+		if (!clientRouter) throw new DeviceError('No message client', duid);
+		return { clientRouter, dispatcher: this.messageRoutingService.getMessageDispatcher(duid) };
 	}
 
 	/** Get area index map for a device. */

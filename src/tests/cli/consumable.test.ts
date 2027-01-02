@@ -1,16 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cmdConsumable, formatConsumableLines } from '../../cli/commands/consumable.js';
 import { HELP_TEXT } from '../../cli/help.js';
-import type { CliSession } from '../../cli/types.js';
 import { RequestMessage } from '../../roborockCommunication/models/requestMessage.js';
-import { asPartial, createMockLogger } from '../helpers/testUtils.js';
-
-const mockConnectDevice = vi.fn();
-
-vi.mock('../../cli/connection.js', () => ({
-	connectDevice: (...args: unknown[]) => mockConnectDevice(...args),
-}));
+import type { AbstractMessageDispatcher } from '../../roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.js';
+import { makeCommandContext } from '../helpers/commandContext.js';
+import { makeDevice } from '../helpers/statusSources.js';
+import { asType } from '../helpers/testUtils.js';
 
 const FULL_V1_RESPONSE: Record<string, unknown> = {
 	main_brush_work_time: 3600,
@@ -28,12 +24,11 @@ function findLine(lines: string[], key: string): string {
 	return line;
 }
 
-function createSession(): CliSession {
-	return asPartial<CliSession>({ email: 'test@example.com', devices: [] });
-}
-
-function createClientRouterStub() {
-	return { disconnect: vi.fn().mockResolvedValue(undefined) };
+function makeConsumableContext(dispatcher: object, duid = 'duid-1') {
+	return makeCommandContext({
+		device: makeDevice(duid),
+		dispatcher: asType<Partial<AbstractMessageDispatcher>>(dispatcher),
+	});
 }
 
 function createQ10DispatcherStub(response: unknown) {
@@ -183,28 +178,17 @@ describe('formatConsumableLines', () => {
 });
 
 describe('cmdConsumable', () => {
-	let logger: ReturnType<typeof createMockLogger>;
-	let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-
 	beforeEach(() => {
 		vi.clearAllMocks();
-		logger = createMockLogger();
-		consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-	});
-
-	afterEach(() => {
-		vi.clearAllMocks();
-		consoleLogSpy.mockRestore();
 	});
 
 	it('should request get_consumable once and print every formatted line for a V1 device', async () => {
 		// Arrange
-		const clientRouter = createClientRouterStub();
 		const dispatcher = createV1DispatcherStub(FULL_V1_RESPONSE);
-		mockConnectDevice.mockResolvedValue({ clientRouter, dispatcher });
+		const { context, output } = makeConsumableContext(dispatcher);
 
 		// Act
-		await cmdConsumable('duid-1', createSession(), logger);
+		await cmdConsumable(context);
 
 		// Assert
 		expect(dispatcher.getCustomMessage).toHaveBeenCalledTimes(1);
@@ -212,95 +196,72 @@ describe('cmdConsumable', () => {
 		expect(call[0]).toBe('duid-1');
 		expect(call[1]).toBeInstanceOf(RequestMessage);
 		expect(call[1]).toMatchObject({ method: 'get_consumable' });
-		expect(consoleLogSpy).toHaveBeenCalledWith('Consumables for device duid-1:\n');
-		expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining('filter_work_time:'));
+		expect(output.log).toHaveBeenCalledWith('Consumables for device duid-1:\n');
+		expect(output.log).toHaveBeenCalledWith(expect.stringContaining('filter_work_time:'));
 	});
 
 	it('should never call a reset or send method while reading consumables', async () => {
 		// Arrange
-		const clientRouter = createClientRouterStub();
 		const dispatcher = createV1DispatcherStub(FULL_V1_RESPONSE);
-		mockConnectDevice.mockResolvedValue({ clientRouter, dispatcher });
 
 		// Act
-		await cmdConsumable('duid-1', createSession(), logger);
+		await cmdConsumable(makeConsumableContext(dispatcher).context);
 
 		// Assert
 		expect(dispatcher.resetFilterConsumable).not.toHaveBeenCalled();
 		expect(dispatcher.sendCustomMessage).not.toHaveBeenCalled();
 	});
 
-	it('should disconnect the client on the success path', async () => {
+	it('should propagate the error when getCustomMessage rejects', async () => {
 		// Arrange
-		const clientRouter = createClientRouterStub();
-		mockConnectDevice.mockResolvedValue({ clientRouter, dispatcher: createV1DispatcherStub(FULL_V1_RESPONSE) });
-
-		// Act
-		await cmdConsumable('duid-1', createSession(), logger);
-
-		// Assert
-		expect(clientRouter.disconnect).toHaveBeenCalledTimes(1);
-	});
-
-	it('should propagate the error and still disconnect when getCustomMessage rejects', async () => {
-		// Arrange
-		const clientRouter = createClientRouterStub();
 		const dispatcher = createV1DispatcherStub(undefined);
 		dispatcher.getCustomMessage.mockRejectedValue(new Error('device offline'));
-		mockConnectDevice.mockResolvedValue({ clientRouter, dispatcher });
 
 		// Act
-		const act = cmdConsumable('duid-1', createSession(), logger);
+		const act = cmdConsumable(makeConsumableContext(dispatcher).context);
 
 		// Assert
 		await expect(act).rejects.toThrow('device offline');
-		expect(clientRouter.disconnect).toHaveBeenCalledTimes(1);
 	});
 
-	it('should print the V1-only message, skip the request, and still disconnect when the dispatcher has no getConsumableStatus', async () => {
+	it('should print the V1-only message and skip the request when the dispatcher has no getConsumableStatus', async () => {
 		// Arrange
-		const clientRouter = createClientRouterStub();
 		const dispatcher = { getCustomMessage: vi.fn() };
-		mockConnectDevice.mockResolvedValue({ clientRouter, dispatcher });
+		const { context, output } = makeConsumableContext(dispatcher, 'duid-b01');
 
 		// Act
-		await cmdConsumable('duid-b01', createSession(), logger);
+		await cmdConsumable(context);
 
 		// Assert
-		expect(consoleLogSpy).toHaveBeenCalledWith('Consumables are only available on V1 (non-B01) devices.');
+		expect(output.log).toHaveBeenCalledWith('Consumables are only available on V1 (non-B01) devices.');
 		expect(dispatcher.getCustomMessage).not.toHaveBeenCalled();
-		expect(clientRouter.disconnect).toHaveBeenCalledTimes(1);
 	});
 
 	it('should print the Q10 filter_life percent and never call getCustomMessage for a Q10 device', async () => {
 		// Arrange
-		const clientRouter = createClientRouterStub();
 		const dispatcher = createQ10DispatcherStub({ filterConditionPercent: 73 });
-		mockConnectDevice.mockResolvedValue({ clientRouter, dispatcher });
+		const { context, output } = makeConsumableContext(dispatcher, 'duid-q10');
 
 		// Act
-		await cmdConsumable('duid-q10', createSession(), logger);
+		await cmdConsumable(context);
 
 		// Assert
 		expect(dispatcher.getConsumableStatus).toHaveBeenCalledWith('duid-q10');
-		expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining('73%'));
+		expect(output.log).toHaveBeenCalledWith(expect.stringContaining('73%'));
 		expect(dispatcher.getCustomMessage).not.toHaveBeenCalled();
-		expect(clientRouter.disconnect).toHaveBeenCalledTimes(1);
 	});
 
 	it('should print "No consumable data received." for a Q10 device when no filter status is returned', async () => {
 		// Arrange
-		const clientRouter = createClientRouterStub();
 		const dispatcher = createQ10DispatcherStub(undefined);
-		mockConnectDevice.mockResolvedValue({ clientRouter, dispatcher });
+		const { context, output } = makeConsumableContext(dispatcher, 'duid-q10');
 
 		// Act
-		await cmdConsumable('duid-q10', createSession(), logger);
+		await cmdConsumable(context);
 
 		// Assert
-		expect(consoleLogSpy).toHaveBeenCalledWith('No consumable data received.');
+		expect(output.log).toHaveBeenCalledWith('No consumable data received.');
 		expect(dispatcher.getCustomMessage).not.toHaveBeenCalled();
-		expect(clientRouter.disconnect).toHaveBeenCalledTimes(1);
 	});
 
 	it.each([
@@ -310,15 +271,13 @@ describe('cmdConsumable', () => {
 		{ name: 'a number', response: 42 },
 	])('should print "No consumable data received." when the response is $name', async ({ response }) => {
 		// Arrange
-		const clientRouter = createClientRouterStub();
-		mockConnectDevice.mockResolvedValue({ clientRouter, dispatcher: createV1DispatcherStub(response) });
+		const { context, output } = makeConsumableContext(createV1DispatcherStub(response));
 
 		// Act
-		await cmdConsumable('duid-1', createSession(), logger);
+		await cmdConsumable(context);
 
 		// Assert
-		expect(consoleLogSpy).toHaveBeenCalledWith('No consumable data received.');
-		expect(clientRouter.disconnect).toHaveBeenCalledTimes(1);
+		expect(output.log).toHaveBeenCalledWith('No consumable data received.');
 	});
 });
 

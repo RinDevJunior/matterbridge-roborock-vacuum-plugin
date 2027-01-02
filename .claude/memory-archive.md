@@ -361,3 +361,35 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 
 - The constructor fills missing sections, so test fixtures on the old layout still pass while their settings are ignored.
 - `LocalNetworkClient.onMessage` now keeps a trailing partial frame; `ChunkBuffer.consume` must exist on every buffer mock or onMessage logs "read socket buffer error" (Jan 1, 2027).
+
+## Decisions Made (archived Jan 2, 2027, status page)
+
+- Settings popup (Jan 2, 2027): `PlatformConfigManager.username` returns the trimmed email; `loadUserData` compares both sides trimmed. Saved config and login are not rewritten.
+- **Coverage gaps (Jan 1, 2027):** run `--coverage.reporter=json` and list zero `b`/`s` entries per file; debug-body asserts use `stringContaining('deserialized body')` because `debugStringify` adds ANSI codes. No report file is written if any test fails.
+
+## Common Pitfalls (archived Jan 2, 2027, Common Pitfalls cap)
+
+- **node-persist before first start (Jan 2, 2027):** `persist.init()` only runs in `onStart`; buttons before that throw in `setItem`. Use memoised `initStorage()`, never a second `init()`.
+
+## Decisions Made (archived Jan 2, 2027, terminal tab)
+
+- Startup waits (Jan 2027, planned): parallel only for local connect + serial (areas/registration stay sequential); hello hint = proven `localProtocol-<duid>` only, not `pv`.
+
+## Test Patterns (archived Jan 2, 2027, terminal tab tests)
+
+- **Reconnect/backoff tests (Jan 1, 2027):** fake timers; detect a new socket via `globalThis.mockSocketQueue` length; `advanceTimersByTimeAsync(0)` after each emit. `vi.fn<() => void>()` for `BackoffTimer` tasks.
+
+## Module Notes (archived Jan 2, 2027, terminal cli)
+
+- ioBroker's Q10 parser lives at `ioBroker.roborock/src/lib/map/q10/Q10YxMapParser.ts` (not `b01/`) — a structurally different "YxMap" format (28-byte header, version/pixLen/pixLzLen fields) vs python-roborock's `01 01`+offset-27/29 layout; only LZ4-block-format + big-endian u16 width/height are cross-corroborated.
+- **Shared-UDP/IP-lookup tests (Jan 1, 2027):** `udpStub.registerListener` mock arg 0 is the listener; with `isReady` false, call `onMessage` without await, then `vi.runAllTimersAsync()`. `vi.getTimerCount()` proves no leftover retry.
+
+## Module Notes (archived Jan 2, 2027, plugin page setting)
+
+- Battery pipeline (Nov 6, 2026, bug investigation — no fix needed): `batteryStateHandler.ts:22` `batPercentRemaining = batteryLevel*2` is spec-correct (Matter half-percent 0-200); confirmed in real log (94%→75%, 20 clean writes, exact math, no errors). Endpoint default is hardcoded 80% in `@matterbridge/core` `roboticVacuumCleaner.js:47`, not 100 — not the "stuck 100%" source. If reported again, suspect Apple Home's own battery-tile client cache, not this plugin; see `workspace/battery-percent-stuck-100-apple-home/answer.md`.
+- **Outage-report tests (Jan 1, 2027):** `onDisconnected` spy once per outage; a retry socket needs `emit('connect')` + `advanceTimersByTimeAsync(0)` before `isReady()`. Stale events after `disconnect()` emit on the old socket.
+
+## Common Pitfalls (archived Jan 2, 2027, memory.md cap)
+
+- **Emit on a socket not yet created throws** (no `error` listener): advance the timer to the retry first so the queued socket exists. Check `mockSocketQueue` length to confirm.
+- **TS 7 + oxlint (Dec 27, 2026):** ESLint is gone, rules live in `.oxlintrc.json` (`// oxlint-disable`); run `npm link matterbridge` after any npm install, or type-aware lint reports false errors.

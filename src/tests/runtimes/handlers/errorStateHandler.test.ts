@@ -388,4 +388,33 @@ describe('handleErrorOccurred', () => {
 			);
 		});
 	});
+
+	describe('last vacuum error code', () => {
+		const message = (vacuumErrorCode: VacuumErrorCode) =>
+			asPartial<DeviceErrorMessage>({
+				duid: 'test-duid',
+				vacuumErrorCode,
+				dockErrorCode: DockErrorCode.None,
+				dockStationStatus: undefined,
+			});
+
+		it('should store the code and update nothing when error reporting is off', async () => {
+			const silentPlatform = createMockPlatform({
+				configManager: createMockConfigManager({ includeVacuumErrorStatus: false }),
+			});
+
+			await handleErrorOccurred(robot, message(VacuumErrorCode.MainBrushJammed), silentPlatform);
+
+			expect(robot.lastVacuumErrorCode).toBe(VacuumErrorCode.MainBrushJammed);
+			expect(robot.updateAttribute).not.toHaveBeenCalled();
+		});
+
+		it('should store 0 when the error is gone', async () => {
+			await handleErrorOccurred(robot, message(VacuumErrorCode.MainBrushJammed), platform);
+
+			await handleErrorOccurred(robot, message(VacuumErrorCode.None), platform);
+
+			expect(robot.lastVacuumErrorCode).toBe(0);
+		});
+	});
 });

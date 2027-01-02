@@ -5,6 +5,9 @@ export const FILTER_RATED_LIFE_SEC = 540000;
 export interface ConsumableStatus {
 	filterWorkTimeSec?: number;
 	filterConditionPercent?: number;
+	mainBrushWorkTimeSec?: number;
+	sideBrushWorkTimeSec?: number;
+	sensorDirtyTimeSec?: number;
 }
 
 export function computeFilterConditionPercent(filterWorkTimeSec: number): number {

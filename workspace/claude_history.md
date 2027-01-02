@@ -4,6 +4,86 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Plugin web page: dev server, logo, restyle, wiki page (branch feat/plugin-web-page, PR open, unmerged)
+
+**Task:** After the PR was opened, add a hot reload dev server, show the plugin logo, restyle the page and document it.
+**Changes:**
+
+- `npm run dev:page` — hot reload dev server for the page (commit 078d54b)
+- `apps/frontend/build/index.html` — plugin logo in header and favicon
+- `apps/frontend/build/style.css` — original layout with a bolder teal look (bd9f8d2); footer at window bottom (uncommitted)
+- `wiki/Plugin-Web-Page.md` (new) — wiki page for the plugin web page
+
+**Outcome:** Look approved by the user. Two earlier redesigns (including the smart-home dashboard with vacuum drawing and battery ring) and three mockups in `workspace/plugin-page-design/` were rejected and did not ship.
+
+---
+
+## 2027-01-02 — Status page setting enableStatusPage and five review fixes (settings-popup item 16/17, branch feat/plugin-web-page, uncommitted, unmerged)
+
+**Task:** Add `advanced.enableStatusPage` (default off; when off the plugin page shows only a notice and refuses data and commands) and fix five code-review findings (task folder `workspace/plugin-terminal-cli/`).
+**Changes:**
+
+- `src/model/RoborockPluginPlatformConfig.ts`, `matterbridge-roborock-vacuum-plugin.schema.json`, `matterbridge-roborock-vacuum-plugin.config.json` — new `advanced.enableStatusPage` setting (default false)
+- `src/module.ts` — page and `onFetch` gated on the setting, read from live `this.config`
+- `src/platform/statusPage/statusPage.ts`, `statusTexts.ts` — off notice; Wi-Fi name and IP masked; DNS-rebinding advice corrected
+- `src/cli/b01Answers.ts` (new), `src/cli/commands/status.ts`, `cleanMode.ts`, `rooms.ts`, `mapInfo.ts`, `legacyMapInfoV2.ts`, `src/cli/vacuumCommands.ts` — Q7/Q10 answers, honest command log, map file mentions
+- `src/platform/pluginCommands/pluginCommands.ts`, `answerPrivacy.ts` — Terminal command handling
+- `apps/frontend/build/index.html`, `page.js` — notice when the page is off
+- `README.md`, `docs/README_CLI.md`, `docs/README_REPORT_ISSUE.md` — docs updated
+- `src/tests/platform/statusPage/statusPage.test.ts`, `pageFiles.test.ts`, `src/tests/platform/pluginCommands/pluginCommands.test.ts`, `answerPrivacy.test.ts`, `src/tests/cli/vacuumCommands.test.ts`, `src/tests/cli/b01Answers.test.ts` (new), `src/tests/cli/b01Rooms.test.ts` (new), `src/tests/platform/settingsRestructureMigration.test.ts`, `src/tests/schema/schemaShapeLock.test.ts` — tests added/updated
+
+**Outcome:** Implemented, tested and reviewed (APPROVE). Browser-checked off and on, empty Matterbridge with no account. Still open: Q7/Q10 answers and commands on real vacuums, password-protected Matterbridge. Not committed. Known flaky test: `connectionService.localSetup` B01 "different IP" can time out at 5 s in a full run and pass on rerun.
+
+---
+
+## 2027-01-02 — Terminal tab runs all command-line tool commands (settings-popup item 17, branch feat/plugin-web-page, uncommitted, unmerged)
+
+**Task:** Wire the plugin web page Terminal tab to all command-line tool (`src/cli.ts`) commands, including start, stop and custom, run inside the running plugin; on for everyone, no opt-in setting (user decision). Task folder `workspace/plugin-terminal-cli/`.
+**Changes:**
+
+- `src/cli/runCliCommand.ts`, `src/cli/vacuumCommands.ts` (new) — CLI commands callable from the plugin
+- `src/roborockCommunication/routing/deviceConnection.ts` (new) — device connection for plugin-run commands
+- `src/platform/pluginCommands/vacuumCommand.ts`, `answerPrivacy.ts` (new) — command handling and privacy filter
+- `src/cli/commands/*.ts`, `src/cli/connection.ts`, `src/cli/main.ts`, `src/cli/waitForPush.ts` — shared with the plugin
+- `src/platform/pluginCommands/pluginCommands.ts`, `src/platform/statusPage/statusSnapshot.ts`, `src/services/roborockService.ts` — wiring
+- `apps/frontend/build/index.html`, `page.js` — Terminal tab
+- `src/tests/cli/runCliCommand.test.ts`, `vacuumCommands.test.ts`, `waitForPush.test.ts` (new); `src/tests/platform/pluginCommands/answerPrivacy.test.ts`, `vacuumCommand.test.ts` (new); `pluginCommands.test.ts`, `pageFiles.test.ts` and other existing tests updated
+- `src/tests/helpers/commandContext.ts` (new)
+
+**Outcome:** Implemented, tested and reviewed (APPROVE). Browser-checked on an empty Matterbridge with no account. Still open: real vacuum checks (status, start, stop, custom answers and privacy filter on real data), password-protected Matterbridge. Two cosmetic leftovers tracked as T121. Not committed.
+
+---
+
+## 2027-01-02 — Read-only Terminal tab on the plugin web page (settings-popup item 17, branch feat/plugin-web-page, uncommitted, unmerged)
+
+**Task:** Add a read-only Terminal tab to the plugin web page with commands help, diagnose, devices and consumable, sent by POST command via onFetch (task folder `workspace/plugin-terminal-tab/`).
+**Changes:**
+
+- `src/platform/pluginCommands/` (new) — read-only command handling for help, diagnose, devices and consumable
+- `apps/frontend/build/` — Terminal tab added to the page
+- `src/platform/statusPage/statusPage.ts` — routes the POST command request
+- `src/tests/platform/pluginCommands/` (new) — command tests
+- `src/tests/platform/statusPage/` — routing and page file tests updated
+
+**Outcome:** Implemented, tested and reviewed (APPROVE). Checked in a browser on an empty Matterbridge with no account. Still open: real vacuum consumable answer (Q10 filter number unconfirmed), copy over plain http on a non-localhost address, password-protected Matterbridge. Follow-up T120 (onCommand reuse) waits for Matterbridge PR 661 release. Not committed.
+
+---
+
+## 2027-01-02 — Read-only status page (settings-popup item 16, branch feat/plugin-web-page, uncommitted, unmerged)
+
+**Task:** Build a read-only status page (vacuum cards, rooms, bug report) served by the plugin (T110 item 16; task folder `workspace/plugin-web-page/`).
+**Changes:**
+
+- `src/platform/statusPage/` (new) — builds the status from a fixed field list; answers only `GET status`
+- `apps/frontend/build/` (new) — static page files, no build step
+- `src/tests/helpers/statusSources.ts` (new) — status source and robot mocks
+- `src/tests/platform/statusPage/` (new) — status page unit tests
+- `src/tests/module.statusPage.test.ts` (new) — module wiring test
+
+**Outcome:** Implemented, tested and reviewed; review findings fixed. Still open: light theme, password-protected Matterbridge, real vacuums, behind Home Assistant. Not committed.
+
+---
+
 ## 2027-01-02 — PR 239 merged; to_do T107, T111, T112, T114–T117, T119 marked merged
 
 `workspace/to_do.md` — merged items marked `[x]` with remaining checks kept open; T112 "never written to config" corrected. Not committed.

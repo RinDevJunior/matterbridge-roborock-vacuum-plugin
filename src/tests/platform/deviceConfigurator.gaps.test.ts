@@ -398,4 +398,43 @@ describe('DeviceConfigurator gap coverage', () => {
 			expect(configChanged).toBe(true);
 		});
 	});
+
+	describe('last heard time', () => {
+		async function startNotify(robot: RoborockVacuumCleaner) {
+			const configurator = buildConfigurator([], new Map([[DUID, robot]]));
+			await configurator.onConfigureDevice(roborockService);
+			return vi.mocked(roborockService.setDeviceNotify).mock.calls[0][0];
+		}
+
+		const payload = (type: NotifyMessageTypes, duid = DUID) =>
+			asType<Parameters<PlatformRunner['updateRobotWithPayload']>[0]>({ type, data: { duid } });
+
+		it('should set lastHeardAt when a message comes from the vacuum', async () => {
+			const robot = makeRvc({}, { lastHeardAt: null });
+			const notify = await startNotify(robot);
+			const before = Date.now();
+
+			await notify(payload(NotifyMessageTypes.ServiceAreaUpdate));
+
+			expect(robot.lastHeardAt).toBeGreaterThanOrEqual(before);
+		});
+
+		it('should not set lastHeardAt for a HomeData message', async () => {
+			const robot = makeRvc({}, { lastHeardAt: null });
+			const notify = await startNotify(robot);
+
+			await notify(payload(NotifyMessageTypes.HomeData));
+
+			expect(robot.lastHeardAt).toBeNull();
+		});
+
+		it('should not throw when the duid is unknown', async () => {
+			const robot = makeRvc({}, { lastHeardAt: null });
+			const notify = await startNotify(robot);
+
+			await expect(notify(payload(NotifyMessageTypes.ServiceAreaUpdate, 'nobody'))).resolves.toBeUndefined();
+
+			expect(robot.lastHeardAt).toBeNull();
+		});
+	});
 });

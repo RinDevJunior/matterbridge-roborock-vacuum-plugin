@@ -1,13 +1,10 @@
-import { AnsiLogger } from 'matterbridge/logger';
-
 import {
 	computeFilterConditionPercent,
 	FILTER_RATED_LIFE_SEC,
 	resolveFilterConditionPercent,
 } from '../../model/ConsumableStatus.js';
 import { RequestMessage } from '../../roborockCommunication/models/requestMessage.js';
-import { connectDevice } from '../connection.js';
-import { CliSession } from '../types.js';
+import type { VacuumCommandContext } from '../vacuumCommands.js';
 
 const TIME_KEYS: readonly string[] = [
 	'main_brush_work_time',
@@ -45,43 +42,32 @@ export function formatConsumableLines(raw: Record<string, unknown>): string[] {
 	return lines;
 }
 
-export async function cmdConsumable(
-	duid: string,
-	session: CliSession,
-	logger: AnsiLogger,
-	local = false,
-): Promise<void> {
-	const { clientRouter, dispatcher } = await connectDevice(duid, session, logger, local);
-	try {
-		if (!dispatcher.getConsumableStatus) {
-			console.log('Consumables are only available on V1 (non-B01) devices.');
+export async function cmdConsumable({ device, output, connect }: VacuumCommandContext): Promise<void> {
+	const { dispatcher } = await connect();
+	if (!dispatcher.getConsumableStatus) {
+		output.log('Consumables are only available on V1 (non-B01) devices.');
+		return;
+	}
+	if (dispatcher.dispatcherName === 'Q10MessageDispatcher') {
+		const status = await dispatcher.getConsumableStatus(device.duid);
+		if (!status) {
+			output.log('No consumable data received.');
 			return;
 		}
-		if (dispatcher.dispatcherName === 'Q10MessageDispatcher') {
-			const status = await dispatcher.getConsumableStatus(duid);
-			if (!status) {
-				console.log('No consumable data received.');
-				return;
-			}
-			console.log(`Consumables for device ${duid}:\n`);
-			console.log(
-				`  filter_life:  ${resolveFilterConditionPercent(status)}% remaining (Q10/B01, unverified semantics)`,
-			);
-			return;
-		}
-		const raw = await dispatcher.getCustomMessage<Record<string, unknown> | undefined>(
-			duid,
-			new RequestMessage({ method: 'get_consumable' }),
-		);
-		if (typeof raw !== 'object' || raw === null) {
-			console.log('No consumable data received.');
-			return;
-		}
-		console.log(`Consumables for device ${duid}:\n`);
-		for (const line of formatConsumableLines(raw)) {
-			console.log(line);
-		}
-	} finally {
-		await clientRouter.disconnect();
+		output.log(`Consumables for device ${device.duid}:\n`);
+		output.log(`  filter_life:  ${resolveFilterConditionPercent(status)}% remaining (Q10/B01, unverified semantics)`);
+		return;
+	}
+	const raw = await dispatcher.getCustomMessage<Record<string, unknown> | undefined>(
+		device.duid,
+		new RequestMessage({ method: 'get_consumable' }),
+	);
+	if (typeof raw !== 'object' || raw === null) {
+		output.log('No consumable data received.');
+		return;
+	}
+	output.log(`Consumables for device ${device.duid}:\n`);
+	for (const line of formatConsumableLines(raw)) {
+		output.log(line);
 	}
 }

@@ -94,6 +94,10 @@ export class RoborockVacuumCleaner extends RoboticVacuumCleaner {
 	dockStationStatus: DockStationStatus | undefined;
 	cleanModeSetting: CleanModeSetting | undefined;
 	lastUpdateAt: number | null = null;
+	/** Time of the last message from the vacuum itself. `lastUpdateAt` also counts cloud snapshots. */
+	public lastHeardAt: number | null = null;
+	/** Last reported code, kept even when error reporting to the Home app is off. */
+	public lastVacuumErrorCode: number | undefined;
 	operationSessionStartMs: number | null = null;
 	public runStartSeededAtMs: number | null = null;
 	operationPausedSinceMs: number | null = null;

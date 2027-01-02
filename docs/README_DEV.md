@@ -146,6 +146,8 @@ sudo npm run precondition
 npm run build
 ```
 
+To work on the plugin web page without Matterbridge, run `npm run dev:page`. It shows sample data at `http://127.0.0.1:8300` (set `PORT` to change it) and reloads the browser when a file in `apps/frontend/build/` is saved.
+
 ---
 
 ## Running Tests

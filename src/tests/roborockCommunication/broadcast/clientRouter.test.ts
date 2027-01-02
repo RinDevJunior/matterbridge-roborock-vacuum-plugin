@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LocalNetworkClient, type LocalProtocolHint } from '../../../roborockCommunication/local/localClient.js';
-import { RequestMessage, UserData } from '../../../roborockCommunication/models/index.js';
+import type { HeaderMessage } from '../../../roborockCommunication/models/headerMessage.js';
+import { RequestMessage, ResponseMessage, UserData } from '../../../roborockCommunication/models/index.js';
 import { ClientRouter } from '../../../roborockCommunication/routing/clientRouter.js';
 import { AbstractConnectionListener } from '../../../roborockCommunication/routing/listeners/abstractConnectionListener.js';
 import { AbstractMessageListener } from '../../../roborockCommunication/routing/listeners/abstractMessageListener.js';
@@ -357,6 +358,81 @@ describe('ClientRouter', () => {
 			expect(mockLogger.error).toHaveBeenCalledWith(
 				expect.stringContaining('Failed to close the previous local client for duid1: close broke'),
 			);
+		});
+	});
+
+	describe('deregisterMessageListener', () => {
+		it('should stop messages to that listener only', async () => {
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const makeListener = () =>
+				asPartial<AbstractMessageListener>({
+					name: 'test',
+					duid: 'duid',
+					requiresBody: false,
+					onMessage: vi.fn().mockResolvedValue(undefined),
+				});
+			const removed = makeListener();
+			const kept = makeListener();
+			router.registerMessageListener(removed);
+			router.registerMessageListener(kept);
+
+			router.deregisterMessageListener(removed);
+			router['broadcasterFactory'].onMessage(
+				new ResponseMessage('duid', asPartial<HeaderMessage>({ isForProtocol: () => false }), undefined),
+			);
+
+			await vi.waitFor(() => expect(kept.onMessage).toHaveBeenCalledTimes(1));
+			expect(removed.onMessage).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('getConnectionRoute', () => {
+		function makeRouter(cloud: { ready: boolean; connected: boolean }) {
+			const router = new ClientRouter(mockLogger, mockUserData);
+			router['mqttClient'] = asType<ClientRouter['mqttClient']>({
+				isReady: vi.fn().mockReturnValue(cloud.ready),
+				isConnected: vi.fn().mockReturnValue(cloud.connected),
+			});
+			return router;
+		}
+
+		const up = { ready: true, connected: true };
+
+		it('should be local when the local client is ready', () => {
+			const router = makeRouter(up);
+			router['localClients'].set('duid', mockLocalNetworkClient);
+
+			expect(router.getConnectionRoute('duid')).toBe('local');
+		});
+
+		it('should be cloud without logging when the local client is reconnecting', () => {
+			const router = makeRouter(up);
+			const local = asType<LocalNetworkClient>(router.registerClient('duid', '10.0.0.1'));
+			vi.spyOn(local, 'isReady').mockReturnValue(true);
+			vi.spyOn(local, 'isReconnecting').mockReturnValue(true);
+			vi.clearAllMocks();
+
+			expect(router.getConnectionRoute('duid')).toBe('cloud');
+			for (const log of Object.values(mockLogger)) expect(log).not.toHaveBeenCalled();
+		});
+
+		it('should be cloud when the local client is not ready', () => {
+			const router = makeRouter(up);
+			mockLocalNetworkClient.isReady.mockReturnValue(false);
+			router['localClients'].set('duid', mockLocalNetworkClient);
+
+			expect(router.getConnectionRoute('duid')).toBe('cloud');
+		});
+
+		it('should be cloud when there is no local client', () => {
+			expect(makeRouter(up).getConnectionRoute('duid')).toBe('cloud');
+		});
+
+		it.each([
+			{ ready: false, connected: true },
+			{ ready: true, connected: false },
+		])('should be none when nothing is ready: %o', (cloud) => {
+			expect(makeRouter(cloud).getConnectionRoute('duid')).toBe('none');
 		});
 	});
 });

@@ -566,6 +566,7 @@ describe('settings restructure migration (step 2)', () => {
 				reachabilityDelaySeconds: 300,
 				enableEstimatedEndTime: false,
 				enablePersistCleaningState: false,
+				enableStatusPage: false,
 			};
 			config.troubleshooting = { debug: false, sanitizeSensitiveLogs: true, unregisterOnShutdown: false };
 			// Act

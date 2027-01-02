@@ -4,6 +4,7 @@ node_modules/
 # TypeScript build output
 dist/
 build/
+!apps/frontend/build/
 out/
 .shouldnotcommit/
 webui/

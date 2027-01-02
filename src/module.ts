@@ -26,7 +26,9 @@ import { LoginSchemaPublisher } from './platform/loginSchema.js';
 import { MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
+import { PluginCommands } from './platform/pluginCommands/pluginCommands.js';
 import { watchSchema } from './platform/schemaWatcher.js';
+import { answerCommandRequest, answerTurnedOff, readStatusPage } from './platform/statusPage/statusPage.js';
 import { buildVacuumPickerSchema } from './platform/vacuumPickerSchema.js';
 import { PlatformRunner } from './platformRunner.js';
 import { CleaningRunStateStore } from './services/cleaningRunStateStore.js';
@@ -66,6 +68,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 	private rvcInterval: NodeJS.Timeout | undefined;
 	private snackbarMessage: WssSendSnackbarMessage;
+	private readonly pluginCommands: PluginCommands;
 	private readonly authActionHandler: AuthActionHandler;
 	private readonly maintenanceActionHandler: MaintenanceActionHandler;
 	private readonly emailActionHandler: EmailActionHandler;
@@ -136,6 +139,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 			this.snackbarMessage,
 			this.log,
 		);
+		this.pluginCommands = new PluginCommands(this);
 		this.authActionHandler = new AuthActionHandler(
 			this.configManager,
 			() => this.persist,
@@ -159,6 +163,15 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 	// #region Lifecycle
 	public override async onStart(reason?: string): Promise<void> {
+		this.state.setStartFinished(false);
+		try {
+			await this.startPlatform(reason);
+		} finally {
+			this.state.setStartFinished(true);
+		}
+	}
+
+	private async startPlatform(reason?: string): Promise<void> {
 		this.log.notice('onStart called with reason:', reason ?? 'none');
 
 		this.closeSchemaWatcher?.();
@@ -317,6 +330,21 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		}
 
 		this.state.setStartupCompleted(false);
+		this.state.setStartFinished(false);
+	}
+
+	/** Data and commands for the plugin's status page. */
+	public override async onFetch(
+		method: string,
+		path?: string,
+		query?: Record<string, unknown>,
+		body?: unknown,
+	): Promise<unknown> {
+		// this.config is the live one: Matterbridge replaces it when the settings are saved, without a restart
+		// Only a real true turns the page on: a saved config may hold the string 'false', which is truthy
+		if (!Object.is(this.config.advanced?.enableStatusPage, true)) return answerTurnedOff(method, path);
+		if (path === 'command') return answerCommandRequest(this.pluginCommands, method, body);
+		return readStatusPage(this, method, path);
 	}
 
 	public override async onChangeLoggerLevel(logLevel: LogLevel): Promise<void> {

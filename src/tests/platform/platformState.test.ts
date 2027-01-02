@@ -100,4 +100,17 @@ describe('PlatformState', () => {
 			expect(all).not.toBe(state['deviceStates']);
 		});
 	});
+
+	describe('start finished flag', () => {
+		it('should default to not finished', () => {
+			expect(state.isStartFinished).toBe(false);
+		});
+
+		it('should set and clear the flag', () => {
+			state.setStartFinished(true);
+			expect(state.isStartFinished).toBe(true);
+			state.setStartFinished(false);
+			expect(state.isStartFinished).toBe(false);
+		});
+	});
 });

@@ -600,6 +600,7 @@
 				"reachabilityDelaySeconds",
 				"enableEstimatedEndTime",
 				"enablePersistCleaningState",
+				"enableStatusPage",
 				"*"
 			],
 			"properties": {
@@ -629,6 +630,11 @@
 				"enablePersistCleaningState": {
 					"title": "Keep room progress after restart (experimental)",
 					"description": "V1 vacuums only: restore room progress after a restart while the robot is still cleaning. Turning this off deletes the saved data.",
+					"type": "boolean"
+				},
+				"enableStatusPage": {
+					"title": "Enable the plugin web page",
+					"description": "Show a page with your vacuums and a terminal that can run every command. Anyone who can open Matterbridge can use it, so set a Matterbridge password first. Off by default.",
 					"type": "boolean"
 				}
 			},
