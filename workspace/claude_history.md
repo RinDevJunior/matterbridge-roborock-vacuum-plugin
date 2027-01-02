@@ -4,6 +4,21 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Settings popup group B: vacuum list, vacuum names, vacuum-aware settings (branch feat/settings-popup-vacuum-aware, uncommitted, unmerged, stacked on five unmerged branches)
+
+**Task:** Vacuum list title and box, pick vacuums by name, hide settings that do not fit the user's vacuums (items 13, 9, 7 of `workspace/rjsf-settings-ui/answer.md`).
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — vacuum list as enum with `ui:enumNames` (title and box); per-vacuum model name rows pick by vacuum name; V1/Q10-only toggles hidden unless on or unknown
+- `src/platform/vacuumPickerSchema.ts` — enum and names built from the vacuums
+- `src/platform/deviceDiscovery.ts` — vacuum name and model data for the picker
+- `src/module.ts` — picker wiring
+- `src/tests/platform/vacuumPickerSchema.test.ts`, `src/tests/platform/deviceDiscovery.test.ts`, `src/tests/module.vacuumPicker.test.ts` — tests updated
+
+**Outcome:** Reviewer APPROVE. Saved values and login unchanged. Estimated finish time text now says "V1 and Q10". Multi-vacuum and other-model cases tested with fakes only; not checked in the live popup. Greying out unsupported options (part of item 7) not done; they are hidden instead. `test:ci` passed. Uncommitted, unmerged. to_do T116 `[~]`.
+
+---
+
 ## 2027-01-02 — Settings popup group A: wording and defaults (branch feat/settings-popup-wording, uncommitted, unmerged, stacked on four unmerged branches)
 
 **Task:** Short button-row labels, section descriptions, readable option names, visible defaults, wording cleanup, debug off for new installs (item 14).

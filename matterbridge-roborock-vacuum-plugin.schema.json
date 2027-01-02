@@ -609,7 +609,7 @@
 				},
 				"enableEstimatedEndTime": {
 					"title": "Estimated finish time (experimental)",
-					"description": "V1 vacuums only: estimate the finish time from cleaning progress.",
+					"description": "V1 and Q10 vacuums only: estimate the finish time from cleaning progress.",
 					"type": "boolean"
 				},
 				"enablePersistCleaningState": {

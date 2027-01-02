@@ -16,6 +16,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [~] T112 **Settings popup item 10: email provider list (Gmail, iCloud, Other)** — `smtpProvider` fills in SMTP host, port and TLS on read and for SEND TEST EMAIL, never written to config; schema hides server fields for Gmail and iCloud; existing configs unchanged; reviewer APPROVE; not tried in the live popup; no real Gmail/iCloud send; committed, unmerged (branch feat/email-provider-list, stacked on T107 and T111)
 - [~] T114 **Type CLEAR to confirm CLEAR STORAGE (rjsf item 11)** — branch `feat/clear-storage-confirm`, committed, unmerged, stacked on three unmerged branches. **Remaining:** commit, live check of the popup row.; popup row and button grey/enable checked live 2027-01-02, button not pressed
 - [~] T115 **Settings popup group A: wording and defaults (with rjsf item 14)** — short button labels, section descriptions, option names, visible defaults, wording, debug off for new installs; no radio buttons or placeholders; branch `feat/settings-popup-wording`, committed, unmerged, stacked on four unmerged branches; not checked live. **Remaining:** commit, live check of the popup.; labels, section text and option names checked live 2027-01-02, not saved
+- [~] T116 **Settings popup group B: vacuum list title and box, pick vacuums by name, hide settings that do not fit your vacuums (rjsf items 13, 9, 7)** — enum with `ui:enumNames`; per-vacuum model rows pick by vacuum name; V1/Q10-only toggles hidden unless on or unknown; finish time text says "V1 and Q10"; branch `feat/settings-popup-vacuum-aware`, committed, unmerged, stacked on five unmerged branches; reviewer APPROVE; saved values and login unchanged; multi-vacuum tested with fakes only. **Remaining:** commit; live check 2027-01-02 on one V1 vacuum passed (title, list, name picker, new row), not saved; Confirm, hiding and several vacuums not checked live
 - [~] T111 **Settings popup items 8 and 12: live warnings and hints in conditional settings** — schema only; rendered with RJSF 6.11.1 and a copy of the Matterbridge `ui:*` hoisting, live check 2027-01-02: port/TLS and log warnings and water flow help shown; two-vacuum warning not seen; all placeholders then removed (Matterbridge repeats the field title as a floating label), `ui:help` and warnings kept; greying out unsupported options not done (needs code); committed, unmerged (branch feat/settings-popup-hints, stacked on T107)
 
 ### Check on real device
@@ -36,13 +37,10 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T13 **ChangeToMode(Mapping) support** — deferred; no dispatcher command across V1-protocol devices. **Why deferred:** no command exists to start a mapping run on V1-protocol devices. **Revisit when:** such a command is found.
 - [ ] T14 **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running. **Why deferred:** not recorded; it was skipped. **Revisit when:** the user asks for it.
 - [ ] T109 **`as` cast in `module.onAction.test.ts:261`** — replace with a typed fake. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** that test file is next edited.
-- [ ] T110 **Settings popup enhancement ideas (rjsf)** — numbers as in `workspace/rjsf-settings-ui/answer.md`; items 8 and 12 are in T111; item 10 is in T112; item 11 is in T114; item 14 and the wording batch are in T115. **Why deferred:** user chose to fix the popup bugs first (T107). **Revisit when:** the user picks the next item.
+- [ ] T110 **Settings popup enhancement ideas (rjsf)** — numbers as in `workspace/rjsf-settings-ui/answer.md`; items 8 and 12 are in T111; item 10 is in T112; item 11 is in T114; item 14 and the wording batch are in T115; items 13, 9 and 7 are in T116. **Why deferred:** user chose to fix the popup bugs first (T107). **Revisit when:** the user picks the next item.
   - 4 Login section shows "Logged in as ..."
   - 5 Find the region automatically
   - 6 LOG IN button for the password method
-  - 7 Show only what fits the user's vacuums (includes greying out unsupported options)
-  - 9 Pick a vacuum by name, not serial number
-  - 13 Title and box for the vacuum list
   - 15 Load vacuums without a restart
   - 16 Our own settings and status page
 - [ ] T15 **External room list R2 (deferred per user)** — deterministic `"Room {id}"` fallback in `getSupportedAreas.ts`. **Why deferred:** user preference; no further reason recorded. **Revisit when:** the user asks for it.

@@ -58,7 +58,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 ## Test Patterns
 
-- **Schema-shape tests (Dec 2026):** `schemaShapeLock.test.ts` walks properties/items/dependencies then/else/allOf/$ref (skips `if`) and compares sorted `path: type` lines.
 - **Coverage gaps (Jan 1, 2027):** run `--coverage.reporter=json` and list zero `b`/`s` entries per file; debug-body asserts use `stringContaining('deserialized body')` because `debugStringify` adds ANSI codes.
 - **Reconnect/backoff tests (Jan 1, 2027):** fake timers; detect a new socket via `globalThis.mockSocketQueue` length; `advanceTimersByTimeAsync(0)` after each emit. `vi.fn<() => void>()` for `BackoffTimer` tasks.
 - **Shared-UDP/IP-lookup tests (Jan 1, 2027):** `udpStub.registerListener` mock arg 0 is the listener; with `isReady` false, call `onMessage` without await, then `vi.runAllTimersAsync()`. `vi.getTimerCount()` proves no leftover retry.
@@ -70,13 +69,14 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Shared-stub identity (Jan 1, 2027):** `udpStub` is one object per `new`; stale-client guards need `mockImplementationOnce` returning a distinct client. Floor mocks need different rooms per map id.
 - **Nested then schema tests (Jan 2, 2027):** fields under `dependencies.X.then.then.properties` need a recursive `then` in the test interface; `findSetting`-style helpers must look one level deeper.
 - **Literal unions in it.each (Jan 2, 2027):** write `provider: 'gmail' as const`; a plain string fails TS2322 when assigned to a typed config field.
+- **Real shipped schema in picker tests (Jan 2, 2027):** `JSON.parse(readFileSync(path.join(process.cwd(), '<name>.schema.json')))` into `unknown`, then `asType<PlatformSchema>`. Protocol fixtures: `'1.0'`/`'L01'` = V1, `'B01'`+`ss..` = Q10, `'B01'`+`sc..` = Q7.
 
 ## Common Pitfalls
 
 <!-- Things to avoid — bugs found, anti-patterns, footguns -->
 
 - **node-persist before first start (Jan 2, 2027):** `persist.init()` only runs in `onStart`; buttons before that throw in `setItem`. Use memoised `initStorage()`, never a second `init()`.
-- Confirming a switch back by `map_status` proves nothing if the first switch was never confirmed.
+- Picker option lists are `items.enum` + `ui:enumNames` on the list (Jan 2, 2027): zip both arrays in tests; `items.oneOf` asserts now read `undefined`.
 - `container.destroy()` does not cancel a running `resolveInitialAreas`; restore steps are lost on shutdown.
 - The constructor fills missing sections, so test fixtures on the old layout still pass while their settings are ignored.
 - matter.js structs: build with `new <Cluster>.<Struct>(...)`; a direct `this.state.x =` write keeps class instances by reference (`structuredClone` first), `updateAttribute` copies.
@@ -93,7 +93,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 - **TS 7 + oxlint (Dec 27, 2026):** ESLint is gone, rules live in `.oxlintrc.json` (`// oxlint-disable`); run `npm link matterbridge` after any npm install, or type-aware lint reports false errors.
 - **TS 7 language server (Dec 27, 2026):** after a TS 6→7 install, a running server reports "Cannot find name 'Promise'"; restart the TS server, the tsconfig is fine.
-- **Edit tab counts (Dec 26):** Edit fails silently on wrong tab depth; check with `grep -n '...' file | od -c` before retrying, and anchor on unique text.
 - Windows CRLF checkout: `format:ci` rewrites ~400 files to LF, shown as `M` in `git status` with no content diff (`git diff --numstat` lists real changes).
 - `*:ci` scripts must avoid raw POSIX shell syntax (`>/dev/null`, `;` chaining) — npm defaults to cmd.exe on Windows and it can't parse them; wrap in a node script instead (see `scripts/run-test-summary.mjs`).
 - `release-comment.mjs` `isReleasePr` skips `release/*` heads, dev→main PRs and version-only titles (#164 false positive fixed). Workflow `if:` must check `github.event_name` — `null == false` is true on dispatch.
@@ -101,6 +100,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - Keep the `vitest (24.x, <os>)` and `coverage` job names; skip with step-level `if`, not job-level, so required checks still report.
 - `import/no-cycle` (oxlint) ignores `import type`. `oxlint -A all ... --fix` also strips `oxlint-disable` comments it sees as unused: check the diff.
 - Matterbridge 3.11.9 calls `onShutdown` only after `onStart` resolved (`pluginManager.shutdown`); during startup only SIGINT/SIGTERM reach us, then `process.exit`.
+- `format:ci` fixes files in place and reports `FORMAT: N file(s)`; it is not a PASS until a second run prints `FORMAT PASS` (same after `lint:fix:ci`).
 
 ## Module Notes
 
@@ -116,8 +116,8 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - Matterbridge loads config+schema for disabled/failed plugins too: a migrated property must have no schema `default` (saving the settings page would fill it before the step runs).
 - Matterbridge settings UI reads `ui:*` only via `properties`/`items`/`allOf` entries, not `then`/`else`/`dependencies`; keys absent from schema are kept on Save.
 - Battery pipeline (Nov 6, 2026, bug investigation — no fix needed): `batteryStateHandler.ts:22` `batPercentRemaining = batteryLevel*2` is spec-correct (Matter half-percent 0-200); confirmed in real log (94%→75%, 20 clean writes, exact math, no errors). Endpoint default is hardcoded 80% in `@matterbridge/core` `roboticVacuumCleaner.js:47`, not 100 — not the "stuck 100%" source. If reported again, suspect Apple Home's own battery-tile client cache, not this plugin; see `workspace/battery-percent-stuck-100-apple-home/answer.md`.
-- Vacuum dropdown (Jan 2027): shipped schema = hidden `whiteList` + login note; `platform/vacuumPickerSchema.ts` sets `items.oneOf` via `getSchema`/`setSchema`.
-  Every saved entry needs one unique `oneOf` const or Save fails. `selectFrom` only works top-level (`whiteList`/`blackList`), never under `devices`.
+- Vacuum dropdown (Jan 2027): `platform/vacuumPickerSchema.ts` rewrites the schema; every saved entry needs one option. `selectFrom` only works top-level.
+  Implemented: list = `items.enum` + `ui:enumNames` on the property (title/box needs `uniqueItems`); name picker uses `oneOf` in the array item; model-only toggles hidden unless on.
 
 ## Open Questions
 

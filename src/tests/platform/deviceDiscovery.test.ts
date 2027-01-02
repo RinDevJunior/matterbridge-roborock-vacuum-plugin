@@ -315,15 +315,55 @@ describe('DeviceDiscovery', () => {
 							whiteList: { type: 'array', items: { type: 'string' }, uniqueItems: true, 'ui:widget': 'hidden' },
 						},
 					},
+					deviceNaming: {
+						dependencies: {
+							overrideMatterConfiguration: {
+								then: {
+									properties: {
+										deviceProductNames: {
+											items: {
+												properties: {
+													serialNumber: { title: 'Serial number', type: 'string' },
+													productName: { title: 'Model name', type: 'string' },
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
 				},
 			});
 		}
 
 		function pickerOptionValues(schema: unknown): string[] {
 			const root = asType<{
-				properties: { devices: { properties: { whiteList: { items: { oneOf: { const: string }[] } } } } };
+				properties: { devices: { properties: { whiteList: { items: { enum: string[] } } } } };
 			}>(schema);
-			return root.properties.devices.properties.whiteList.items.oneOf.map((option) => option.const);
+			return root.properties.devices.properties.whiteList.items.enum;
+		}
+
+		function nameOneOf(schema: unknown): { const: string; title: string }[] | undefined {
+			const root = asType<{
+				properties: {
+					deviceNaming: {
+						dependencies: {
+							overrideMatterConfiguration: {
+								then: {
+									properties: {
+										deviceProductNames: {
+											items: { properties: { serialNumber: { oneOf?: { const: string; title: string }[] } } };
+										};
+									};
+								};
+							};
+						};
+					};
+				};
+			}>(schema);
+			return root.properties.deviceNaming.dependencies.overrideMatterConfiguration.then.properties.deviceProductNames
+				.items.properties.serialNumber.oneOf;
 		}
 
 		function makeSerialDevice(duid: string, name: string, sn: string): Device {
@@ -423,6 +463,36 @@ describe('DeviceDiscovery', () => {
 			await pickerDiscovery.discoverDevices();
 			// Assert
 			expect(getSchema).not.toHaveBeenCalled();
+		});
+
+		it('should publish the model name picker with the saved rows when the config manager has a raw config', async () => {
+			// Arrange
+			Object.defineProperty(configManager, 'rawConfig', {
+				get: () => ({
+					deviceNaming: {
+						overrideMatterConfiguration: true,
+						deviceProductNames: [{ serialNumber: 'SN-OLD', productName: 'Old' }],
+					},
+				}),
+				configurable: true,
+			});
+			mockListDevices.mockResolvedValue([makeSerialDevice('duid-a', 'Alpha', 'SN-A')]);
+			// Act
+			await pickerDiscovery.discoverDevices();
+			// Assert
+			expect(nameOneOf(setSchema.mock.calls[0][0])).toEqual([
+				{ const: 'SN-A', title: 'Alpha' },
+				{ const: 'SN-OLD', title: 'Unknown vacuum 1 (not in your account)' },
+			]);
+		});
+
+		it('should leave the model name picker off when the config manager has no raw config', async () => {
+			// Arrange
+			mockListDevices.mockResolvedValue([makeSerialDevice('duid-a', 'Alpha', 'SN-A')]);
+			// Act
+			await pickerDiscovery.discoverDevices();
+			// Assert
+			expect(nameOneOf(setSchema.mock.calls[0][0])).toBeUndefined();
 		});
 	});
 });

@@ -335,3 +335,15 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 
 - **Factory-built platform tests (config migration):** use `initializePlugin` + `setReadOnlyProperty(p,'log',…)`, stub `saveConfig` (BroadcastChannel). Legacy keys must be set BEFORE construction.
 - **Legacy-to-new settings fixtures (Dec 2026):** spread `...createDefaultSettingsSections()` and override one section (`homeApp: { ...defaults.homeApp, x }`); `as RoborockPluginPlatformConfig` casts need the full section shape.
+
+## Tooling & Environment (archived Jan 2, 2027, Section cap)
+
+- **Edit tab counts (Dec 26):** Edit fails silently on wrong tab depth; check with `grep -n '...' file | od -c` before retrying, and anchor on unique text.
+
+## Test Patterns (archived Jan 2, 2027, Section cap)
+
+- **Schema-shape tests (Dec 2026):** `schemaShapeLock.test.ts` walks properties/items/dependencies then/else/allOf/$ref (skips `if`) and compares sorted `path: type` lines.
+
+## Common Pitfalls (archived Jan 2, 2027, Section cap)
+
+- Confirming a switch back by `map_status` proves nothing if the first switch was never confirmed.

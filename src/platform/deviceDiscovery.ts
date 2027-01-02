@@ -78,7 +78,13 @@ export class DeviceDiscovery {
 
 		this.registerSelectableDevices(devices);
 		this.devices = devices;
-		await publishVacuumPicker(this.platform, devices, this.configManager.whiteList, this.log);
+		await publishVacuumPicker(
+			this.platform,
+			devices,
+			this.configManager.whiteList,
+			this.log,
+			this.configManager.rawConfig,
+		);
 
 		this.log.notice('Whitelist entries: ', debugStringify(this.configManager.whiteList));
 

@@ -158,7 +158,9 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		this.closeSchemaWatcher?.();
 		this.closeSchemaWatcher = watchSchema(
 			(schema) =>
-				this.setSchema(buildVacuumPickerSchema(schema, this.discovery.devices, this.config.devices?.whiteList ?? [])),
+				this.setSchema(
+					buildVacuumPickerSchema(schema, this.discovery.devices, this.config.devices?.whiteList ?? [], this.config),
+				),
 			this.log,
 		);
 
