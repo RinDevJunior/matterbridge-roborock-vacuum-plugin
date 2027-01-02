@@ -30,7 +30,7 @@ class TestClient extends AbstractClient {
 		this.connected = false;
 	}
 
-	protected override sendInternal(_duid: string, _request: RequestMessage): void {
+	protected override async sendInternal(_duid: string, _request: RequestMessage): Promise<void> {
 		// Mock implementation - do nothing
 	}
 }

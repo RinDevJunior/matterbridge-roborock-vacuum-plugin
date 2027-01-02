@@ -84,6 +84,20 @@ describe('TwoFactorAuthStrategy', () => {
 			verificationCode,
 		});
 
+		describe('fresh login region', () => {
+			it('should store the selected region when the code login succeeds', async () => {
+				Object.defineProperty(mockConfigManager, 'region', { get: () => 'US', configurable: true });
+				vi.mocked(mockUserDataRepository.loadUserData).mockResolvedValue(undefined);
+				vi.mocked(mockAuthService.loginWithVerificationCode).mockResolvedValue({ ...mockUserData, region: 'eu' });
+
+				await strategy.authenticate(createContext('test@example.com', '123456'));
+
+				expect(mockUserDataRepository.saveUserData).toHaveBeenCalledWith(
+					expect.objectContaining({ selectedRegion: 'US' }),
+				);
+			});
+		});
+
 		describe('cached token authentication', () => {
 			it('should return cached user data when token is valid', async () => {
 				const savedUserData = { ...mockUserData };

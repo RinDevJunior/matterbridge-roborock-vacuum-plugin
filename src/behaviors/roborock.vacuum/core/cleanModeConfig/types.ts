@@ -1,4 +1,4 @@
-import { CleanModeSetting } from '../CleanModeSetting.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
 
 export interface CleanModeConfig {
 	mode: number;

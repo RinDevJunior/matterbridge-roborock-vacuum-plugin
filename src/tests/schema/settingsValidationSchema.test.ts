@@ -3,7 +3,11 @@ import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import type { RoborockPluginPlatformConfig } from '../../model/RoborockPluginPlatformConfig.js';
+import { DEFAULT_SMTP_PORT, SMTP_PROVIDER_PRESETS } from '../../constants/index.js';
+import {
+	createDefaultCleanModeSettings,
+	type RoborockPluginPlatformConfig,
+} from '../../model/RoborockPluginPlatformConfig.js';
 import { runConfigMigrations } from '../../platform/configMigration.js';
 import { asType, createMockLogger } from '../helpers/testUtils.js';
 
@@ -24,7 +28,9 @@ interface ValidationField {
 	required?: string[];
 	properties?: Record<string, ValidationField>;
 	dependencies?: Record<string, ValidationDependency>;
-	allOf?: { if?: { required?: string[] } }[];
+	'ui:order'?: string[];
+	if?: { required?: string[] };
+	then?: ValidationField;
 }
 
 interface ValidationDependency {
@@ -110,8 +116,13 @@ describe('settings validation schema', () => {
 		return field;
 	}
 
+	/** Returns the properties that appear only when `dependencyKey` is set and the provider is not a preset (`then.then`). */
+	function serverProps(sectionKey: string, dependencyKey: string): Record<string, ValidationField> {
+		return schema.properties[sectionKey]?.dependencies?.[dependencyKey]?.then?.then?.properties ?? {};
+	}
+
 	describe('advanced.refreshInterval', () => {
-		it('should have minimum 30 and maximum 3600 and no default', () => {
+		it('should have minimum 30, maximum 3600 and default 60', () => {
 			// Arrange
 			const field = schema.properties.advanced?.properties?.['refreshInterval'];
 			// Act
@@ -119,7 +130,7 @@ describe('settings validation schema', () => {
 			// Assert
 			expect(minimum).toBe(30);
 			expect(maximum).toBe(3600);
-			expect(Object.hasOwn(field ?? {}, 'default')).toBe(false);
+			expect(field?.default).toBe(60);
 		});
 	});
 
@@ -138,16 +149,16 @@ describe('settings validation schema', () => {
 	});
 
 	describe('email', () => {
-		it('should define smtpPort as integer 1-65535 with no default', () => {
+		it('should define smtpPort as integer 1-65535 with default 587', () => {
 			// Arrange
-			const field = getField('email', 'enableEmailNotification', 'smtpPort');
+			const field = serverProps('email', 'enableEmailNotification')['smtpPort'] ?? {};
 			// Act
 			const { type, minimum, maximum } = field;
 			// Assert
 			expect(type).toBe('integer');
 			expect(minimum).toBe(1);
 			expect(maximum).toBe(65535);
-			expect(Object.hasOwn(field, 'default')).toBe(false);
+			expect(field.default).toBe(DEFAULT_SMTP_PORT);
 		});
 
 		it('should define recipient with format email', () => {
@@ -181,13 +192,87 @@ describe('settings validation schema', () => {
 			expect(typeof field.description).toBe('string');
 		});
 
-		it('should require smtpHost, smtpUser, smtpPassword and recipient only when email is on', () => {
+		it('should require smtpUser, smtpPassword and recipient only when email is on', () => {
 			// Arrange
 			const branch = schema.properties.email?.dependencies?.['enableEmailNotification']?.then;
 			// Act
 			const required = branch?.required;
 			// Assert
-			expect(required).toEqual(['smtpHost', 'smtpUser', 'smtpPassword', 'recipient']);
+			expect(required).toEqual(['smtpUser', 'smtpPassword', 'recipient']);
+		});
+
+		it('should require smtpHost only when the provider is not a preset', () => {
+			// Arrange
+			const serverBranch = schema.properties.email?.dependencies?.['enableEmailNotification']?.then?.then;
+			// Act
+			const required = serverBranch?.required;
+			// Assert
+			expect(required).toEqual(['smtpHost']);
+		});
+
+		it('should define smtpSecure and smtpHost only inside the server-settings branch', () => {
+			// Arrange
+			const branchProps = conditionalProps('email', 'enableEmailNotification');
+			// Act
+			const hidden = ['smtpHost', 'smtpPort', 'smtpSecure'].filter((key) => key in branchProps);
+			// Assert
+			expect(hidden).toEqual([]);
+			expect(Object.keys(serverProps('email', 'enableEmailNotification')).sort()).toEqual(
+				['smtpHost', 'smtpPort', 'smtpSecure'].sort(),
+			);
+		});
+
+		it('should offer Gmail, iCloud and Other as smtpProvider choices with Other as the default', () => {
+			// Arrange
+			const field = getField('email', 'enableEmailNotification', 'smtpProvider');
+			// Act
+			const choices = field.oneOf?.map((choice) => [choice.const, choice.title]);
+			// Assert
+			expect(choices).toEqual([
+				['gmail', 'Gmail'],
+				['icloud', 'iCloud'],
+				['other', 'Other'],
+			]);
+			expect(field.default).toBe('other');
+		});
+
+		it('should offer every preset provider as an smtpProvider choice', () => {
+			// Arrange
+			const field = getField('email', 'enableEmailNotification', 'smtpProvider');
+			const choices = (field.oneOf ?? []).map((choice) => choice.const);
+			// Act
+			const missing = [...SMTP_PROVIDER_PRESETS.keys()].filter((name) => !choices.includes(name));
+			// Assert
+			expect(missing).toEqual([]);
+		});
+
+		it('should order the email fields with the provider right after the enable switch', () => {
+			// Arrange
+			const order = schema.properties.email?.['ui:order'];
+			// Act & Assert
+			expect(order).toEqual([
+				'enableEmailNotification',
+				'smtpProvider',
+				'recipient',
+				'smtpHost',
+				'smtpPort',
+				'smtpSecure',
+				'smtpUser',
+				'smtpPassword',
+				'sendTestEmail',
+				'*',
+			]);
+		});
+
+		it('should show the server fields only when smtpProvider is not gmail or icloud', () => {
+			// Arrange
+			const branch = schema.properties.email?.dependencies?.['enableEmailNotification']?.then;
+			// Act
+			const condition = branch?.if;
+			// Assert
+			expect(condition).toEqual({
+				properties: { smtpProvider: { not: { enum: [...SMTP_PROVIDER_PRESETS.keys()] } } },
+			});
 		});
 
 		it('should not list sendTestEmail as required', () => {
@@ -241,13 +326,13 @@ describe('settings validation schema', () => {
 			expect(enumValues).toBeUndefined();
 		});
 
-		it('should list region consts in order US, EU, CN, RU', () => {
+		it('should list region consts in order AUTO, US, EU, CN, RU', () => {
 			// Arrange
 			const region = schema.properties.authentication?.properties?.['region'];
 			// Act
 			const consts = region?.oneOf?.map((option) => option.const);
 			// Assert
-			expect(consts).toEqual(['US', 'EU', 'CN', 'RU']);
+			expect(consts).toEqual(['AUTO', 'US', 'EU', 'CN', 'RU']);
 		});
 
 		it('should label region options with display names', () => {
@@ -256,17 +341,17 @@ describe('settings validation schema', () => {
 			// Act
 			const titles = region?.oneOf?.map((option) => option.title);
 			// Assert
-			expect(titles).toEqual(['United States / Americas', 'Europe', 'China', 'Russia']);
+			expect(titles).toEqual(['Automatic', 'United States / Americas', 'Europe', 'China', 'Russia']);
 		});
 
-		it('should default to US and use a value that is one of the consts', () => {
+		it('should default to AUTO and use a value that is one of the consts', () => {
 			// Arrange
 			const region = schema.properties.authentication?.properties?.['region'];
 			// Act
 			const defaultValue = region?.default;
 			const consts = region?.oneOf?.map((option) => option.const) ?? [];
 			// Assert
-			expect(defaultValue).toBe('US');
+			expect(defaultValue).toBe('AUTO');
 			expect(consts).toContain(defaultValue);
 		});
 	});
@@ -306,7 +391,7 @@ describe('settings validation schema', () => {
 			expect(actual).toBe(title);
 		});
 
-		it('should not define a default in the migrated sections or $defs except clearStorage and sendTestEmail', () => {
+		it('should only define defaults for buttons, smtpProvider and values the code already uses when unset', () => {
 			// Arrange
 			const scanned = [
 				...MIGRATED_SECTIONS.map((section) => [section, schema.properties[section]] as const),
@@ -319,6 +404,15 @@ describe('settings validation schema', () => {
 				[
 					'troubleshooting.properties.clearStorage',
 					'email.dependencies.enableEmailNotification.then.properties.sendTestEmail',
+					'email.dependencies.enableEmailNotification.then.properties.smtpProvider',
+					'email.dependencies.enableEmailNotification.then.then.properties.smtpPort',
+					'advanced.properties.refreshInterval',
+					'advanced.dependencies.enableReachability.then.properties.reachabilityDelaySeconds',
+					'cleanModes.dependencies.enableCleanModeMapping.then.properties.mopping.then.properties.distanceOff',
+					'cleanModes.dependencies.enableCleanModeMapping.then.properties.vacmop.then.properties.distanceOff',
+					'$defs.fanMode',
+					'$defs.waterFlowMode',
+					'$defs.mopRouteMode',
 				].sort(),
 			);
 		});
@@ -327,11 +421,36 @@ describe('settings validation schema', () => {
 			// Arrange
 			const cleanModeProps = conditionalProps('cleanModes', 'enableCleanModeMapping');
 			// Act
-			const moppingIf = cleanModeProps['mopping']?.allOf?.[0]?.if?.required;
-			const vacmopIf = cleanModeProps['vacmop']?.allOf?.[0]?.if?.required;
+			const moppingIf = cleanModeProps['mopping']?.if?.required;
+			const vacmopIf = cleanModeProps['vacmop']?.if?.required;
 			// Assert
 			expect(moppingIf).toEqual(['waterFlowMode']);
 			expect(vacmopIf).toEqual(['waterFlowMode']);
+		});
+
+		it.each(['fanMode', 'waterFlowMode', 'mopRouteMode'] as const)(
+			'should default %s to the value used when it is unset',
+			(key) => {
+				// Arrange
+				const definition = schema.$defs[key];
+				// Act
+				const actual = definition?.default;
+				// Assert
+				expect(actual).toBe(createDefaultCleanModeSettings().vacmop[key]);
+			},
+		);
+
+		it.each([
+			['fanMode', 'MaxPlus', 'Max Plus'],
+			['waterFlowMode', 'CustomizeWithDistanceOff', 'Custom (distance off)'],
+			['mopRouteMode', 'DeepPlus', 'Deep Plus'],
+		])('should keep the saved %s value %s and show it as "%s"', (key, value, title) => {
+			// Arrange
+			const definition = schema.$defs[key];
+			// Act
+			const option = definition?.oneOf?.find((choice) => choice.const === value);
+			// Assert
+			expect(option?.title).toBe(title);
 		});
 
 		it('should not mention enableAdvancedFeature anywhere in the schema', () => {
@@ -357,6 +476,15 @@ describe('settings validation schema', () => {
 				expect(missing).toEqual([]);
 			},
 		);
+
+		it('should leave debug logs off for a new install', () => {
+			// Arrange
+			const sample = readSampleConfig();
+			// Act
+			const { debug } = sample.troubleshooting;
+			// Assert
+			expect(debug).toBe(false);
+		});
 
 		it('should report no configuration change after configVersion is deleted from the sample', () => {
 			// Arrange

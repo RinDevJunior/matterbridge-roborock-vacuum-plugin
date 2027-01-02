@@ -1,7 +1,7 @@
 import { RvcOperationalState } from 'matterbridge/matter/clusters';
 
-import { RoborockMatterbridgePlatform } from '../module.js';
-import { RoborockVacuumCleaner } from '../types/roborockVacuumCleaner.js';
+import type { RoborockMatterbridgePlatform } from '../module.js';
+import type { RoborockVacuumCleaner } from '../types/roborockVacuumCleaner.js';
 
 /**
  * Trigger docking station status error if conditions are met.

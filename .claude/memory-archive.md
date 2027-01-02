@@ -5,6 +5,13 @@ Overflow from `.claude/memory.md` (capped at 10 bullets/section). Still true unl
 ## Common Pitfalls (archived)
 
 - `classifyIslands` (`legacyIslandDetection.ts`) size heuristic (Jul 27, fixed): was gated map-wide via `hasNoWallOrZoneData`; now evaluated per-island as last-resort fallback.
+- `lint:fix(:ci)` with `matterbridge` unlinked auto-deletes valid type assertions (Dec 27, 2026); run `npm link matterbridge` first, and check `git diff` if it already ran.
+
+## Decisions Made (archived)
+
+- Persist-cleaning-state (Oct 12, 2026): `platform.cleaningRunStateStore` exists only when flag ON; after restart seed mirror flag true + `activeMapId`, confirm-or-discard on first update; validate by `mapId:areaId:roomId` fingerprint (areaIds positional). See `workspace/feature-persist-cleaning-state/plan.md`.
+- Filter monitoring (Sep 23, 2026 plan): `matterbridge@^3.10.9` already has built-in `MatterbridgeEndpoint.createDefaultHepaFilterMonitoringClusterServer()` (`@matterbridge/core` `matterbridgeEndpoint.js:1270`) — call directly, no `addClusterServer(HepaFilterMonitoringServer.with(...))` needed. Reset hook is `addCommandHandler('HepaFilterMonitoring.resetCondition', ...)` (distinct key from bare `'resetCondition'`), same `configureHandler` pipeline as IDENTIFY/PAUSE/etc.
+- Q10 reconnect race fix (Sep 20, 2026): `AreaManagementService.pendingQ10RoomResolution` cache (30s TTL) filled on silent-failure branches of `resolveAreaFromCleaningInfo`; retried via `deviceConfigurator.ts` `registerAreasListener` callback → `PlatformRunner.updateRobotWithPayload` (single subscriber; see `workspace/q10-room-resolution-race-fix/plan.md`).
 
 ## Architecture Insights (archived)
 
@@ -224,3 +231,133 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 - **persistCleaningRunState tests (Oct 12, 2026):** SAVE only runs when `operationalState` attr is actively cleaning; CLEAR runs for Docked/Charging unless `message.state` is a cleaning state. Confirmed-restore with attr Docked + Cleaning msg → no clear, no save.
 - `resolveAreaFromCleaningInfo`'s falsy-zero check is fixed (`mappedArea === undefined`, `serviceAreaHandler.ts:405`) — confirmed correct Jul 25, no gap.
 - `modeResolver.ts` `createDefaultModeResolver`/`createSmartModeResolver` OneTime branch (pre-fix Jul 22) always returned mode 11 regardless of `configs`; real `seq_type` reaches it on any non-B01 device. Fix: gate on `configs.some(mode===11)`, computed once per factory call.
+
+## Common Pitfalls (archived, moved from memory.md Dec 31)
+
+- `format:ci` reflows edited files mid-task (Nov 4): Edit anchors on wrapped lines fail; re-Read before further edits. Q10 `// #endregion` comments use one tab.
+
+## Test Patterns (archived, moved from memory.md Dec 31)
+
+- **Lint-driven test fixes (Dec 26, 2026):** wrap object literals reported as matter structs in `new <NS>.<Class>(...)`; `asPartial<T>` for other classes; `asType<Enum|number>` for enum casts. `StatusChangeMessage` ctor is positional, use `asPartial`.
+
+## Common Pitfalls (archived, moved from memory.md Dec 31, 2026)
+
+- Prettier (`format:ci`) rewraps `fn({` into `fn(\n\t{`, so multi-line Edit anchors fail after a format run; re-Read before editing.
+
+## Common Pitfalls (archived, moved from memory.md Jan 1, 2027)
+
+- `handleCleaningWithoutInfo`'s `selectedAreas[0]` pin (`serviceAreaHandler.ts:311`) reuses last-known `currentArea` first (PR #150) — sole call site of that read; re-verified Aug 3 against real-S8 log (34/34). `AreaManagementService.lastKnownAreaCache` never existed in `src/` — don't rely on it.
+- `errorStateHandler.ts` `handleErrorOccurred` (fixed Sep 13 2026): `!includeDockStationStatus` guard did bare `return;` without clearing `operationalError`, sticking a vacuum `errorStateId` forever. Fix: `buildOperationalError` helper clears before early return; `errorStateDetails` on all writes.
+
+- Picker dropdown tests must set `discovery.devices` first.
+
+## Test Patterns (archived, moved from memory.md Jan 1, 2027)
+
+- **Command-handler wrapper tests (Oct 18, 2026):** `vi.spyOn(vacuum,'addCommandHandler')` pre-configureHandler, then invoke `mock.calls` handler with `asType<CommandHandlerPayload>`; `describeCommandSender` returns exact strings (no regex on PASE parens).
+
+- **Picker-schema tests (Jan 1, 2027):** type platform mocks as `MockedFunction<MatterbridgeDynamicPlatform['getSchema']>` (not `ReturnType<typeof vi.fn>`, TS2322).
+
+## Decisions Made (archived, moved from memory.md Jan 1, 2027)
+
+- `RoboticVacuumCleanerOptions.progress` exists only on the options-object ctor (positional is deprecated); min Matterbridge = 3.10.14. npm `dev` build 20261002-6a30fb3 predates PR #643 (no skipArea/progress) — wait for npm 3.10.12.
+- `dss` `isUpdownWaterReady` (bits 0-1) is unreliable on real hardware (dss=2729 → Error while idle, no other error): excluded from `hasError()`/`DSS_FIELD_PRIORITY` (Jul 22, 2026), still parsed. python-roborock parses nothing at bits 0-1 (`v1_containers.py:277-278` is `hatch_door_status`, bits 12-14).
+- Consumable/filter-life DPs exist in the wire protocol but are unread: V1 `Protocol.ts` has `main_brush_work_time=125`/`side_brush_work_time=126`/`filter_work_time=127`; Q10 `Q10RequestCode.ts` mirrors them (125-127) + `reset_filter=22` etc — `b01StatusListener.ts`/`V10MessageDispatcher.ts` never read/request them. Rated-life constants (main brush 300h, side 200h, filter 150h, sensor 30h) confirmed by 2 independent reference repos (python-roborock `const.py`, ioBroker `V1ConsumableService.ts`). Q10's DP unit (percent vs elapsed-seconds) is only medium-confidence — no real capture disambiguates.
+
+## Test Patterns and Common Pitfalls (archived, moved from memory.md Jan 1, 2027)
+
+- **selectAreas/skipArea progress (Oct 16, 2026):** writes go via `this.state.progress`/`currentArea` (no `updateAttribute`); assert `updateAttribute` calls filtered by attr name, read state via `server['state']`.
+- B01/Q10 currentArea (Sep 20, 2026): `resolveAreaFromCleaningInfo`/`RoomIndexMap.getAreaId` (`serviceAreaHandler.ts:392-444`) has no V1-only gate; `B01StatusListener.tryHandleQ10Push` now fills `cleaningInfo.segment_id` from `common_request`(101)→`clean_expand`(91)→`room_id_list`. No handler changes.
+- **Saved-config simulation (archived Jan 1, 2027):** replace `platform.config = {...}`, never mutate its sections (the configManager shares them).
+
+## Test Patterns (archived Jan 1, 2027, Section cap)
+
+- **selectAreas same-list no-op tests (Oct 18, 2026):** `spyOnParentSelectAreas(server)` helper; `it.each` objects with `$label`. Mocked super never writes, so no-op guards also need `setProgress`/`trySwitchMap` not-called asserts.
+- **Select-key tests (Dec 31, 2026):** `makeDevice` in deviceDiscovery.test sets `serialNumber` not `sn`; use `Object.assign(makeDevice(...), { sn })`. Configurator no-serial case selects `'mock-serial'` (testUtils `getSerialNumber`).
+
+## Decisions Made (archived Jan 1, 2027, Section cap)
+
+- Downgrade (Dec 26): mirrorOldSettings copies back at first start and on saves (saveConfig/onConfigChanged, only with oldSettingsCopied marker), never on normal starts.
+- Settings restructure: 8 sections, no master switch; step 2 gated = master AND old; no schema `default` on moved keys.
+
+- Common Pitfalls (Dec 31, 2026): Picker key is the serial number (`setSelectDevice(sn || duid)`); a duid key makes Matterbridge list the vacuum twice. Moved from memory.md (cap).
+- Test Patterns (Dec 2026): settings-validation tests read the schema via `fs`; private `platform['snackbarMessage'] = vi.fn()` (`vi.spyOn` type-fails). Moved from memory.md (cap).
+- Filter monitoring config flag (Sep 25, 2026 addendum): opt-in `advancedFeature.settings.enableFilterMonitoring` (default `false`) gates cluster creation + reset-command + consumable polling. Gates at: `roborockVacuumCleaner` line 280 (AND with `isV1Device`), stored as `private readonly supportsFilterMonitoring` field, reset handler at line 226, consumable polling in `roborockService.activateDeviceNotify`. Follows exact pattern of `enableLiveMapUpdates`/`enableEstimatedEndTime`.
+- **Hello-order tests (Jan 1, 2027):** `createClient(hint)` and `vi.mocked(waitFor).mock.calls.map(([v]) => v)` give the hello order.
+- **Startup multi-map tests (Jan 1, 2027):** fake timers + `vi.runAllTimersAsync()` around `resolveInitialAreas`; a stateful `switchMap`/`getMapState` pair simulates the robot. `RoomDto.id` is the numeric `iot_name_id`.
+
+## Common Pitfalls (archived Jan 1, 2027, Section cap)
+
+- vitest 4 `vi.mock` constructor fakes: use `vi.fn(function () { return obj; })`, not arrow impls (`new` fails). `vi.fn<Fn>()` for typed toast/restart mocks. `platform.log` is a FilterLogger: `vi.spyOn(platform.log, 'debug')`.
+- `axios-logger` `errorLogger` uses `console.log` and bypasses `FilterLogger`; pass `{ data: false }` (it prints response bodies by default).
+
+## Test Patterns (archived Jan 1, 2027, Section cap)
+
+- **Map-switch confirm tests (Jan 1, 2027):** a stuck robot must leave the current map on the first switch (limbo id), or the switch-back confirms at once; `Date.now()` in the `switchMap` mock times the settle delay.
+
+## Common Pitfalls (archived Jan 1, 2027, Section cap)
+
+- `updateFromHomeData` sends Error/Battery first, which sets `lastUpdateAt`; `isStale` is then false and cloud state is skipped for connected vacuums (Jan 1, 2027).
+
+## Test Patterns (archived Jan 1, 2027, Section cap)
+
+- **Legacy-key migration tests (Dec 2026, settings-actions):** `migrateLegacySwitches` deletes keys, so assert with `Object.hasOwn(x ?? {}, key)` — `not.toHaveProperty` throws on undefined parents. Module tests mutate `platform.config` via `asType<RoborockPluginPlatformConfig>`.
+
+## Common Pitfalls (archived Jan 1, 2027, PR 235 cap)
+
+- `HelloResponseListener` holds one handler/timer; a superseded waitFor still rejects 10 s later, so stale hello attempts must not mutate shared state once connected.
+
+## Known Patterns (archived Jan 1, 2027, PR 235 cap)
+
+- **Subagent toolsets (macOS, Jul 10 2026):** native `Glob`/`Grep` absent from Task subagents — use `mcp__glob-grep__*`. `LSP` only reachable via deferred ToolSearch in wildcard-tools subagents — don't rely on it in agent definitions.
+
+## Common Pitfalls (archived Jan 1, 2027, Common Pitfalls cap)
+
+- A single-target restore marker overwritten per switch loses the floor when a run stops between switches.
+
+## Module Notes (archived Jan 2, 2027, Module Notes cap)
+
+- `roomNameNormalizer.ts` (b01): pure module, no imports. `normalizeB01RoomName(roomName, roomTypeId?, roomId?)` returns non-empty; callers may still chain `|| fallback`. `rr_other` (typeId 0) always resolves to `Room ${roomId}`.
+
+## Common Pitfalls (archived Jan 2, 2027, Common Pitfalls cap)
+
+- CI skip (`scripts/detect-ci-changes.mjs`) masks only listed version fields; a bump that writes a version to a new place runs full CI until added.
+
+## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
+
+- Filter monitoring → Q10 (Nov 4, 2026 plan): `ConsumableStatus` gets optional `filterConditionPercent` (DP127 `filter_life`, assumed already a 0-100 percent, not elapsed-sec like V1) + `resolveFilterConditionPercent()` merges both shapes; gate widened to `isV1Device||isQ10Device`. DP127/DP22 semantics unverified on real hardware — see `workspace/filter-monitoring-q10/plan.md`.
+
+## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
+
+- Import cycles (Jan 2027, planned): `dist/` has none; source cycles are missing `import type`. Check via oxlint
+  `import/no-cycle` (already in CI lint), no custom script. Handler-context refactor skipped: high churn, no gain.
+
+## Test Patterns (archived Jan 2, 2027, Section cap)
+
+- **Factory-built platform tests (config migration):** use `initializePlugin` + `setReadOnlyProperty(p,'log',…)`, stub `saveConfig` (BroadcastChannel). Legacy keys must be set BEFORE construction.
+- **Legacy-to-new settings fixtures (Dec 2026):** spread `...createDefaultSettingsSections()` and override one section (`homeApp: { ...defaults.homeApp, x }`); `as RoborockPluginPlatformConfig` casts need the full section shape.
+
+## Tooling & Environment (archived Jan 2, 2027, Section cap)
+
+- **Edit tab counts (Dec 26):** Edit fails silently on wrong tab depth; check with `grep -n '...' file | od -c` before retrying, and anchor on unique text.
+
+## Test Patterns (archived Jan 2, 2027, Section cap)
+
+- **Schema-shape tests (Dec 2026):** `schemaShapeLock.test.ts` walks properties/items/dependencies then/else/allOf/$ref (skips `if`) and compares sorted `path: type` lines.
+
+## Common Pitfalls (archived Jan 2, 2027, Section cap)
+
+- Confirming a switch back by `map_status` proves nothing if the first switch was never confirmed.
+- `container.destroy()` does not cancel a running `resolveInitialAreas`; restore steps are lost on shutdown.
+
+## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
+
+- V1 map request (Jan 2027): send-only, at least 10 s apart per vacuum; room confirmation needs 2 map pushes, so a new current room can take 10 s or more.
+
+## Module Notes (archived Jan 2, 2027, Module Notes cap)
+
+- Q10 map format: python-roborock's `lz4_block_decompress` (`b01_q10_map_parser.py:190-237`) is a hand-rolled zero-dep LZ4 _block_-format decoder, NOT a call into the Python `lz4` package — no size param, decodes until input exhausted.
+
+## Common Pitfalls (archived Jan 2, 2027, login-section tests)
+
+- The constructor fills missing sections, so test fixtures on the old layout still pass while their settings are ignored.
+- `LocalNetworkClient.onMessage` now keeps a trailing partial frame; `ChunkBuffer.consume` must exist on every buffer mock or onMessage logs "read socket buffer error" (Jan 1, 2027).

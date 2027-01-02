@@ -21,12 +21,6 @@ import {
 	setReadOnlyProperty,
 } from '../helpers/testUtils.js';
 
-vi.mock('../../core/application/models/index.js', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('../../core/application/models/index.js')>();
-	vi.spyOn(actual.RoomMap, 'fromMapInfo').mockResolvedValue(undefined);
-	return actual;
-});
-
 vi.mock('../../share/behaviorFactory.js', () => ({
 	configureBehavior: vi.fn().mockReturnValue({
 		onBatteryUpdate: vi.fn(),
@@ -252,6 +246,63 @@ describe('DeviceConfigurator', () => {
 			expect(roborockService.activateDeviceNotify).toHaveBeenCalledWith(device);
 		});
 
+		it('should activate handlers, then request home data, then activate notify', async () => {
+			// Arrange
+			const device = makeMockDevice('duid-1');
+			const robot = asPartial<RoborockVacuumCleaner>({ device });
+			const robotsMap = new Map([['duid-1', robot]]);
+			registry = createMockDeviceRegistry({
+				hasDevices: vi.fn().mockReturnValue(true),
+				getAllDevices: vi.fn().mockReturnValue([device]),
+				robotsMap,
+			});
+			configurator = new DeviceConfigurator(
+				platform,
+				configManager,
+				registry,
+				() => platformRunner,
+				snackbarMessage,
+				log,
+			);
+			// Act
+			await configurator.onConfigureDevice(roborockService);
+			// Assert
+			const handlersOrder = vi.mocked(platformRunner.activateHandlerFunctions).mock.invocationCallOrder[0];
+			const homeDataOrder = vi.mocked(platformRunner.requestHomeData).mock.invocationCallOrder[0];
+			const notifyOrder = vi.mocked(roborockService.activateDeviceNotify).mock.invocationCallOrder[0];
+			expect(handlersOrder).toBeLessThan(homeDataOrder);
+			expect(homeDataOrder).toBeLessThan(notifyOrder);
+		});
+
+		it('should still activate notify for each robot when requestHomeData rejects', async () => {
+			// Arrange
+			const device = makeMockDevice('duid-1');
+			const robot = asPartial<RoborockVacuumCleaner>({ device });
+			const robotsMap = new Map([['duid-1', robot]]);
+			registry = createMockDeviceRegistry({
+				hasDevices: vi.fn().mockReturnValue(true),
+				getAllDevices: vi.fn().mockReturnValue([device]),
+				robotsMap,
+			});
+			platformRunner = asPartial<PlatformRunner>({
+				updateRobotWithPayload: vi.fn(),
+				requestHomeData: vi.fn().mockRejectedValue(new Error('Network error')),
+				activateHandlerFunctions: vi.fn(),
+			});
+			configurator = new DeviceConfigurator(
+				platform,
+				configManager,
+				registry,
+				() => platformRunner,
+				snackbarMessage,
+				log,
+			);
+			// Act
+			await configurator.onConfigureDevice(roborockService);
+			// Assert
+			expect(roborockService.activateDeviceNotify).toHaveBeenCalledWith(device);
+		});
+
 		it('should handle requestHomeData failure gracefully', async () => {
 			const device = makeMockDevice('duid-1');
 			registry = createMockDeviceRegistry({
@@ -385,7 +436,7 @@ describe('DeviceConfigurator', () => {
 
 			await configurator.onConfigureDevice(roborockService);
 
-			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining(device.name), 5000, 'error');
+			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining(device.name), 5, 'error');
 		});
 	});
 
@@ -1163,6 +1214,164 @@ describe('DeviceConfigurator', () => {
 			await configurator.onConfigureDevice(roborockService);
 			// Assert
 			expect(platform.setSelectDevice).toHaveBeenCalledWith('mock-serial', 'Roborock-duid-2', undefined, 'hub');
+		});
+	});
+
+	describe('parallel local connect', () => {
+		let resolveFirstConnect: (connected: boolean) => void;
+
+		function createTwoVacuumConfigurator(connectResults: Promise<boolean>[]): void {
+			const devices = [makeMockDevice('duid-1'), makeMockDevice('duid-2')];
+			registry = createMockDeviceRegistry({
+				hasDevices: vi.fn().mockReturnValue(true),
+				getAllDevices: vi.fn().mockReturnValue(devices),
+				robotsMap: new Map(),
+			});
+			roborockService = createMockRoborockService({
+				setDeviceNotify: vi.fn(),
+				activateDeviceNotify: vi.fn(),
+				initializeMessageClientForLocal: vi.fn(),
+			});
+			const connect = vi.mocked(roborockService.initializeMessageClientForLocal);
+			connectResults.forEach((result) => connect.mockReturnValueOnce(result));
+			configurator = new DeviceConfigurator(
+				platform,
+				configManager,
+				registry,
+				() => platformRunner,
+				snackbarMessage,
+				log,
+			);
+		}
+
+		function holdFirstConnect(): Promise<boolean> {
+			return new Promise<boolean>((resolve) => {
+				resolveFirstConnect = resolve;
+			});
+		}
+
+		it('should start the second local connect while the first one is still pending', async () => {
+			// Arrange
+			createTwoVacuumConfigurator([holdFirstConnect(), Promise.resolve(true)]);
+			// Act
+			const run = configurator.onConfigureDevice(roborockService);
+			await vi.waitFor(() => {
+				expect(roborockService.initializeMessageClientForLocal).toHaveBeenCalledTimes(2);
+			});
+			resolveFirstConnect(true);
+			await run;
+			// Assert
+			expect(roborockService.initializeMessageClientForLocal).toHaveBeenNthCalledWith(
+				2,
+				expect.objectContaining({ duid: 'duid-2' }),
+			);
+		});
+
+		it('should keep the registration order when the second vacuum connects before the first', async () => {
+			// Arrange
+			createTwoVacuumConfigurator([holdFirstConnect(), Promise.resolve(true)]);
+			// Act
+			const run = configurator.onConfigureDevice(roborockService);
+			await vi.waitFor(() => {
+				expect(roborockService.initializeMessageClientForLocal).toHaveBeenCalledTimes(2);
+			});
+			resolveFirstConnect(true);
+			await run;
+			// Assert
+			const registered = vi.mocked(platform.registerDevice).mock.calls;
+			expect(registered).toHaveLength(2);
+			expect(registered[0][0]).toMatchObject({ device: { duid: 'duid-1' } });
+			expect(registered[1][0]).toMatchObject({ device: { duid: 'duid-2' } });
+		});
+
+		it('should not look up rooms or register any vacuum until both connects have settled', async () => {
+			// Arrange
+			createTwoVacuumConfigurator([holdFirstConnect(), Promise.resolve(true)]);
+			// Act
+			const run = configurator.onConfigureDevice(roborockService);
+			await vi.waitFor(() => {
+				expect(roborockService.initializeMessageClientForLocal).toHaveBeenCalledTimes(2);
+			});
+			// Assert
+			expect(roborockService.setDeviceRooms).not.toHaveBeenCalled();
+			expect(platform.registerDevice).not.toHaveBeenCalled();
+			// Act
+			resolveFirstConnect(true);
+			await run;
+			// Assert
+			expect(roborockService.setDeviceRooms).toHaveBeenCalledTimes(2);
+			expect(platform.registerDevice).toHaveBeenCalledTimes(2);
+		});
+
+		it('should warn and show a snackbar only for the vacuum that fails to connect while both are registered', async () => {
+			// Arrange
+			createTwoVacuumConfigurator([Promise.resolve(false), Promise.resolve(true)]);
+			// Act
+			await configurator.onConfigureDevice(roborockService);
+			// Assert
+			expect(log.warn).toHaveBeenCalledTimes(1);
+			expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('(duid-1)'));
+			expect(snackbarMessage).toHaveBeenCalledTimes(1);
+			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining('Vacuum-duid-1'), 5, 'error');
+			expect(platform.registerDevice).toHaveBeenCalledTimes(2);
+		});
+	});
+
+	describe('vacuum that fails to connect', () => {
+		function createConfiguratorWithConnects(connects: (() => Promise<boolean>)[]): Device[] {
+			const devices = connects.map((_, index) => makeMockDevice(`duid-${index + 1}`));
+			registry = createMockDeviceRegistry({
+				hasDevices: vi.fn().mockReturnValue(true),
+				getAllDevices: vi.fn().mockReturnValue(devices),
+				robotsMap: new Map(),
+			});
+			const connect = vi.mocked(roborockService.initializeMessageClientForLocal);
+			connects.forEach((result) => connect.mockImplementationOnce(result));
+			configurator = new DeviceConfigurator(
+				platform,
+				configManager,
+				registry,
+				() => platformRunner,
+				snackbarMessage,
+				log,
+			);
+			return devices;
+		}
+
+		it.each([
+			{ label: 'an Error', reason: new Error('unreachable') },
+			{ label: 'a string', reason: 'unreachable' },
+		])('should register the other vacuums in order when one rejects with $label', async ({ reason }) => {
+			// Arrange
+			const devices = createConfiguratorWithConnects([
+				() => Promise.resolve(true),
+				vi.fn<() => Promise<boolean>>().mockRejectedValue(reason),
+				() => Promise.resolve(true),
+			]);
+			// Act
+			await configurator.onConfigureDevice(roborockService);
+			// Assert
+			expect(vi.mocked(roborockService.setDeviceRooms).mock.calls.map((call) => call[0])).toEqual([
+				devices[0]?.duid,
+				devices[2]?.duid,
+			]);
+			expect(platform.registerDevice).toHaveBeenCalledTimes(2);
+			expect(log.error).toHaveBeenCalledWith(
+				'Device Vacuum-duid-2 (duid-2) was not added, connecting failed: unreachable',
+			);
+			expect(snackbarMessage).toHaveBeenCalledWith(expect.stringContaining('Vacuum-duid-2'), 5, 'error');
+			expect(platformRunner.activateHandlerFunctions).toHaveBeenCalled();
+		});
+
+		it('should reject with the first reason and register nothing when every vacuum fails', async () => {
+			// Arrange
+			const first = new Error('first');
+			createConfiguratorWithConnects([() => Promise.reject(first), () => Promise.reject(new Error('second'))]);
+			// Act
+			const run = configurator.onConfigureDevice(roborockService);
+			// Assert
+			await expect(run).rejects.toBe(first);
+			expect(platform.registerDevice).not.toHaveBeenCalled();
 		});
 	});
 });

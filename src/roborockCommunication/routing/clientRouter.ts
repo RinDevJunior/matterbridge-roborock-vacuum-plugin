@@ -1,6 +1,6 @@
 import { AnsiLogger } from 'matterbridge/logger';
 
-import { LocalNetworkClient } from '../local/localClient.js';
+import { LocalNetworkClient, type LocalProtocolHint } from '../local/localClient.js';
 import { MessageContext, RequestMessage, ResponseMessage, UserData } from '../models/index.js';
 import { MQTTClient } from '../mqtt/mqttClient.js';
 import { AbstractClient } from './abstractClient.js';
@@ -17,6 +17,7 @@ export class ClientRouter implements Client {
 
 	private readonly context: MessageContext;
 	private readonly localClients = new Map<string, AbstractClient>();
+	private readonly localProtocolHints = new Map<string, LocalProtocolHint>();
 	private mqttClient: MQTTClient;
 
 	public constructor(
@@ -35,6 +36,10 @@ export class ClientRouter implements Client {
 		this.context.registerDevice(duid, localKey, pv, nonce);
 	}
 
+	public setLocalProtocolHint(duid: string, hint: LocalProtocolHint): void {
+		this.localProtocolHints.set(duid, hint);
+	}
+
 	public updateNonce(duid: string, nonce: number): void {
 		this.context.updateNonce(duid, nonce);
 	}
@@ -44,15 +49,27 @@ export class ClientRouter implements Client {
 	}
 
 	public registerClient(duid: string, ip: string): Client {
-		const localClient = new LocalNetworkClient(this.logger, this.context, duid, ip, this.broadcasterFactory);
+		const previous = this.localClients.get(duid);
+		if (previous instanceof LocalNetworkClient) {
+			previous.dispose().catch((error: unknown) => {
+				this.logger.error(
+					`[ClientRouter] Failed to close the previous local client for ${duid}: ${error instanceof Error ? error.message : String(error)}`,
+				);
+			});
+		}
+
+		const localClient = new LocalNetworkClient(
+			this.logger,
+			this.context,
+			duid,
+			ip,
+			this.broadcasterFactory,
+			this.localProtocolHints.get(duid),
+		);
 		localClient.registerConnectionListener(this.connectionBroadcaster);
 
 		this.localClients.set(duid, localClient);
 		return localClient;
-	}
-
-	public unregisterClient(duid: string): void {
-		this.localClients.delete(duid);
 	}
 
 	public registerConnectionListener(listener: AbstractConnectionListener): void {

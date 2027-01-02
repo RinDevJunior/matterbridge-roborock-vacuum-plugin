@@ -16,7 +16,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      run_ci: ${{ steps.detect.outputs.run_ci }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect changes that need CI
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/detect-ci-changes.mjs
+
   vitest:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
 
     strategy:
@@ -26,57 +47,92 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
+      # Skipped pull requests still check changed Markdown, on one required job only.
+      - name: Checkout code for the Markdown check
+        if: needs.changes.outputs.run_ci == 'false' && matrix.os == 'ubuntu-latest' && matrix.node-version == '24.x'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check formatting of changed Markdown
+        if: needs.changes.outputs.run_ci == 'false' && matrix.os == 'ubuntu-latest' && matrix.node-version == '24.x'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package-lock.json').packages['node_modules/prettier'].version")
+          git diff --name-only -z --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" -- '*.md' |
+            xargs -0 -r npx --yes "prettier@$version" --check
+
       - name: Checkout code
-        uses: actions/checkout@v4
+        if: needs.changes.outputs.run_ci != 'false'
+        uses: actions/checkout@v7
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        if: needs.changes.outputs.run_ci != 'false'
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           registry-url: 'https://registry.npmjs.org/'
 
       - name: Clean cache
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm cache clean --force
 
       - name: Verify Node.js and Npm versions
+        if: needs.changes.outputs.run_ci != 'false'
         run: node -v && npm -v
 
       - name: Install dependencies
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm ci && npm run precondition && npm run deepClean && npm install && npm link matterbridge
 
       - name: Lint the project
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm run lint
 
       - name: Check formatting
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm run format:check
 
       - name: Test the project
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm run test
 
       - name: Build (optional)
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm run build
 
   package:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        if: needs.changes.outputs.run_ci != 'false'
+        uses: actions/checkout@v7
 
       - name: Use Node.js 24.x
-        uses: actions/setup-node@v4
+        if: needs.changes.outputs.run_ci != 'false'
+        uses: actions/setup-node@v7
         with:
           node-version: '24.x'
           registry-url: 'https://registry.npmjs.org/'
 
       - name: Audit production dependencies
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm audit --omit=dev
 
       - name: Install dependencies
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm ci && npm run precondition && npm run deepClean && npm install && npm link matterbridge
 
       - name: Build
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm run build
 
       - name: Check package content
+        if: needs.changes.outputs.run_ci != 'false'
         run: node scripts/check-package-content.mjs

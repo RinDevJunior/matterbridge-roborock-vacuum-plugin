@@ -2,9 +2,9 @@ import { AnsiLogger } from 'matterbridge/logger';
 import { ServiceArea } from 'matterbridge/matter/clusters';
 import { LocalStorage } from 'node-persist';
 
-import { CleanModeSetting } from '../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { SCENE_AREA_ID_MIN } from '../constants/index.js';
 import { MapInfo, RoomIndexMap } from '../core/application/models/index.js';
+import { CleanModeSetting } from '../core/domain/entities/CleanModeSetting.js';
 import { AuthenticationResponse } from '../model/AuthenticationResponse.js';
 import { CleanCommand } from '../model/CleanCommand.js';
 import { ConsumableStatus } from '../model/ConsumableStatus.js';
@@ -103,18 +103,18 @@ export class RoborockService {
 			});
 		} catch (error) {
 			this.logger.error(`Authentication failed: ${(error as Error).message}`);
-			this.toastMessage(`Authentication failed: ${(error as Error).message}`, 5000, 'error');
+			this.toastMessage(`Authentication failed: ${(error as Error).message}`, 5, 'error');
 			return { userData: undefined, shouldContinue: false, isSuccess: false };
 		}
 
 		if (!userData) {
 			this.logger.info('Authentication incomplete. Further action required (e.g., 2FA).');
-			this.toastMessage('Authentication incomplete. Further action required (e.g., 2FA).', 5000, 'warning');
+			this.toastMessage('Authentication incomplete. Further action required (e.g., 2FA).', 5, 'warning');
 			return { userData: undefined, shouldContinue: false, isSuccess: false };
 		}
 
 		this.logger.info(`Authentication successful for user: ${userData.nickname} (${userData.username})`);
-		this.toastMessage(`Authentication successful for user: ${userData.username}`, 5000, 'success');
+		this.toastMessage(`Authentication successful for user: ${userData.username}`, 5, 'success');
 		this.container.setUserData(userData);
 		return { userData, shouldContinue: true, isSuccess: true };
 	}
@@ -152,11 +152,14 @@ export class RoborockService {
 		this.connectionService.setDeviceNotify(callback);
 	}
 
-	/** Start polling device status via local network. */
+	/** Start polling device status, and read it once right away. */
 	public activateDeviceNotify(device: Device): void {
 		this.pollingService.activateDeviceNotifyOverLocal(device);
+		this.pollingService.requestStatusOnUpdate(device.duid).catch((error: unknown) => {
+			this.logger.error('Failed to get device status:', error);
+		});
 		if (this.configManager.isFilterMonitoringEnabled) {
-			this.pollingService.activateConsumablePollingOverLocal(device, (duid, status) => {
+			const onResult = (duid: string, status: ConsumableStatus): void => {
 				void this.deviceNotify?.({
 					type: NotifyMessageTypes.ConsumableUpdate,
 					data: {
@@ -165,7 +168,9 @@ export class RoborockService {
 						filterConditionPercent: status.filterConditionPercent,
 					},
 				});
-			});
+			};
+			this.pollingService.activateConsumablePollingOverLocal(device, onResult);
+			void this.pollingService.requestConsumableStatusOnce(device.duid, onResult);
 		}
 	}
 

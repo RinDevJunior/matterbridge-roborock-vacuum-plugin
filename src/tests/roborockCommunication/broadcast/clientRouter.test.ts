@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LocalNetworkClient, type LocalProtocolHint } from '../../../roborockCommunication/local/localClient.js';
 import { RequestMessage, UserData } from '../../../roborockCommunication/models/index.js';
 import { ClientRouter } from '../../../roborockCommunication/routing/clientRouter.js';
 import { AbstractConnectionListener } from '../../../roborockCommunication/routing/listeners/abstractConnectionListener.js';
@@ -129,6 +130,37 @@ describe('ClientRouter', () => {
 		expect(mockMQTTClient.send).toHaveBeenCalledWith('duid', request);
 	});
 
+	it('send should reject when the chosen client send rejects', async () => {
+		// Arrange
+		mockMQTTClient = {
+			isConnected: vi.fn().mockReturnValue(false),
+			send: vi.fn().mockRejectedValue(new Error('mqtt publish failed')),
+		};
+		const router = new ClientRouter(mockLogger, mockUserData);
+		router['mqttClient'] = mockMQTTClient;
+		const request = asPartial<RequestMessage>({ secure: true });
+		// Act & Assert
+		await expect(router.send('duid', request)).rejects.toThrow('mqtt publish failed');
+	});
+
+	it('query should resolve undefined, log the error, and deregister the listener when send rejects', async () => {
+		// Arrange
+		mockMQTTClient = {
+			isConnected: vi.fn().mockReturnValue(false),
+			send: vi.fn().mockRejectedValue(new Error('send failed')),
+		};
+		const router = new ClientRouter(mockLogger, mockUserData);
+		router['mqttClient'] = mockMQTTClient;
+		const deregisterSpy = vi.spyOn(router['broadcasterFactory'], 'deregister');
+		const request = asPartial<RequestMessage>({ secure: true });
+		// Act
+		const result = await router.query<string>('duid', request, () => undefined, 1000);
+		// Assert
+		expect(result).toBeUndefined();
+		expect(mockLogger.error).toHaveBeenCalledWith('send failed');
+		expect(deregisterSpy).toHaveBeenCalledTimes(1);
+	});
+
 	it('send should use localClient for non-secure requests', async () => {
 		const router = new ClientRouter(mockLogger, mockUserData);
 		router.registerClient('duid', '127.0.0.1');
@@ -189,14 +221,6 @@ describe('ClientRouter', () => {
 		expect(mockMQTTClient.isReady).toHaveBeenCalled();
 	});
 
-	it('unregisterClient should remove client from localClients', () => {
-		const router = new ClientRouter(mockLogger, mockUserData);
-		router.registerClient('duid', '127.0.0.1');
-		expect(router['localClients'].has('duid')).toBe(true);
-		router.unregisterClient('duid');
-		expect(router['localClients'].has('duid')).toBe(false);
-	});
-
 	it('query should return undefined and log on timeout', async () => {
 		const router = new ClientRouter(mockLogger, mockUserData);
 		router['mqttClient'] = { ...mockMQTTClient, isReady: vi.fn().mockReturnValue(false), send: vi.fn() };
@@ -248,5 +272,91 @@ describe('ClientRouter', () => {
 		const localClient = router.registerClient('duid', '127.0.0.1');
 		(localClient as unknown as { intentionalDisconnect: boolean }).intentionalDisconnect = true;
 		expect(router['getLocalClient']('duid')).toBe(mockMQTTClient);
+	});
+
+	describe('registerClient', () => {
+		it('should dispose the previous client and keep the new one when the same duid is registered twice', () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const first = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			const disposeSpy = vi.spyOn(first, 'dispose').mockResolvedValue(undefined);
+			// Act
+			const second = router.registerClient('duid1', '10.0.0.2');
+			// Assert
+			expect(disposeSpy).toHaveBeenCalledOnce();
+			expect(router['localClients'].get('duid1')).toBe(second);
+		});
+
+		it('should log the error and still return the new client when disposing the previous client rejects', async () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const first = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			vi.spyOn(first, 'dispose').mockRejectedValue(new Error('close failed'));
+			// Act
+			const second = router.registerClient('duid1', '10.0.0.2');
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			// Assert
+			expect(second).toBeDefined();
+			expect(router['localClients'].get('duid1')).toBe(second);
+			expect(mockLogger.error).toHaveBeenCalledWith(
+				expect.stringContaining('Failed to close the previous local client for duid1: close failed'),
+			);
+		});
+	});
+
+	describe('setLocalProtocolHint', () => {
+		function createHint(): LocalProtocolHint {
+			return { version: 'L01', save: vi.fn<(version: string) => void>() };
+		}
+
+		it('should give the registered local client the hint for its duid', () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const hint = createHint();
+			router.setLocalProtocolHint('duid1', hint);
+			// Act
+			const client = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			// Assert
+			expect(client['protocolHint']).toBe(hint);
+		});
+
+		it('should give a replacement local client for the same duid the same hint object', () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const hint = createHint();
+			router.setLocalProtocolHint('duid1', hint);
+			const first = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			vi.spyOn(first, 'dispose').mockResolvedValue(undefined);
+			// Act
+			const second = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.2'));
+			// Assert
+			expect(second['protocolHint']).toBe(hint);
+		});
+
+		it('should give no hint to a local client for a different duid', () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			router.setLocalProtocolHint('duid1', createHint());
+			// Act
+			const client = asType<LocalNetworkClient>(router.registerClient('duid2', '10.0.0.3'));
+			// Assert
+			expect(client['protocolHint']).toBeUndefined();
+		});
+	});
+
+	describe('non-Error dispose failure', () => {
+		it('should log the raw value when disposing the previous client rejects with a string', async () => {
+			// Arrange
+			const router = new ClientRouter(mockLogger, mockUserData);
+			const first = asType<LocalNetworkClient>(router.registerClient('duid1', '10.0.0.1'));
+			vi.spyOn(first, 'dispose').mockRejectedValue('close broke');
+			// Act
+			router.registerClient('duid1', '10.0.0.2');
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith(
+				expect.stringContaining('Failed to close the previous local client for duid1: close broke'),
+			);
+		});
 	});
 });

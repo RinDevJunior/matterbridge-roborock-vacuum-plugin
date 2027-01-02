@@ -1,5 +1,5 @@
 import type { AnsiLogger } from 'matterbridge/logger';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import {
 	createDefaultSettingsSections,
@@ -7,6 +7,7 @@ import {
 } from '../../../model/RoborockPluginPlatformConfig.js';
 import { PlatformConfigManager as PlatformConfigManagerStatic } from '../../../platform/platformConfigManager.js';
 import { RoborockService } from '../../../services/roborockService.js';
+import type { WssSendSnackbarMessage } from '../../../types/WssSendSnackbarMessage.js';
 import { localStorageMock } from '../../testData/localStorageMock.js';
 import { createMockLocalStorage, makeLogger } from '../../testUtils.js';
 
@@ -15,9 +16,11 @@ describe('RoborockService - Authentication', () => {
 	let mockLogger: AnsiLogger;
 	let mockContainer: any;
 	let mockAuthCoordinator: any;
+	let mockToast: Mock<WssSendSnackbarMessage>;
 
 	beforeEach(async () => {
 		mockLogger = makeLogger();
+		mockToast = vi.fn<WssSendSnackbarMessage>();
 
 		mockAuthCoordinator = {
 			authenticate: vi.fn(),
@@ -64,7 +67,7 @@ describe('RoborockService - Authentication', () => {
 				persist: persist,
 				configManager: mockConfigManager,
 				container: mockContainer,
-				toastMessage: vi.fn(),
+				toastMessage: mockToast,
 			},
 			mockLogger,
 			mockConfigManager,
@@ -83,6 +86,15 @@ describe('RoborockService - Authentication', () => {
 		expect(mockLogger.info).toHaveBeenCalledWith(expect.stringContaining('Authentication successful'));
 	});
 
+	it('should show a success toast with a 5 second timeout when authentication succeeds', async () => {
+		// Arrange
+		mockAuthCoordinator.authenticate.mockResolvedValue({ username: 'test@example.com', nickname: 'Test' });
+		// Act
+		await roborockService.authenticate();
+		// Assert
+		expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('Authentication successful'), 5, 'success');
+	});
+
 	it('should call logger.error and return failure when authentication throws', async () => {
 		mockAuthCoordinator.authenticate.mockRejectedValue(new Error('auth failed'));
 
@@ -92,5 +104,14 @@ describe('RoborockService - Authentication', () => {
 		expect(result.shouldContinue).toBe(false);
 		expect(result.isSuccess).toBe(false);
 		expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('Authentication failed: auth failed'));
+	});
+
+	it('should show an error toast with a 5 second timeout when authentication throws', async () => {
+		// Arrange
+		mockAuthCoordinator.authenticate.mockRejectedValue(new Error('auth failed'));
+		// Act
+		await roborockService.authenticate();
+		// Assert
+		expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('Authentication failed: auth failed'), 5, 'error');
 	});
 });

@@ -133,13 +133,13 @@ describe('DeviceRegistry', () => {
 		it('should not register when robot is null', () => {
 			registry.registerRobot(asType<RoborockVacuumCleaner>(undefined));
 
-			expect(registry.getAllRobots()).toHaveLength(0);
+			expect(registry.robotsMap.size).toBe(0);
 		});
 
 		it('should not register when robot is undefined', () => {
 			registry.registerRobot(asType<RoborockVacuumCleaner>(undefined));
 
-			expect(registry.getAllRobots()).toHaveLength(0);
+			expect(registry.robotsMap.size).toBe(0);
 		});
 
 		it('should overwrite existing robot for same serialNumber', () => {
@@ -150,7 +150,7 @@ describe('DeviceRegistry', () => {
 			registry.registerRobot(robot2);
 
 			expect(registry.getRobot('duid-SN001')).toBe(robot2);
-			expect(registry.getAllRobots()).toHaveLength(1);
+			expect(registry.robotsMap.size).toBe(1);
 		});
 	});
 
@@ -280,42 +280,6 @@ describe('DeviceRegistry', () => {
 		});
 	});
 
-	describe('getAllRobots', () => {
-		it('should return all registered robots', () => {
-			const robot1 = createMockRobot('SN001');
-			const robot2 = createMockRobot('SN002');
-			const robot3 = createMockRobot('SN003');
-
-			registry.registerRobot(robot1);
-			registry.registerRobot(robot2);
-			registry.registerRobot(robot3);
-
-			const result = registry.getAllRobots();
-
-			expect(result).toHaveLength(3);
-			expect(result).toContain(robot1);
-			expect(result).toContain(robot2);
-			expect(result).toContain(robot3);
-		});
-
-		it('should return empty array for empty registry', () => {
-			const result = registry.getAllRobots();
-
-			expect(result).toEqual([]);
-		});
-
-		it('should return new array instance each time', () => {
-			const robot = createMockRobot('SN001');
-			registry.registerRobot(robot);
-
-			const result1 = registry.getAllRobots();
-			const result2 = registry.getAllRobots();
-
-			expect(result1).not.toBe(result2);
-			expect(result1).toEqual(result2);
-		});
-	});
-
 	describe('getAllDevices', () => {
 		it('should return all registered devices', () => {
 			const device1 = createMockDevice('SN001');
@@ -438,7 +402,7 @@ describe('DeviceRegistry', () => {
 			registry.clear();
 
 			expect(registry.size).toBe(0);
-			expect(registry.getAllRobots()).toHaveLength(0);
+			expect(registry.robotsMap.size).toBe(0);
 			expect(registry.getAllDevices()).toHaveLength(0);
 			expect(registry.getDevice('duid-SN001')).toBeUndefined();
 			expect(registry.getRobot('duid-SN001')).toBeUndefined();
@@ -461,82 +425,6 @@ describe('DeviceRegistry', () => {
 
 			expect(registry.size).toBe(1);
 			expect(registry.getDevice('duid-SN002')).toBe(device2);
-		});
-	});
-
-	describe('robotEntries', () => {
-		it('should iterate over all robot entries', () => {
-			const robot1 = createMockRobot('SN001');
-			const robot2 = createMockRobot('SN002');
-
-			registry.registerRobot(robot1);
-			registry.registerRobot(robot2);
-
-			const entries = Array.from(registry.robotEntries());
-
-			expect(entries).toHaveLength(2);
-			expect(entries).toContainEqual(['duid-SN001', robot1]);
-			expect(entries).toContainEqual(['duid-SN002', robot2]);
-		});
-
-		it('should return empty iterator for empty registry', () => {
-			const entries = Array.from(registry.robotEntries());
-
-			expect(entries).toEqual([]);
-		});
-
-		it('should support for...of loop', () => {
-			const robot1 = createMockRobot('SN001');
-			const robot2 = createMockRobot('SN002');
-
-			registry.registerRobot(robot1);
-			registry.registerRobot(robot2);
-
-			const serialNumbers: string[] = [];
-			for (const [sn, _robot] of registry.robotEntries()) {
-				serialNumbers.push(sn);
-			}
-
-			expect(serialNumbers).toContain('duid-SN001');
-			expect(serialNumbers).toContain('duid-SN002');
-		});
-	});
-
-	describe('deviceEntries', () => {
-		it('should iterate over all device entries', () => {
-			const device1 = createMockDevice('SN001');
-			const device2 = createMockDevice('SN002');
-
-			registry.registerDevice(device1);
-			registry.registerDevice(device2);
-
-			const entries = Array.from(registry.deviceEntries());
-
-			expect(entries).toHaveLength(2);
-			expect(entries).toContainEqual(['duid-SN001', device1]);
-			expect(entries).toContainEqual(['duid-SN002', device2]);
-		});
-
-		it('should return empty iterator for empty registry', () => {
-			const entries = Array.from(registry.deviceEntries());
-
-			expect(entries).toEqual([]);
-		});
-
-		it('should support for...of loop', () => {
-			const device1 = createMockDevice('SN001');
-			const device2 = createMockDevice('SN002');
-
-			registry.registerDevice(device1);
-			registry.registerDevice(device2);
-
-			const serialNumbers: string[] = [];
-			for (const [sn, _device] of registry.deviceEntries()) {
-				serialNumbers.push(sn);
-			}
-
-			expect(serialNumbers).toContain('duid-SN001');
-			expect(serialNumbers).toContain('duid-SN002');
 		});
 	});
 
@@ -568,34 +456,6 @@ describe('DeviceRegistry', () => {
 		});
 	});
 
-	describe('devicesMap', () => {
-		it('should return the internal devices map', () => {
-			const device = createMockDevice('SN001');
-			registry.registerDevice(device);
-
-			const map = registry.devicesMap;
-
-			expect(map).toBeInstanceOf(Map);
-			expect(map.get('duid-SN001')).toBe(device);
-		});
-
-		it('should return same map instance', () => {
-			const map1 = registry.devicesMap;
-			const map2 = registry.devicesMap;
-
-			expect(map1).toBe(map2);
-		});
-
-		it('should reflect changes made through registry', () => {
-			const map = registry.devicesMap;
-
-			const device = createMockDevice('SN001');
-			registry.registerDevice(device);
-
-			expect(map.get('duid-SN001')).toBe(device);
-		});
-	});
-
 	describe('integration scenarios', () => {
 		it('should handle mixed operations correctly', () => {
 			const device1 = createMockDevice('SN001');
@@ -608,7 +468,7 @@ describe('DeviceRegistry', () => {
 			registry.registerRobot(robot2);
 
 			expect(registry.size).toBe(2);
-			expect(registry.getAllRobots()).toHaveLength(2);
+			expect(registry.robotsMap.size).toBe(2);
 			expect(registry.getDevice('duid-SN001')).toBe(device1);
 			expect(registry.getDevice('duid-SN002')).toBe(device2);
 			expect(registry.getRobot('duid-SN001')).toBe(robot1);
@@ -635,11 +495,11 @@ describe('DeviceRegistry', () => {
 			it('should allow direct map manipulation and reflect in registry', () => {
 				const device = createMockDevice('SN001');
 				const robot = createMockRobot('SN001');
-				registry.devicesMap.set('SN001', device);
+				registry['devices'].set('SN001', device);
 				registry.robotsMap.set('SN001', robot);
 				expect(registry.getDevice('SN001')).toBe(device);
 				expect(registry.getRobot('SN001')).toBe(robot);
-				registry.devicesMap.delete('SN001');
+				registry['devices'].delete('SN001');
 				registry.robotsMap.delete('SN001');
 				expect(registry.getDevice('SN001')).toBeUndefined();
 				expect(registry.getRobot('SN001')).toBeUndefined();
@@ -676,12 +536,12 @@ describe('DeviceRegistry', () => {
 			registry.registerRobot(robot);
 
 			expect(registry.size).toBe(1);
-			expect(registry.getAllRobots()).toHaveLength(1);
+			expect(registry.robotsMap.size).toBe(1);
 
 			registry.unregister('duid-SN001');
 
 			expect(registry.size).toBe(0);
-			expect(registry.getAllRobots()).toHaveLength(1);
+			expect(registry.robotsMap.size).toBe(1);
 		});
 
 		it('should support complete workflow: register -> get -> unregister -> verify', () => {

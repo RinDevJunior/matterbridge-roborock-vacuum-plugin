@@ -1,6 +1,6 @@
-import { MapInfo } from '../../application/models/MapInfo.js';
-import { RoomMap } from '../../application/models/RoomMap.js';
-import { RoomMapping } from '../../application/models/RoomMapping.js';
+import type { MapInfo } from '../../application/models/MapInfo.js';
+import type { RoomMap } from '../../application/models/RoomMap.js';
+import type { RoomMapping } from '../../application/models/RoomMapping.js';
 
 /**
  * Domain entity representing a Roborock home.

@@ -1,17 +1,17 @@
-import { AnsiLogger } from 'matterbridge/logger';
+import type { AnsiLogger } from 'matterbridge/logger';
 
-import { MessageContext } from '../models/messageContext.js';
-import { RequestMessage } from '../models/requestMessage.js';
-import { ResponseMessage } from '../models/responseMessage.js';
+import type { MessageContext } from '../models/messageContext.js';
+import type { RequestMessage } from '../models/requestMessage.js';
+import type { ResponseMessage } from '../models/responseMessage.js';
 import { MessageDeserializer } from '../protocol/deserializers/messageDeserializer.js';
 import { MessageSerializer } from '../protocol/serializers/messageSerializer.js';
-import { Client } from './client.js';
-import { AbstractConnectionListener } from './listeners/abstractConnectionListener.js';
-import { AbstractMessageListener } from './listeners/abstractMessageListener.js';
+import type { Client } from './client.js';
+import type { AbstractConnectionListener } from './listeners/abstractConnectionListener.js';
+import type { AbstractMessageListener } from './listeners/abstractMessageListener.js';
 import { ConnectionBroadcaster } from './listeners/connectionBroadcaster.js';
 import { ConnectionStateListener } from './listeners/implementation/connectionStateListener.js';
 import { OneShotResponseListener } from './listeners/oneShotResponseListener.js';
-import { ResponseBroadcaster } from './listeners/responseBroadcaster.js';
+import type { ResponseBroadcaster } from './listeners/responseBroadcaster.js';
 
 export abstract class AbstractClient implements Client {
 	public isInDisconnectingStep = false;
@@ -50,10 +50,10 @@ export abstract class AbstractClient implements Client {
 	}
 
 	public async send(duid: string, request: RequestMessage): Promise<void> {
-		this.sendInternal(duid, request);
+		await this.sendInternal(duid, request);
 	}
 
-	protected abstract sendInternal(duid: string, request: RequestMessage): void;
+	protected abstract sendInternal(duid: string, request: RequestMessage): Promise<void>;
 
 	public connect(): void {
 		if (this.connectionStateListener) {
@@ -79,8 +79,9 @@ export abstract class AbstractClient implements Client {
 		const listener = new OneShotResponseListener<T>(duid, parseFn, timeoutMs);
 		this.responseBroadcaster.register(listener);
 		try {
-			this.sendInternal(duid, request);
-			return await listener.waitFor();
+			const response = listener.waitFor();
+			const [result] = await Promise.all([response, this.send(duid, request)]);
+			return result;
 		} catch (error) {
 			this.logger.error(error instanceof Error ? error.message : String(error));
 			return undefined;

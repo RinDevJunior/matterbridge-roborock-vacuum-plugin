@@ -82,6 +82,7 @@ export class TwoFactorAuthStrategy extends BaseAuthStrategy implements IAuthStra
 
 	private async saveAuthenticationState(userData: UserData, username: string): Promise<void> {
 		userData.username = username;
+		userData.selectedRegion = this.configManager.region;
 
 		try {
 			await this.userDataRepository.saveUserData(userData);
@@ -105,6 +106,6 @@ On the plugin settings page, enter the 6-digit code next to VERIFY
 and press VERIFY (or press SEND CODE for a new one), then restart Matterbridge.
 ============================================`;
 		this.logger.notice(message);
-		this.toastMessage(message, 60 * 1000, 'warning');
+		this.toastMessage(message, 60, 'warning');
 	}
 }

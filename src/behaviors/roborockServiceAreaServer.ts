@@ -1,7 +1,7 @@
 import { MatterbridgeServiceAreaServer } from 'matterbridge';
 import { RvcOperationalState, ServiceArea } from 'matterbridge/matter/clusters';
 
-import { isActivelyCleaningOperationalState } from '../runtimes/handlers/serviceAreaHandler.js';
+import { isActivelyCleaningOperationalState } from '../core/application/areaProgress.js';
 import type { RoborockVacuumCleaner } from '../types/roborockVacuumCleaner.js';
 
 const SKIP_ALLOWED_OPERATIONAL_STATES = new Set<RvcOperationalState.OperationalState>([

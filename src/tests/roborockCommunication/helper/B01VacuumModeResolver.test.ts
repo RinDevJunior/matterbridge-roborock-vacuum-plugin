@@ -12,7 +12,7 @@ const {
 	resolveMopModeWithDistanceOff,
 } = B01VacuumModeResolver;
 
-// Match the real values in ../../behaviors/roborock.vacuum/b01/q7.ts
+// Match the real values in ../../core/domain/enums/q7.ts
 const Q7VacuumSuctionPower = {
 	Quiet: 101,
 	Balanced: 102,

@@ -1,12 +1,14 @@
 import { debugStringify } from 'matterbridge/logger';
 import { RvcCleanMode } from 'matterbridge/matter/clusters';
 
-import { CleanModeSetting } from '../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
-import { CleanSequenceType } from '../../behaviors/roborock.vacuum/enums/CleanSequenceType.js';
+import { CleanModeSetting } from '../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType } from '../../core/domain/enums/CleanSequenceType.js';
 import type { RoborockMatterbridgePlatform } from '../../module.js';
 import { getCleanModeName } from '../../share/matterStateNames.js';
 import { getCleanModeResolver } from '../../share/runtimeHelper.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
+
+const lastLoggedCleanModes = new WeakMap<RoborockVacuumCleaner, number>();
 
 export async function handleCleanModeUpdate(
 	robot: RoborockVacuumCleaner,
@@ -36,7 +38,13 @@ export async function handleCleanModeUpdate(
 		const currentCleanMode = currentCleanModeResolver.resolve(currentCleanModeSetting);
 
 		if (currentCleanMode) {
-			platform.log.notice(`Calculated current clean mode: ${getCleanModeName(currentCleanMode)}`);
+			const logMessage = `Calculated current clean mode: ${getCleanModeName(currentCleanMode)}`;
+			if (lastLoggedCleanModes.get(robot) === currentCleanMode) {
+				platform.log.debug(logMessage);
+			} else {
+				platform.log.notice(logMessage);
+			}
+			lastLoggedCleanModes.set(robot, currentCleanMode);
 			await robot.updateAttribute(RvcCleanMode.id, 'currentMode', currentCleanMode, platform.log);
 		}
 	}

@@ -5,15 +5,10 @@ import {
 	CleanModeDisplayLabel,
 	CleanModeLabelInfo,
 } from '../../../../behaviors/roborock.vacuum/core/cleanModeConfig/index.js';
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import type { HandlerContext } from '../../../../behaviors/roborock.vacuum/core/modeHandler.js';
-import {
-	CleanSequenceType,
-	MopRoute,
-	MopWaterFlow,
-	VacuumSuctionPower,
-} from '../../../../behaviors/roborock.vacuum/enums/index.js';
 import { DefaultCleanModeHandler } from '../../../../behaviors/roborock.vacuum/handlers/defaultCleanModeHandler.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
+import { CleanSequenceType, MopRoute, MopWaterFlow, VacuumSuctionPower } from '../../../../core/domain/enums/index.js';
 import { createDefaultCleanModeSettings } from '../../../../model/RoborockPluginPlatformConfig.js';
 import { RoborockService } from '../../../../services/roborockService.js';
 import { asPartial, createMockLogger } from '../../../helpers/testUtils.js';

@@ -1,8 +1,8 @@
 import { AnsiLogger } from 'matterbridge/logger';
 
+import { CleanModeSetting } from '../../../core/domain/entities/CleanModeSetting.js';
 import { CleanModeSettings } from '../../../model/RoborockPluginPlatformConfig.js';
 import { RoborockService } from '../../../services/roborockService.js';
-import { CleanModeSetting } from './CleanModeSetting.js';
 
 export interface ModeHandler {
 	canHandle(mode: number, activity: string): boolean;

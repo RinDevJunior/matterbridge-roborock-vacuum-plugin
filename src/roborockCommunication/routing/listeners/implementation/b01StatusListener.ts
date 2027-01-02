@@ -1,7 +1,7 @@
 import { AnsiLogger } from 'matterbridge/logger';
 
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { INVALID_SEGMENT_ID } from '../../../../constants/index.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
 import { DockErrorCode } from '../../../enums/index.js';
 import { OperationStatusCode } from '../../../enums/operationStatusCode.js';
 import { Q7RequestCode, Q7RequestMethod } from '../../../enums/Q7RequestCode.js';

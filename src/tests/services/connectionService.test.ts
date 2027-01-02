@@ -32,6 +32,7 @@ import type { Client } from '../../roborockCommunication/routing/client.js';
 import { ClientRouter } from '../../roborockCommunication/routing/clientRouter.js';
 import ClientManager from '../../services/clientManager.js';
 import { ConnectionService } from '../../services/connectionService.js';
+import { EmailNotificationService } from '../../services/emailNotificationService.js';
 import { MessageRoutingService } from '../../services/messageRoutingService.js';
 import { asPartial, asType, makeLocalClientStub, makeLogger, makeMockClientRouter } from '../testUtils.js';
 
@@ -91,7 +92,6 @@ describe('ConnectionService', () => {
 		return {
 			get: vi.fn().mockReturnValue(mockClientRouter),
 			destroy: vi.fn(),
-			destroyAll: vi.fn(),
 			logger: mockLogger,
 			clients: new Map(),
 		} as Partial<ClientManager> as ClientManager;
@@ -203,6 +203,31 @@ describe('ConnectionService', () => {
 			await serviceWithEmail.initializeMessageClient(mockDevice, mockUserData);
 
 			expect(mockClientRouter.registerConnectionListener).toHaveBeenCalled();
+		});
+
+		it('should register the email listener once per shared connection, and again after shutdown', async () => {
+			vi.spyOn(mockClientRouter, 'isReady').mockReturnValue(true);
+			vi.spyOn(mockClientRouter, 'isConnected').mockReturnValue(true);
+			const configManager = asPartial<PlatformConfigManager>({
+				isEmailNotificationEnabled: true,
+				emailNotificationSettings: asPartial<EmailNotificationSettings>({ smtpHost: 'smtp.example.com' }),
+			});
+			const serviceWithEmail = new ConnectionService(
+				mockClientManager as Partial<ClientManager> as ClientManager,
+				mockLogger as Partial<AnsiLogger> as AnsiLogger,
+				mockMessageRoutingService as Partial<MessageRoutingService> as MessageRoutingService,
+				configManager,
+			);
+
+			await serviceWithEmail.initializeMessageClient(mockDevice, mockUserData);
+			await serviceWithEmail.initializeMessageClient({ ...mockDevice, duid: 'second-duid' }, mockUserData);
+
+			expect(mockClientRouter.registerConnectionListener).toHaveBeenCalledTimes(1);
+
+			await serviceWithEmail.shutdown();
+			await serviceWithEmail.initializeMessageClient(mockDevice, mockUserData);
+
+			expect(mockClientRouter.registerConnectionListener).toHaveBeenCalledTimes(2);
 		});
 
 		it('should ignore battery protocol messages', async () => {
@@ -344,6 +369,61 @@ describe('ConnectionService', () => {
 		it('should handle shutdown when nothing is initialized', async () => {
 			await expect(service.shutdown()).resolves.not.toThrow();
 		});
+
+		it('should not resolve shutdown until the router and each local client disconnect resolve', async () => {
+			// Arrange
+			let resolveRouter: () => void = () => undefined;
+			let resolveLocal: () => void = () => undefined;
+			const routerDisconnect = new Promise<void>((resolve) => {
+				resolveRouter = resolve;
+			});
+			const localDisconnect = new Promise<void>((resolve) => {
+				resolveLocal = resolve;
+			});
+			const routerDisconnectMock = vi.fn().mockReturnValue(routerDisconnect);
+			const localDisconnectMock = vi.fn().mockReturnValue(localDisconnect);
+			service.clientRouter = asPartial<ClientRouter>({ disconnect: routerDisconnectMock });
+			service.localClientMap.set('test-duid', asPartial<Client>({ disconnect: localDisconnectMock }));
+			let settled = false;
+
+			// Act
+			const shutdownPromise = service.shutdown().then(() => {
+				settled = true;
+			});
+			const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+			await flush();
+
+			// Assert
+			expect(routerDisconnectMock).toHaveBeenCalledTimes(1);
+			expect(settled).toBe(false);
+
+			resolveRouter();
+			await flush();
+			expect(localDisconnectMock).toHaveBeenCalledTimes(1);
+			expect(settled).toBe(false);
+
+			resolveLocal();
+			await shutdownPromise;
+			expect(settled).toBe(true);
+		});
+
+		it('should log the error and still complete shutdown when the router disconnect rejects', async () => {
+			// Arrange
+			const error = new Error('router down');
+			service.clientRouter = asPartial<ClientRouter>({
+				disconnect: vi.fn().mockRejectedValue(error),
+			});
+			service.localClientMap.set('test-duid', asPartial<Client>({ disconnect: vi.fn().mockResolvedValue(undefined) }));
+
+			// Act
+			await service.shutdown();
+
+			// Assert
+			expect(mockLogger.error).toHaveBeenCalledWith('Error disconnecting message client:', error);
+			expect(service.clientRouter).toBeUndefined();
+			expect(service.localClientMap.size).toBe(0);
+			expect(service.deviceNotify).toBeUndefined();
+		});
 	});
 
 	describe('integration scenarios', () => {
@@ -357,6 +437,34 @@ describe('ConnectionService', () => {
 			await service.initializeMessageClient(mockDevice, mockUserData);
 
 			expect(mockClientRouter.isReady).toHaveBeenCalled();
+		});
+	});
+
+	describe('email notification connection type', () => {
+		it.each([
+			{ source: 'test-duid-123', expected: 'Local' },
+			{ source: 'mqtt-user-id-123', expected: 'MQTT' },
+		])('should label an event from $source as $expected', async ({ source, expected }) => {
+			// Arrange
+			const send = vi.spyOn(EmailNotificationService.prototype, 'send').mockResolvedValue(undefined);
+			vi.spyOn(mockClientRouter, 'isReady').mockReturnValue(true);
+			vi.spyOn(mockClientRouter, 'isConnected').mockReturnValue(true);
+			const serviceWithEmail = new ConnectionService(
+				asPartial<ClientManager>(mockClientManager),
+				asPartial<AnsiLogger>(mockLogger),
+				asPartial<MessageRoutingService>(mockMessageRoutingService),
+				asPartial<PlatformConfigManager>({
+					isEmailNotificationEnabled: true,
+					emailNotificationSettings: asPartial<EmailNotificationSettings>({ smtpHost: 'smtp.example.com' }),
+				}),
+			);
+			await serviceWithEmail.initializeMessageClient(mockDevice, mockUserData);
+			const listener = vi.mocked(mockClientRouter.registerConnectionListener).mock.calls[0]?.[0];
+			// Act
+			await listener?.onDisconnected?.(source, 'gone');
+			// Assert
+			expect(send).toHaveBeenCalledWith(`[Roborock] ${expected} connection dropped: ${source}`, expect.any(String));
+			send.mockRestore();
 		});
 	});
 });

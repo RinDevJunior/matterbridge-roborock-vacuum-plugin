@@ -1,5 +1,5 @@
-import { Q7MopRoute, Q7MopWaterFlow, Q7VacuumSuctionPower } from '../../behaviors/roborock.vacuum/b01/q7.js';
-import { VacuumSuctionPower } from '../../behaviors/roborock.vacuum/enums/VacuumSuctionPower.js';
+import { Q7MopRoute, Q7MopWaterFlow, Q7VacuumSuctionPower } from '../../core/domain/enums/q7.js';
+import { VacuumSuctionPower } from '../../core/domain/enums/VacuumSuctionPower.js';
 
 export const B01VacuumModeResolver = {
 	resolveQ7VacuumMode(suctionPower: number): number {

@@ -8,14 +8,7 @@ function unwrapRpcResult(msg: ResponseMessage): unknown {
 	return Array.isArray(dps.result) ? dps.result[0] : dps.result;
 }
 
-/** map_status >> 2; returns undefined when missing or sentinel 63 (unknown). */
-export function resolveActiveMapId(status: unknown): number | undefined {
-	if (!status || typeof status !== 'object' || !('map_status' in status)) return undefined;
-	const mapStatus = status.map_status;
-	if (typeof mapStatus !== 'number') return undefined;
-	const mapFlag = mapStatus >> 2;
-	return mapFlag !== 63 ? mapFlag : undefined;
-}
+export { resolveActiveMapId } from '../share/mapStatus.js';
 
 /** Push parser: RPC result object containing map_info[]. */
 export function parseMapInfoPush(msg: ResponseMessage): unknown {

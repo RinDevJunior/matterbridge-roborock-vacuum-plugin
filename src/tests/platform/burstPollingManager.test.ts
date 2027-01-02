@@ -1,6 +1,7 @@
 import { RvcOperationalState } from 'matterbridge/matter/clusters';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BURST_POLLING_INTERVAL_MS } from '../../constants/index.js';
 import { RoborockMatterbridgePlatform } from '../../module.js';
 import { BurstPollingManager } from '../../platform/burstPollingManager.js';
 import type { RoborockVacuumCleaner } from '../../types/roborockVacuumCleaner.js';
@@ -129,6 +130,56 @@ describe('BurstPollingManager', () => {
 
 			expect(platform.log.error).toHaveBeenCalledWith(expect.stringContaining('string error'));
 			manager.stopBurstPolling('duid1');
+		});
+	});
+
+	describe('burst tick logging', () => {
+		const TICK_MESSAGE = 'Burst polling for a specific device: duid1';
+
+		function tickLogCalls(log: RoborockMatterbridgePlatform['log'], level: 'notice' | 'debug'): unknown[] {
+			return vi.mocked(log[level]).mock.calls.filter(([message]) => message === TICK_MESSAGE);
+		}
+
+		it('should log the first tick at notice, the same state at debug, and a changed state at notice', async () => {
+			// Arrange
+			const getAttribute = vi.fn().mockReturnValue(RvcOperationalState.OperationalState.Running);
+			const robot = asPartial<RoborockVacuumCleaner>({ getAttribute });
+			const registry = createMockDeviceRegistry({}, new Map([['duid1', robot]]));
+			const platform = makePlatform({ registry });
+			const manager = new BurstPollingManager(platform);
+
+			// Act
+			manager.startBurstPolling('duid1');
+			await vi.advanceTimersByTimeAsync(BURST_POLLING_INTERVAL_MS);
+			await vi.advanceTimersByTimeAsync(BURST_POLLING_INTERVAL_MS);
+			getAttribute.mockReturnValue(RvcOperationalState.OperationalState.Paused);
+			await vi.advanceTimersByTimeAsync(BURST_POLLING_INTERVAL_MS);
+
+			// Assert
+			expect(tickLogCalls(platform.log, 'notice')).toHaveLength(2);
+			expect(tickLogCalls(platform.log, 'debug')).toHaveLength(1);
+			manager.stopAllBurstPolling();
+		});
+
+		it('should log the first tick at notice again after stop and restart', async () => {
+			// Arrange
+			const robot = asPartial<RoborockVacuumCleaner>({
+				getAttribute: vi.fn().mockReturnValue(RvcOperationalState.OperationalState.Running),
+			});
+			const registry = createMockDeviceRegistry({}, new Map([['duid1', robot]]));
+			const platform = makePlatform({ registry });
+			const manager = new BurstPollingManager(platform);
+
+			manager.startBurstPolling('duid1');
+			await vi.advanceTimersByTimeAsync(BURST_POLLING_INTERVAL_MS);
+			manager.stopBurstPolling('duid1');
+			manager.startBurstPolling('duid1');
+			await vi.advanceTimersByTimeAsync(BURST_POLLING_INTERVAL_MS);
+
+			// Assert
+			expect(tickLogCalls(platform.log, 'notice')).toHaveLength(2);
+			expect(tickLogCalls(platform.log, 'debug')).toHaveLength(0);
+			manager.stopAllBurstPolling();
 		});
 	});
 

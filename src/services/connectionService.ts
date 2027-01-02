@@ -1,20 +1,24 @@
-import { AnsiLogger } from 'matterbridge/logger';
+import type { AnsiLogger } from 'matterbridge/logger';
+import type NodePersist from 'node-persist';
 
-import { CONNECTION_RETRY_DELAY_MS, MAX_CONNECTION_ATTEMPTS } from '../constants/index.js';
-import { DeviceConnectionError, DeviceError, DeviceInitializationError } from '../errors/index.js';
-import { PlatformConfigManager } from '../platform/platformConfigManager.js';
-import { ProtocolVersion } from '../roborockCommunication/enums/index.js';
-import { LocalNetworkUDPClient } from '../roborockCommunication/local/udpClient.js';
 import {
-	Device,
-	NetworkInfoDTO,
-	Protocol,
-	RPC_Request_Segments,
-	UserData,
-} from '../roborockCommunication/models/index.js';
+	CONNECTION_RETRY_DELAY_MS,
+	LOCAL_RECONNECT_MAX_DELAY_MS,
+	LOCAL_RECONNECT_MIN_DELAY_MS,
+	MAX_CONNECTION_ATTEMPTS,
+} from '../constants/index.js';
+import { DeviceConnectionError, DeviceError, DeviceInitializationError } from '../errors/index.js';
+import type { PlatformConfigManager } from '../platform/platformConfigManager.js';
+import { ProtocolVersion } from '../roborockCommunication/enums/index.js';
+import { BackoffTimer } from '../roborockCommunication/helper/backoffTimer.js';
+import type { LocalProtocolHint } from '../roborockCommunication/local/localClient.js';
+import { LocalNetworkUDPClient } from '../roborockCommunication/local/udpClient.js';
+import type { Device, NetworkInfoDTO, UserData } from '../roborockCommunication/models/index.js';
+import { Protocol, RPC_Request_Segments } from '../roborockCommunication/models/index.js';
+import { type AbstractMessageDispatcher } from '../roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.js';
 import { MessageDispatcherFactory } from '../roborockCommunication/protocol/dispatcher/dispatcherFactory.js';
-import { Client } from '../roborockCommunication/routing/client.js';
-import { ClientRouter } from '../roborockCommunication/routing/clientRouter.js';
+import type { Client } from '../roborockCommunication/routing/client.js';
+import type { ClientRouter } from '../roborockCommunication/routing/clientRouter.js';
 import { SimpleMessageHandler } from '../roborockCommunication/routing/handlers/implementation/simpleMessageHandler.js';
 import { B01StatusListener } from '../roborockCommunication/routing/listeners/implementation/b01StatusListener.js';
 import { DeviceStatusListener } from '../roborockCommunication/routing/listeners/implementation/deviceStatusListener.js';
@@ -22,19 +26,31 @@ import { DisconnectNotificationListener } from '../roborockCommunication/routing
 import { MapInfoListener } from '../roborockCommunication/routing/listeners/implementation/mapInfoListener.js';
 import { V1StatusListener } from '../roborockCommunication/routing/listeners/implementation/v1StatusListener.js';
 import { type DeviceNotifyCallback, NotifyMessageTypes } from '../types/index.js';
-import { AreaManagementService } from './areaManagementService.js';
-import ClientManager from './clientManager.js';
+import type { AreaManagementService } from './areaManagementService.js';
+import type ClientManager from './clientManager.js';
 import { EmailNotificationService } from './emailNotificationService.js';
-import { MessageRoutingService } from './messageRoutingService.js';
+import type { MessageRoutingService } from './messageRoutingService.js';
+
+const LOCAL_PROTOCOL_KEY_PREFIX = 'localProtocol-';
 
 /** Manages device connections (MQTT and local network). */
 export class ConnectionService {
 	clientRouter: ClientRouter | undefined;
 	ipMap = new Map<string, string>();
 	localClientMap = new Map<string, Client>();
-	udpClientMap = new Map<string, LocalNetworkUDPClient>();
 	deviceNotify: DeviceNotifyCallback | undefined;
+	private udpClient: LocalNetworkUDPClient | undefined;
+	/** Vacuums still waiting for a UDP broadcast, keyed by duid. */
+	private readonly broadcastTargets = new Map<string, Device>();
+	/** Local client currently set up for each vacuum, with the IP it targets. */
+	private readonly localAttempts = new Map<string, { ip: string; client: Client }>();
+	/** Retry timers for vacuums whose IP was not yet reported by the robot. */
+	private readonly ipLookupRetries = new Map<string, BackoffTimer>();
+	/** Delay before reopening the shared UDP listener after it failed. */
+	private readonly udpReopen = new BackoffTimer(LOCAL_RECONNECT_MIN_DELAY_MS, LOCAL_RECONNECT_MAX_DELAY_MS);
 	private emailService: EmailNotificationService | undefined;
+	/** Routers that already have the email listener; all vacuums of one account share a router. */
+	private notifiedRouters = new WeakSet<ClientRouter>();
 
 	constructor(
 		private readonly clientManager: ClientManager,
@@ -42,6 +58,8 @@ export class ConnectionService {
 		private readonly messageRoutingService: MessageRoutingService,
 		private readonly configManager?: PlatformConfigManager,
 		private readonly areaManagementService?: AreaManagementService,
+		private readonly requestStatusOnUpdate?: (duid: string) => Promise<void>,
+		private readonly persist?: NodePersist.LocalStorage,
 	) {}
 
 	private getEmailService(): EmailNotificationService | undefined {
@@ -86,6 +104,8 @@ export class ConnectionService {
 		}
 
 		try {
+			const protocolHint = this.persist ? await this.loadProtocolHint(device.duid, this.persist) : undefined;
+
 			this.clientRouter = this.clientManager.get(userdata);
 			if (!this.clientRouter) {
 				throw new DeviceInitializationError(device.duid, 'Failed to get ClientRouter from ClientManager');
@@ -94,13 +114,18 @@ export class ConnectionService {
 			this.logger.debug('Initializing message client for device:', device.duid);
 
 			this.clientRouter.registerDevice(device.duid, device.localKey, device.pv, undefined);
+			if (protocolHint) this.clientRouter.setLocalProtocolHint(device.duid, protocolHint);
 			this.clientRouter.connect();
 
 			// Register email notification listener if enabled (covers both MQTT and local via shared broadcaster)
 			const emailService = this.getEmailService();
-			if (emailService) {
+			if (emailService && !this.notifiedRouters.has(this.clientRouter)) {
+				this.notifiedRouters.add(this.clientRouter);
 				this.clientRouter.registerConnectionListener(
-					new DisconnectNotificationListener(emailService, this.logger, 'MQTT'),
+					// One listener for the shared router: MQTT events are sent as `mqtt-<user>`, local ones as the duid
+					new DisconnectNotificationListener(emailService, this.logger, (source) =>
+						source.startsWith('mqtt-') ? 'MQTT' : 'Local',
+					),
 				);
 			}
 
@@ -161,7 +186,7 @@ export class ConnectionService {
 			const v1StatusListener = new V1StatusListener(
 				device.duid,
 				this.logger,
-				() => void messageDispatcher.getDeviceStatus(device.duid),
+				() => void this.refreshDeviceStatus(device.duid, messageDispatcher),
 			);
 			v1StatusListener.registerHandler(new SimpleMessageHandler(device.duid, this.logger, this.deviceNotify));
 			this.clientRouter.registerMessageListener(v1StatusListener);
@@ -206,7 +231,6 @@ export class ConnectionService {
 		// B01 devices use MQTT-only communication
 		if (device.pv === ProtocolVersion.B01) {
 			this.logger.debug(`Device: ${device.duid} uses B01 protocol, switch to use UDPClient`);
-			await this.closeUdpClient(device.duid);
 
 			const networkInfo = this.getNetworkInfoFromDeviceStatus(device);
 
@@ -224,17 +248,7 @@ export class ConnectionService {
             Continuing to listen for broadcasts.`);
 			}
 
-			const localNetworkUDPClient = new LocalNetworkUDPClient(this.logger);
-			this.udpClientMap.set(device.duid, localNetworkUDPClient);
-
-			localNetworkUDPClient.registerListener({
-				onMessage: async (duid: string, ip: string): Promise<void> => {
-					this.logger.debug(`Received UDP broadcast from device ${duid} at IP ${ip}`);
-					await this.setupLocalClient(device, ip);
-				},
-			});
-
-			localNetworkUDPClient.connect();
+			this.watchForBroadcast(device);
 			return true;
 		}
 
@@ -247,6 +261,7 @@ export class ConnectionService {
 
 			if (!networkInfo?.ip) {
 				this.logger.warn('Failed to get network info, using MQTT only for device:', device.duid);
+				this.scheduleLocalSetupRetry(device, messageDispatcher);
 				return false;
 			}
 
@@ -275,38 +290,44 @@ export class ConnectionService {
 	 * Shutdown all connections and cleanup resources.
 	 */
 	async shutdown(): Promise<void> {
-		// Disconnect main message client
-		if (this.clientRouter) {
+		// Stop retries and broadcast handling first, so nothing reconnects while closing
+		for (const retry of this.ipLookupRetries.values()) {
+			retry.reset();
+		}
+		this.ipLookupRetries.clear();
+		this.broadcastTargets.clear();
+
+		// Disconnect main message client. Cleared first so a running retry sees the shutdown.
+		const router = this.clientRouter;
+		this.clientRouter = undefined;
+		if (router) {
 			try {
-				this.clientRouter.disconnect();
+				await router.disconnect();
 			} catch (error) {
 				this.logger.error('Error disconnecting message client:', error);
 			}
-			this.clientRouter = undefined;
 		}
 
 		// Disconnect all local clients
 		for (const [duid, client] of this.localClientMap) {
 			try {
 				this.logger.debug('Disconnecting local client:', duid);
-				client.disconnect();
+				await client.disconnect();
 			} catch (error) {
 				this.logger.error(`Error disconnecting local client ${duid}:`, error);
 			}
 		}
 
-		// Close all B01 UDP clients
-		for (const duid of [...this.udpClientMap.keys()]) {
-			await this.closeUdpClient(duid);
-		}
+		await this.closeUdpListener();
 
 		// Clear all state
 		this.localClientMap.clear();
-		this.udpClientMap.clear();
+		this.localAttempts.clear();
 		this.ipMap.clear();
 
-		this.clientRouter = undefined;
 		this.deviceNotify = undefined;
+		// disconnect() removes the router's listeners, so a later start must register again
+		this.notifiedRouters = new WeakSet();
 	}
 
 	/**
@@ -317,19 +338,142 @@ export class ConnectionService {
 		return new Promise((resolve) => setTimeout(resolve, ms));
 	}
 
-	/**
-	 * Helper: Disconnect and forget the B01 UDP client for the given device, if any.
-	 * Removes the entry before disconnecting so a failed disconnect cannot leave a stale reference.
-	 */
-	private async closeUdpClient(duid: string): Promise<void> {
-		const client = this.udpClientMap.get(duid);
-		if (!client) return;
+	/** Helper: Read the hello version saved for this vacuum, and return how to save a new one. */
+	private async loadProtocolHint(duid: string, persist: NodePersist.LocalStorage): Promise<LocalProtocolHint> {
+		const key = `${LOCAL_PROTOCOL_KEY_PREFIX}${duid}`;
+		const onError = (action: string, error: unknown): void => {
+			this.logger.debug(
+				`Could not ${action} the local protocol for ${duid}: ${error instanceof Error ? error.message : String(error)}`,
+			);
+		};
 
-		this.udpClientMap.delete(duid);
+		let version: string | undefined;
 		try {
-			await client.disconnect();
+			version = (await persist.getItem(key)) as string | undefined;
 		} catch (error) {
-			this.logger.error(`Error disconnecting UDP client ${duid}:`, error);
+			onError('read', error);
+		}
+
+		const write = async (worked: string): Promise<void> => {
+			try {
+				await persist.setItem(key, worked);
+			} catch (error) {
+				onError('save', error);
+			}
+		};
+		return { version, save: (worked: string) => void write(worked) };
+	}
+
+	/**
+	 * Helper: Refresh device status after a robot message, through polling when it is wired.
+	 */
+	private async refreshDeviceStatus(duid: string, messageDispatcher: AbstractMessageDispatcher): Promise<void> {
+		try {
+			await (this.requestStatusOnUpdate ? this.requestStatusOnUpdate(duid) : messageDispatcher.getDeviceStatus(duid));
+		} catch (error) {
+			this.logger.error(`Failed to get device status for ${duid}:`, error);
+		}
+	}
+
+	/** Helper: Wait for a UDP broadcast from this vacuum, on the one shared listener. */
+	private watchForBroadcast(device: Device): void {
+		// shutdown() clears the router first; a late caller must not reopen the listener
+		if (!this.clientRouter) return;
+
+		this.broadcastTargets.set(device.duid, device);
+		this.openUdpListener();
+	}
+
+	/** Helper: Open the shared UDP listener if a vacuum still waits for a broadcast. */
+	private openUdpListener(): void {
+		if (!this.clientRouter || this.udpClient || this.broadcastTargets.size === 0) return;
+
+		const udpClient: LocalNetworkUDPClient = new LocalNetworkUDPClient(this.logger, () =>
+			this.onUdpListenerFailed(udpClient),
+		);
+		udpClient.registerListener({
+			onMessage: (duid: string, ip: string): Promise<void> => this.onBroadcast(duid, ip),
+		});
+		// Set before connect(), which can report a failure at once
+		this.udpClient = udpClient;
+		udpClient.connect();
+	}
+
+	private onUdpListenerFailed(udpClient: LocalNetworkUDPClient): void {
+		if (this.udpClient !== udpClient) return;
+		this.udpClient = undefined;
+		if (!this.clientRouter || this.broadcastTargets.size === 0) return;
+		this.udpReopen.schedule(() => this.openUdpListener());
+	}
+
+	private async onBroadcast(duid: string, ip: string): Promise<void> {
+		this.udpReopen.reset();
+		if (!ip) return;
+		const device = this.broadcastTargets.get(duid);
+		if (!device) return;
+
+		const attempt = this.localAttempts.get(duid);
+		if (attempt?.client.isReady()) {
+			await this.unwatchBroadcast(duid);
+			return;
+		}
+		// The client for this address is connecting or retrying on its own
+		if (attempt?.ip === ip) return;
+
+		this.logger.debug(`Received UDP broadcast from device ${duid} at IP ${ip}`);
+		await this.setupLocalClient(device, ip);
+	}
+
+	/** Helper: Stop waiting for this vacuum and close the listener when none is left. */
+	private async unwatchBroadcast(duid: string): Promise<void> {
+		if (!this.broadcastTargets.delete(duid)) return;
+		if (this.broadcastTargets.size === 0) {
+			await this.closeUdpListener();
+		}
+	}
+
+	private async closeUdpListener(): Promise<void> {
+		this.udpReopen.reset();
+		const udpClient = this.udpClient;
+		if (!udpClient) return;
+
+		this.udpClient = undefined;
+		try {
+			await udpClient.disconnect();
+		} catch (error) {
+			this.logger.error('Error disconnecting UDP client:', error);
+		}
+	}
+
+	/** Helper: Retry a local setup that failed because the robot did not report its IP. */
+	private scheduleLocalSetupRetry(device: Device, messageDispatcher: AbstractMessageDispatcher): void {
+		const retry =
+			this.ipLookupRetries.get(device.duid) ??
+			new BackoffTimer(LOCAL_RECONNECT_MIN_DELAY_MS, LOCAL_RECONNECT_MAX_DELAY_MS);
+		this.ipLookupRetries.set(device.duid, retry);
+		retry.schedule(() => void this.retryLocalSetup(device, messageDispatcher));
+	}
+
+	private async retryLocalSetup(device: Device, messageDispatcher: AbstractMessageDispatcher): Promise<void> {
+		const router = this.clientRouter;
+		if (!router) return;
+
+		try {
+			const networkInfo = await messageDispatcher.getNetworkInfo(device.duid);
+			if (this.clientRouter !== router) return;
+
+			if (!networkInfo?.ip) {
+				this.scheduleLocalSetupRetry(device, messageDispatcher);
+				return;
+			}
+
+			this.ipLookupRetries.delete(device.duid);
+			await this.setupLocalClient(device, networkInfo.ip);
+		} catch (error) {
+			this.logger.error(`Failed to retry local setup for device ${device.duid}:`, error);
+			if (this.clientRouter === router) {
+				this.scheduleLocalSetupRetry(device, messageDispatcher);
+			}
 		}
 	}
 
@@ -349,6 +493,7 @@ export class ConnectionService {
 				return false;
 			}
 
+			this.localAttempts.set(device.duid, { ip, client: localClient });
 			localClient.connect();
 			await this.waitForConnection(() => localClient.isReady());
 
@@ -356,6 +501,7 @@ export class ConnectionService {
 
 			this.ipMap.set(device.duid, ip);
 			this.localClientMap.set(device.duid, localClient);
+			await this.unwatchBroadcast(device.duid);
 			this.logger.debug(`Local connection established for device ${device.duid} at ${ip}`);
 			return true;
 		} catch (error) {

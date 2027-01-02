@@ -29,7 +29,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Config mirror (`configMigration.ts`, Dec 26):** `mirrorOldSettings` copies new values back to old paths (`SETTINGS_MIRRORS`); hidden `oldSettingsCopied` marker stops step 2 re-running.
 - Conditional settings use `dependencies` + `if/then` inside their schema section (`cleanModes`, `email`, ...); there is no master "advanced" switch.
 - **Agent frontmatter:** `effort`/`maxTurns` after `color`, before `tools`; `tools` MUST be a comma-separated string — YAML block lists silently fail and the subagent falls back to Read/Write/Edit/Bash only.
-- **Subagent toolsets (macOS, Jul 10 2026):** native `Glob`/`Grep` absent from Task subagents — use `mcp__glob-grep__*`. `LSP` only reachable via deferred ToolSearch in wildcard-tools subagents — don't rely on it in agent definitions.
+- Connection listener events carry `mqtt-<user>` for MQTT and the duid for local.
 - **Mode enum name lookup (Oct 18, 2026):** `cleanModeUtils.ts` resolves `MopWaterFlow[str]`/`MopRoute[str]` by member NAME, so new members (Min/Max/Extreme/SmartWater/DeepPlusCn) now accept those config strings instead of falling back.
 - **format:ci rewrites files:** it reflows edited code (e.g. `(x) =>` arrows, wrapped args); re-Read the file before any further edit.
 - **Subagent task tracking:** `TaskCreate`/`TaskUpdate`/`TodoWrite` never reach Task subagents (Jul 10 2026) — don't list in frontmatter; EM tracks steps in main session, subagents report plain text.
@@ -42,48 +42,52 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- Architectural and design decisions with rationale -->
 
-- Settings restructure: 8 sections, no master switch; step 2 gated = master AND old; no schema `default` on moved keys.
-- Downgrade (Dec 26): mirrorOldSettings copies back at first start and on saves (saveConfig/onConfigChanged, only with oldSettingsCopied marker), never on normal starts.
-- `RoboticVacuumCleanerOptions.progress` exists only on the options-object ctor (positional is deprecated); min Matterbridge = 3.10.14. npm `dev` build 20261002-6a30fb3 predates PR #643 (no skipArea/progress) — wait for npm 3.10.12.
-- `dss` `isUpdownWaterReady` (bits 0-1) is unreliable on real hardware (dss=2729 → Error while idle, no other error): excluded from `hasError()`/`DSS_FIELD_PRIORITY` (Jul 22, 2026), still parsed. python-roborock parses nothing at bits 0-1 (`v1_containers.py:277-278` is `hatch_door_status`, bits 12-14).
-- Q10 reconnect race fix (Sep 20, 2026): `AreaManagementService.pendingQ10RoomResolution` cache (30s TTL) filled on silent-failure branches of `resolveAreaFromCleaningInfo`; retried via `deviceConfigurator.ts` `registerAreasListener` callback → `PlatformRunner.updateRobotWithPayload` (single subscriber; see `workspace/q10-room-resolution-race-fix/plan.md`).
-- Persist-cleaning-state (Oct 12, 2026, planned): `platform.cleaningRunStateStore` exists only when flag ON; after restart seed mirror flag true + `activeMapId`, confirm-or-discard on first update; validate by `mapId:areaId:roomId` fingerprint (areaIds positional). See `workspace/feature-persist-cleaning-state/plan.md`.
-
-- Filter monitoring (Sep 23, 2026 plan): `matterbridge@^3.10.9` already has built-in `MatterbridgeEndpoint.createDefaultHepaFilterMonitoringClusterServer()` (`@matterbridge/core` `matterbridgeEndpoint.js:1270`) — call directly, no `addClusterServer(HepaFilterMonitoringServer.with(...))` needed. Reset hook is `addCommandHandler('HepaFilterMonitoring.resetCondition', ...)` (distinct key from bare `'resetCondition'`), same `configureHandler` pipeline as IDENTIFY/PAUSE/etc.
-- Filter monitoring config flag (Sep 25, 2026 addendum): opt-in `advancedFeature.settings.enableFilterMonitoring` (default `false`) gates cluster creation + reset-command + consumable polling. Gates at: `roborockVacuumCleaner` line 280 (AND with `isV1Device`), stored as `private readonly supportsFilterMonitoring` field, reset handler at line 226, consumable polling in `roborockService.activateDeviceNotify`. Follows exact pattern of `enableLiveMapUpdates`/`enableEstimatedEndTime`.
-- Consumable/filter-life DPs exist in the wire protocol but are unread: V1 `Protocol.ts` has `main_brush_work_time=125`/`side_brush_work_time=126`/`filter_work_time=127`; Q10 `Q10RequestCode.ts` mirrors them (125-127) + `reset_filter=22` etc — `b01StatusListener.ts`/`V10MessageDispatcher.ts` never read/request them. Rated-life constants (main brush 300h, side 200h, filter 150h, sensor 30h) confirmed by 2 independent reference repos (python-roborock `const.py`, ioBroker `V1ConsumableService.ts`). Q10's DP unit (percent vs elapsed-seconds) is only medium-confidence — no real capture disambiguates.
 - Q7 has zero brush/filter/consumable data source at any layer (`Q7RequestCode.ts` string-prop system, no numeric DPS keyspace) — permanent exclusion for any consumable-monitoring feature, not a gap to fill later.
-- Filter monitoring → Q10 (Nov 4, 2026 plan): `ConsumableStatus` gets optional `filterConditionPercent` (DP127 `filter_life`, assumed already a 0-100 percent, not elapsed-sec like V1) + `resolveFilterConditionPercent()` merges both shapes; gate widened to `isV1Device||isQ10Device`. DP127/DP22 semantics unverified on real hardware — see `workspace/filter-monitoring-q10/plan.md`.
+- Settings popup (Jan 2, 2027): `PlatformConfigManager.username` returns the trimmed email; `loadUserData` compares both sides trimmed. Saved config and login are not rewritten.
+- Log privacy (Jan 2027, planned): secrets redacted by key name always (`share/logSafety.ts`); `sanitizeSensitiveLogs` covers personal data only; `FilterLogger` level-gates (delegate, global callback, log file).
+- Send/poll (Jan 2027): `PollingService` gates `get_status` (2.5s; push-triggered deferred, not dropped).
+  Startup (planned): handlers on → home data → polling + one immediate status/filter read, so live wins over cloud.
+- Local reconnect (Jan 2027, planned): one `BackoffTimer` loop in `LocalNetworkClient`, stopped only by `disconnect()`; ping check just drops. One shared UDP listener in `ConnectionService`.
+- Startup state (Jan 1, 2027): at startup the live read supplies the state; home data supplies only error, battery and clean mode. A vacuum that does not answer stays "Docked".
+- Startup waits (Jan 2027, planned): parallel only for local connect + serial (areas/registration stay sequential); hello hint = proven `localProtocol-<duid>` only, not `pv`.
+- Startup maps (Jan 2027, planned): save raw room mapping per map (`mapRooms-<duid>`, `add_time`); switch only when idle and
+  unknown/re-saved, confirm via `map_status` before reading. Empty room reply = maybe timeout, never save.
+- Email presets (Jan 2027, planned): `SMTP_PROVIDER_PRESETS` overrides host/port/TLS on read, never saved; schema hides them
+  with a nested `if` in `email` (keep every field in its `ui:order`). RJSF 6.11.1 keeps hidden nested values.
+- Login popup (Jan 2, 2027, planned): region `AUTO` asks four servers; `userData.selectedRegion` keeps logins after
+  Confirm rewrites region; `platform/loginSchema.ts` shows "Logged in" only for a token that worked this run.
 
 ## Test Patterns
 
-- **Lint-driven test fixes (Dec 26, 2026):** wrap object literals reported as matter structs in `new <NS>.<Class>(...)`; `asPartial<T>` for other classes; `asType<Enum|number>` for enum casts. `StatusChangeMessage` ctor is positional, use `asPartial`.
-- **Command-handler wrapper tests (Oct 18, 2026):** `vi.spyOn(vacuum,'addCommandHandler')` pre-configureHandler, then invoke `mock.calls` handler with `asType<CommandHandlerPayload>`; `describeCommandSender` returns exact strings (no regex on PASE parens).
-- **selectAreas same-list no-op tests (Oct 18, 2026):** `spyOnParentSelectAreas(server)` helper; `it.each` objects with `$label`. Mocked super never writes, so no-op guards also need `setProgress`/`trySwitchMap` not-called asserts.
-- **Select-key tests (Dec 31, 2026):** `makeDevice` in deviceDiscovery.test sets `serialNumber` not `sn`; use `Object.assign(makeDevice(...), { sn })`. Configurator no-serial case selects `'mock-serial'` (testUtils `getSerialNumber`).
-- **Settings-validation tests (Dec 2026):** schema read via `fs` (ajv not a direct dep, skip). Private `platform['snackbarMessage'] = vi.fn()` (`vi.spyOn` type-fails). No `String()` on string mock args (lint).
-- **Legacy-key migration tests (Dec 2026, settings-actions):** `migrateLegacySwitches` deletes keys, so assert with `Object.hasOwn(x ?? {}, key)` — `not.toHaveProperty` throws on undefined parents. Module tests mutate `platform.config` via `asType<RoborockPluginPlatformConfig>`.
-- **selectAreas/skipArea progress (Oct 16, 2026):** writes go via `this.state.progress`/`currentArea` (no `updateAttribute`); assert `updateAttribute` calls filtered by attr name, read state via `server['state']`.
-- **Factory-built platform tests (config migration):** use `initializePlugin` + `setReadOnlyProperty(p,'log',…)`, stub `saveConfig` (BroadcastChannel). Legacy keys must be set BEFORE construction.
+- **Coverage gaps (Jan 1, 2027):** run `--coverage.reporter=json` and list zero `b`/`s` entries per file; debug-body asserts use `stringContaining('deserialized body')` because `debugStringify` adds ANSI codes. No report file is written if any test fails.
+- **Reconnect/backoff tests (Jan 1, 2027):** fake timers; detect a new socket via `globalThis.mockSocketQueue` length; `advanceTimersByTimeAsync(0)` after each emit. `vi.fn<() => void>()` for `BackoffTimer` tasks.
+- **Shared-UDP/IP-lookup tests (Jan 1, 2027):** `udpStub.registerListener` mock arg 0 is the listener; with `isReady` false, call `onMessage` without await, then `vi.runAllTimersAsync()`. `vi.getTimerCount()` proves no leftover retry.
+- **Outage-report tests (Jan 1, 2027):** `onDisconnected` spy once per outage; a retry socket needs `emit('connect')` + `advanceTimersByTimeAsync(0)` before `isReady()`. Stale events after `disconnect()` emit on the old socket.
+- **Startup-read tests (Jan 1, 2027):** mock objects need `requestStatusOnUpdate` + `requestConsumableStatusOnce`; order asserts use `mock.invocationCallOrder[0]`; `vi.waitFor` for a logged rejection.
 
-- **Schema-shape tests (Dec 2026):** `schemaShapeLock.test.ts` walks properties/items/dependencies then/else/allOf/$ref (skips `if`) and compares sorted `path: type` lines.
-- **Legacy-to-new settings fixtures (Dec 2026):** spread `...createDefaultSettingsSections()` and override one section (`homeApp: { ...defaults.homeApp, x }`); `as RoborockPluginPlatformConfig` casts need the full section shape.
+- **Phase 1 frame/throttle tests (Jan 1, 2027):** `consume` mock on ChunkBuffer; `vi.advanceTimersByTime(9_999)` then `1` proves the 10 s gap; `delete mock.method` tests the optional-method path.
+
+- **Shared-stub identity (Jan 1, 2027):** `udpStub` is one object per `new`; stale-client guards need `mockImplementationOnce` returning a distinct client. Floor mocks need different rooms per map id.
+- **Nested then schema tests (Jan 2, 2027):** fields under `dependencies.X.then.then.properties` need a recursive `then` in the test interface; `findSetting`-style helpers must look one level deeper.
+- **Literal unions in it.each (Jan 2, 2027):** write `provider: 'gmail' as const`; a plain string fails TS2322 when assigned to a typed config field.
+- **Real shipped schema in picker tests (Jan 2, 2027):** `JSON.parse(readFileSync(path.join(process.cwd(), '<name>.schema.json')))` into `unknown`, then `asType<PlatformSchema>`. Protocol fixtures: `'1.0'`/`'L01'` = V1, `'B01'`+`ss..` = Q10, `'B01'`+`sc..` = Q7.
 
 ## Common Pitfalls
 
 <!-- Things to avoid — bugs found, anti-patterns, footguns -->
 
-- Prettier (`format:ci`) rewraps `fn({` into `fn(\n\t{`, so multi-line Edit anchors fail after a format run; re-Read before editing.
-- `lint:fix(:ci)` with `matterbridge` unlinked auto-deletes valid type assertions (Dec 27, 2026); run `npm link matterbridge` first, and check `git diff` if it already ran.
-- `handleCleaningWithoutInfo`'s `selectedAreas[0]` pin (`serviceAreaHandler.ts:311`) reuses last-known `currentArea` first (PR #150) — sole call site of that read; re-verified Aug 3 against real-S8 log (34/34). `AreaManagementService.lastKnownAreaCache` never existed in `src/` — don't rely on it.
-- Picker key is the serial number (`setSelectDevice(sn || duid)`); a duid key makes Matterbridge list the vacuum twice (Dec 31, 2026). `isDeviceAllowed` accepts serial or duid, never empty entries.
-- `errorStateHandler.ts` `handleErrorOccurred` (fixed Sep 13 2026): `!includeDockStationStatus` guard did bare `return;` without clearing `operationalError`, sticking a vacuum `errorStateId` forever. Fix: `buildOperationalError` helper clears before early return; `errorStateDetails` on all writes.
-- `format:ci` reflows edited files mid-task (Nov 4): Edit anchors on wrapped lines fail; re-Read before further edits. Q10 `// #endregion` comments use one tab.
-- B01/Q10 currentArea (Sep 20, 2026): `resolveAreaFromCleaningInfo`/`RoomIndexMap.getAreaId` (`serviceAreaHandler.ts:392-444`) has no V1-only gate; `B01StatusListener.tryHandleQ10Push` now fills `cleaningInfo.segment_id` from `common_request`(101)→`clean_expand`(91)→`room_id_list`. No handler changes.
-- vitest 4 `vi.mock` constructor fakes: use `vi.fn(function () { return obj; })`, not arrow impls (`new` fails). `vi.fn<Fn>()` for typed toast/restart mocks (`.mock` access). `platform.log` is a FilterLogger: `vi.spyOn(platform.log, 'debug')`.
-
-- The constructor fills missing sections, so test fixtures on the old layout still pass while their settings are ignored.
+- **node-persist before first start (Jan 2, 2027):** `persist.init()` only runs in `onStart`; buttons before that throw in `setItem`. Use memoised `initStorage()`, never a second `init()`.
+- Picker option lists are `items.enum` + `ui:enumNames` on the list (Jan 2, 2027): zip both arrays in tests; `items.oneOf` asserts now read `undefined`.
+- **`getSchema` in module tests (Jan 2, 2027):** Matterbridge 3.11.9 `getSchema` times out after 250 ms per try (`onStart` via `loginSchema.publish`); unstubbed it fails under fake timers. Stub it to resolve `undefined`.
 - matter.js structs: build with `new <Cluster>.<Struct>(...)`; a direct `this.state.x =` write keeps class instances by reference (`structuredClone` first), `updateAttribute` copies.
+- Axios interceptor tests: authClient registers its request interceptor in private `apiForUser`, iotClient in the constructor; read the error handler as arg 2 of `request.use` mock calls.
+- `redactSecrets` matches exact key names only and does not walk an `Error`'s `cause`/`metadata` or a `Map`; redact at the call site for new secret shapes.
+- **Emit on a socket not yet created throws** (no `error` listener): advance the timer to the retry first so the queued socket exists. Check `mockSocketQueue` length to confirm.
+
+- **regionUrls mocks (Jan 2, 2027):** a `vi.mock` of `regionUrls.js` with only `getBaseUrl` throws for region `AUTO`; add `REGION_URLS` (`getLookupUrls` reads it).
+- V10 `getRoomMap` returns `[]` on timeout, so an empty answer never proves a floor has no rooms.
+- Cached login: `refreshToken` makes no server call and `UserData` has no expiry; a rejected token fails at `getHomeDetail`,
+  userData kept. Matterbridge logs button `value` (notice) and the whole ws message (debug).
 
 ## Tooling & Environment
 
@@ -91,17 +95,21 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 - **TS 7 + oxlint (Dec 27, 2026):** ESLint is gone, rules live in `.oxlintrc.json` (`// oxlint-disable`); run `npm link matterbridge` after any npm install, or type-aware lint reports false errors.
 - **TS 7 language server (Dec 27, 2026):** after a TS 6→7 install, a running server reports "Cannot find name 'Promise'"; restart the TS server, the tsconfig is fine.
-- **Edit tab counts (Dec 26):** Edit fails silently on wrong tab depth; check with `grep -n '...' file | od -c` before retrying, and anchor on unique text.
 - Windows CRLF checkout: `format:ci` rewrites ~400 files to LF, shown as `M` in `git status` with no content diff (`git diff --numstat` lists real changes).
 - `*:ci` scripts must avoid raw POSIX shell syntax (`>/dev/null`, `;` chaining) — npm defaults to cmd.exe on Windows and it can't parse them; wrap in a node script instead (see `scripts/run-test-summary.mjs`).
 - `release-comment.mjs` `isReleasePr` skips `release/*` heads, dev→main PRs and version-only titles (#164 false positive fixed). Workflow `if:` must check `github.event_name` — `null == false` is true on dispatch.
+- `lint:fix:ci` `no-base-to-string`: `String(x)`/template on an `unknown` field fails lint; narrow the field type first (e.g. `string | number`).
+- Keep the `vitest (24.x, <os>)` and `coverage` job names; skip with step-level `if`, not job-level, so required checks still report.
+- `import/no-cycle` (oxlint) ignores `import type`. `oxlint -A all ... --fix` also strips `oxlint-disable` comments it sees as unused: check the diff.
+- Matterbridge 3.11.9 calls `onShutdown` only after `onStart` resolved (`pluginManager.shutdown`); during startup only SIGINT/SIGTERM reach us, then `process.exit`.
+- `format:ci` fixes files in place and reports `FORMAT: N file(s)`; it is not a PASS until a second run prints `FORMAT PASS` (same after `lint:fix:ci`).
 
 ## Module Notes
 
 <!-- Notes about specific modules, non-obvious behaviors -->
 
-- `roomNameNormalizer.ts` (b01): pure module, no imports. `normalizeB01RoomName(roomName, roomTypeId?, roomId?)` returns non-empty; callers may still chain `|| fallback`. `rr_other` (typeId 0) always resolves to `Room ${roomId}`.
-- Q10 map format: python-roborock's `lz4_block_decompress` (`b01_q10_map_parser.py:190-237`) is a hand-rolled zero-dep LZ4 _block_-format decoder, NOT a call into the Python `lz4` package — no size param, decodes until input exhausted.
+- Matterbridge popup (3.11.9): `buttonSave` saves the values from popup open (no validation); snackbar `timeout` is in seconds;
+  a plugin `saveConfig` does not refresh the plugin list, so a reopened popup is stale until page reload.
 - ioBroker's Q10 parser lives at `ioBroker.roborock/src/lib/map/q10/Q10YxMapParser.ts` (not `b01/`) — a structurally different "YxMap" format (28-byte header, version/pixLen/pixLzLen fields) vs python-roborock's `01 01`+offset-27/29 layout; only LZ4-block-format + big-endian u16 width/height are cross-corroborated.
 - Q10 fix: `b01MapParser.ts.parseRoomsFromEncryptedBinary` routes `0x01 0x01` payloads to `b01Q10MapParser.ts`/`lz4BlockDecompressor.ts` (zero-dep); Q7 AES+zlib untouched. `0x02 0x01` trace packets → `b01Q10TraceParser.ts` (`parseQ10TracePacket` → `B01MapInfo.currentPose` = last point; rooms/mapId/roomMatrix empty).
 - `0x02 0x01` = python-roborock `Q10TracePacket` (10B header + i16be x/y pairs, position = last point); not in ioBroker. Real Q10 S5+: 598B active vs 7076B full map; live-validated. `mapInfoListener.ts`/`roomMatrixResolver.ts` needed no changes; area wiring out of scope.
@@ -109,6 +117,10 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - Matterbridge loads config+schema for disabled/failed plugins too: a migrated property must have no schema `default` (saving the settings page would fill it before the step runs).
 - Matterbridge settings UI reads `ui:*` only via `properties`/`items`/`allOf` entries, not `then`/`else`/`dependencies`; keys absent from schema are kept on Save.
 - Battery pipeline (Nov 6, 2026, bug investigation — no fix needed): `batteryStateHandler.ts:22` `batPercentRemaining = batteryLevel*2` is spec-correct (Matter half-percent 0-200); confirmed in real log (94%→75%, 20 clean writes, exact math, no errors). Endpoint default is hardcoded 80% in `@matterbridge/core` `roboticVacuumCleaner.js:47`, not 100 — not the "stuck 100%" source. If reported again, suspect Apple Home's own battery-tile client cache, not this plugin; see `workspace/battery-percent-stuck-100-apple-home/answer.md`.
+- Vacuum dropdown (Jan 2027): `platform/vacuumPickerSchema.ts` rewrites the schema; every saved entry needs one option. `selectFrom` only works top-level.
+  Implemented: list = `items.enum` + `ui:enumNames` on the property (title/box needs `uniqueItems`); name picker uses `oneOf` in the array item; model-only toggles hidden unless on.
+- Settings popup (Jan 2027): Confirm writes the old form region over what VERIFY / LOG IN saved, so `userData.selectedRegion`
+  also keeps a login (`savedLoginRegions`). `platform/loginSchema.ts` owns `properties.authentication` at runtime.
 
 ## Open Questions
 

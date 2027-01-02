@@ -4,22 +4,26 @@ import type { AnsiLogger } from 'matterbridge/logger';
 import { debugStringify } from 'matterbridge/logger';
 import NodePersist from 'node-persist';
 
+import { getLookupUrls } from '../initialData/regionChoice.js';
 import { getBaseUrl } from '../initialData/regionUrls.js';
 import { RoborockAuthenticateApi } from '../roborockCommunication/api/authClient.js';
 import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
 import type { Device } from '../roborockCommunication/models/index.js';
 import { RoborockService } from '../services/roborockService.js';
 import { isSupportedDevice } from '../share/helper.js';
+import { redactSecrets, summarizeDevice } from '../share/logSafety.js';
 import { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
 import { DeviceRegistry } from './deviceRegistry.js';
 import { PlatformConfigManager } from './platformConfigManager.js';
 import { getOrCreateSessionId } from './sessionIdStore.js';
+import { publishVacuumPicker } from './vacuumPickerSchema.js';
 
 /**
  * Handles device discovery: authentication, API calls, and device filtering.
  */
 export class DeviceDiscovery {
 	public roborockService: RoborockService | undefined;
+	public devices: Device[] = [];
 
 	public constructor(
 		private readonly platform: MatterbridgeDynamicPlatform,
@@ -28,6 +32,7 @@ export class DeviceDiscovery {
 		private readonly getPersistanceStorage: () => NodePersist.LocalStorage,
 		private readonly toastMessage: WssSendSnackbarMessage,
 		private readonly log: AnsiLogger,
+		private readonly onLoginWorked: () => Promise<void> = () => Promise.resolve(),
 	) {}
 
 	public async discoverDevices(): Promise<boolean> {
@@ -47,11 +52,13 @@ export class DeviceDiscovery {
 		const axiosInstance: Pick<axios.AxiosStatic, 'create'> = axios.default ?? axios;
 		const region = this.configManager.region;
 		const baseUrl = getBaseUrl(region);
-		this.log.debug(`Using region: ${region} (${baseUrl})`);
+		const lookupUrls = getLookupUrls(region);
+		this.log.debug(`Using region: ${region} (${lookupUrls ? 'automatic lookup' : baseUrl})`);
 
 		this.roborockService = new RoborockService(
 			{
-				authenticateApiFactory: (_, url) => new RoborockAuthenticateApi(this.log, axiosInstance, sessionId, url),
+				authenticateApiFactory: (_, url) =>
+					new RoborockAuthenticateApi(this.log, axiosInstance, sessionId, url, lookupUrls),
 				iotApiFactory: (_, ud) => new RoborockIoTApi(ud, this.log, axiosInstance),
 				refreshInterval: this.configManager.refreshInterval,
 				baseUrl,
@@ -69,11 +76,20 @@ export class DeviceDiscovery {
 			return false;
 		}
 
-		this.log.debug('Initializing - userData:', debugStringify(userData));
+		this.log.debug('Initializing - userData:', debugStringify(redactSecrets(userData)));
 		const devices = await this.roborockService.listDevices();
-		this.log.notice('Initializing - devices: ', debugStringify(devices));
+		await this.onLoginWorked();
+		this.log.notice('Initializing - devices: ', devices.map((d) => summarizeDevice(d)).join('; '));
 
 		this.registerSelectableDevices(devices);
+		this.devices = devices;
+		await publishVacuumPicker(
+			this.platform,
+			devices,
+			this.configManager.whiteList,
+			this.log,
+			this.configManager.rawConfig,
+		);
 
 		this.log.notice('Whitelist entries: ', debugStringify(this.configManager.whiteList));
 

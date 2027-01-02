@@ -4,6 +4,385 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — PR 239 merged; to_do T107, T111, T112, T114–T117, T119 marked merged
+
+`workspace/to_do.md` — merged items marked `[x]` with remaining checks kept open; T112 "never written to config" corrected. Not committed.
+
+---
+
+## 2027-01-02 — Five review findings on the settings popup work (branch feat/settings-popup-enhancements, uncommitted)
+
+**Task:** Fix five review findings before PR 239 is merged.
+**Changes:**
+
+- `src/roborockCommunication/api/authClient.ts` — region lookup sends no token; saved login asks its own region's server first
+- `src/platform/authActionHandler.ts` — LOG IN uses only the form password when the form is sent
+- `src/module.ts` — Gmail/iCloud host, port and TLS are saved to the config, so a downgrade keeps them
+- `matterbridge-roborock-vacuum-plugin.schema.json` — vacuum list description no longer repeats the title
+
+**Outcome:** format, lint and type check pass. `test:ci`: one expected failure (`authActionHandler.test.ts`, config password fallback with a form); tests to be updated by the test-writer.
+
+---
+
+## 2027-01-02 — Settings popup work committed in PR 239 (branch feat/settings-popup-enhancements)
+
+**Task:** Record that the settings popup work (T107, T111, T112, T114–T117) is committed in one PR into dev, and add the wiki follow-up.
+**Changes:**
+
+- `workspace/to_do.md` — T107, T111, T112, T114–T117 point to PR 239 and stale "commit" items removed; T118 added (wiki still documents the old `pluginConfiguration`/`advancedFeature.settings` sections and Code-Structure lacks the new files; revisit before the next release)
+- `workspace/claude_history.md` — this entry
+- `wiki/` — Configuration-Domain, Email-Notifications and Authentication-Flow refreshed for these changes (by the user's wiki step; not edited by the Documenter); wiki push pending
+
+**Outcome:** Items stay `[~]` until PR 239 is merged. Live checks from the earlier entries still apply; real Roborock login and real Gmail/iCloud send remain open (T113, T117). No memory notes.
+
+---
+
+## 2027-01-02 — Settings popup group C: Logged in as, automatic region, LOG IN button (branch feat/settings-popup-login, uncommitted, unmerged, stacked on six unmerged branches)
+
+**Task:** Login section shows "Logged in as ...", region "Automatic" finds the account's region, LOG IN button for the password method (items 4, 5, 6 of `workspace/rjsf-settings-ui/answer.md`).
+**Changes:**
+
+- `src/platform/loginSchema.ts` (new) — "Logged in as" only for a token that worked this run; hides login steps
+- `src/initialData/regionChoice.ts` (new) — region "Automatic" asks US, EU, CN, RU
+- `src/services/authentication/savedLoginRegions.ts` (new) — returned region saved
+- `src/roborockCommunication/api/authClient.ts`, `src/roborockCommunication/models/userData.ts` — region lookup and stored region
+- `src/services/authentication/PasswordAuthStrategy.ts`, `TwoFactorAuthStrategy.ts`, `UserDataRepository.ts` — saved region used on login
+- `src/platform/authActionHandler.ts`, `src/module.ts` — LOG IN button wiring
+- `matterbridge-roborock-vacuum-plugin.schema.json` — login section and LOG IN row
+- `src/tests/platform/loginSchema.test.ts`, `src/tests/initialData/regionChoice.test.ts`, `src/tests/services/authentication/savedLoginRegions.test.ts`, `src/tests/roborockCommunication/api/authClient.region.test.ts` (new); existing auth, module and schema tests updated
+
+**Outcome:** Reviewer APPROVE. `test:ci` passed. Not tried against real Roborock servers or in the live popup. Known limit: a cleared password field may fall back to the saved password (unverified). Uncommitted, unmerged. to_do T117 `[~]`; T110 items 4, 5, 6 moved there.
+
+---
+
+## 2027-01-02 — Settings popup group B: vacuum list, vacuum names, vacuum-aware settings (branch feat/settings-popup-vacuum-aware, uncommitted, unmerged, stacked on five unmerged branches)
+
+**Task:** Vacuum list title and box, pick vacuums by name, hide settings that do not fit the user's vacuums (items 13, 9, 7 of `workspace/rjsf-settings-ui/answer.md`).
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — vacuum list as enum with `ui:enumNames` (title and box); per-vacuum model name rows pick by vacuum name; V1/Q10-only toggles hidden unless on or unknown
+- `src/platform/vacuumPickerSchema.ts` — enum and names built from the vacuums
+- `src/platform/deviceDiscovery.ts` — vacuum name and model data for the picker
+- `src/module.ts` — picker wiring
+- `src/tests/platform/vacuumPickerSchema.test.ts`, `src/tests/platform/deviceDiscovery.test.ts`, `src/tests/module.vacuumPicker.test.ts` — tests updated
+
+**Outcome:** Reviewer APPROVE. Saved values and login unchanged. Estimated finish time text now says "V1 and Q10". Multi-vacuum and other-model cases tested with fakes only; not checked in the live popup. Greying out unsupported options (part of item 7) not done; they are hidden instead. `test:ci` passed. Uncommitted, unmerged. to_do T116 `[~]`.
+
+---
+
+## 2027-01-02 — Settings popup group A: wording and defaults (branch feat/settings-popup-wording, uncommitted, unmerged, stacked on four unmerged branches)
+
+**Task:** Short button-row labels, section descriptions, readable option names, visible defaults, wording cleanup, debug off for new installs (item 14).
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — labels, descriptions, `oneOf` option names; defaults equal to the unset behaviour; `distanceOff` if/then moved out of `allOf` so its default applies
+- `matterbridge-roborock-vacuum-plugin.config.json` — `debug` false
+- `src/tests/schema/schemaShapeLock.test.ts`, `src/tests/schema/settingsValidationSchema.test.ts` — updated
+
+**Outcome:** Checked with RJSF 6.11.1 in the scratchpad: Confirm only adds values the code already uses; warnings and preset hiding unchanged. Not checked live. `textLabel` not added (duplicates the label). One `test:ci` timeout in `connectionService.localSetup.test.ts` (T92); the file passes alone.
+
+---
+
+## 2027-01-02 — Settings popup item 11: type CLEAR to confirm CLEAR STORAGE (branch feat/clear-storage-confirm, uncommitted, unmerged)
+
+**Task:** CLEAR STORAGE only deletes when the word CLEAR is typed (item 11 of `workspace/rjsf-settings-ui/answer.md`).
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — `buttonField` row with "Type CLEAR" placeholder
+- `src/platform/maintenanceActionHandler.ts` — word check (trimmed, any case), warning toast; `clearStorageWithoutConfirmation()` for the migration
+- `src/module.ts` — passes the typed value; migration uses the unconfirmed method
+- `README.md`, `wiki/Configuration-Domain.md`, tests — updated
+
+**Outcome:** Not checked live.
+
+---
+
+## 2027-01-02 — Settings popup item 10: email provider list (branch feat/email-provider-list, uncommitted, unmerged, stacked on T107 and T111)
+
+**Task:** Email provider list (item 10 of `workspace/rjsf-settings-ui/answer.md`): a new `smtpProvider` setting (Gmail, iCloud, Other) fills in SMTP host, port and TLS; server fields hidden for Gmail and iCloud.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — `smtpProvider` setting; server fields hidden for gmail/icloud
+- `README.md` — email provider setup described
+- `src/constants/email.ts` — provider presets (host, port, TLS)
+- `src/model/RoborockPluginPlatformConfig.ts` — `smtpProvider` field
+- `src/platform/platformConfigManager.ts` — presets applied on read; never written to config
+- `src/platform/emailActionHandler.ts` — presets used for SEND TEST EMAIL
+- `src/tests/constants/email.test.ts`, `src/tests/platform/emailActionHandler.test.ts`, `src/tests/platform/platformConfig.test.ts` — tests added/updated
+- `src/tests/schema/schemaShapeLock.test.ts`, `src/tests/schema/settingsActionsSchema.test.ts`, `src/tests/schema/settingsHintsSchema.test.ts`, `src/tests/schema/settingsValidationSchema.test.ts` — schema tests updated
+
+**Outcome:** Reviewer APPROVE. Existing configs unchanged; older plugin versions ignore the provider. Not tried in the live popup; no real Gmail or iCloud send. Uncommitted, unmerged. to_do T112 `[~]`. Gates: 11 timeouts seen in two untouched test files under load average 265 (related to T92); rerun needed before commit.
+
+---
+
+## 2027-01-02 — Settings popup items 8 and 12: warnings and hints (branch feat/settings-popup-hints, uncommitted, unmerged)
+
+**Task:** Live warnings while editing (item 8) and hints inside conditional settings (item 12), schema only.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — warnings for two vacuums with own-device off, SMTP port/TLS mismatch, private data not hidden; `items` blocks with help for clean mode and email fields (placeholders removed after the live check: Matterbridge repeats the field title as a floating label)
+- `src/tests/schema/settingsHintsSchema.test.ts` — new tests
+
+**Outcome:** Gates pass incl. `test:ci`. Rendered in the scratchpad with RJSF 6.11.1: saved values and validation errors unchanged. Live check: port/TLS and log warnings and water flow help shown; two-vacuum warning not seen. Greying out unsupported options skipped (needs code). to_do T111 `[~]`.
+
+---
+
+## 2027-01-02 — Settings popup bug fixes: VERIFY, message timeouts, login before first restart (branch fix/settings-popup-login-bugs, uncommitted, unmerged)
+
+**Task:** Fix three settings popup bugs: VERIFY losing typed values, snackbar messages closing too soon, and login buttons failing before the first restart. Email also trimmed.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — VERIFY has `buttonSave` false
+- `src/platform/authActionHandler.ts`, `src/platform/emailActionHandler.ts`, `src/platform/maintenanceActionHandler.ts` — plugin saves email, region and login method after login; snackbar timeouts in seconds; storage opened before button actions
+- `src/platform/platformConfigManager.ts` — `username` returns trimmed email
+- `src/platform/deviceConfigurator.ts`, `src/module.ts` — storage opened before any popup button action
+- `src/services/authentication/UserDataRepository.ts` — saved-login comparison trims email
+- `src/services/authentication/TwoFactorAuthStrategy.ts`, `src/services/roborockService.ts`, `src/types/WssSendSnackbarMessage.ts` — timeout and login wiring
+- `README.md` — login steps updated
+- `src/tests/module.onAction.test.ts`, `src/tests/module.orchestration.test.ts`, `src/tests/platform/authActionHandler.test.ts`, `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/platform/emailActionHandler.test.ts`, `src/tests/platform/maintenanceActionHandler.test.ts`, `src/tests/platform/platformConfig.test.ts`, `src/tests/schema/guidedSetupSchema.test.ts`, `src/tests/services/authentication/TwoFactorAuthStrategy.gaps.test.ts`, `src/tests/services/authentication/UserDataRepository.test.ts`, `src/tests/services/roborockService/roborockService.authentication.test.ts` — tests updated
+- `.claude/memory.md` — reviewer note added
+
+**Outcome:** Reviewer APPROVE. Not yet tried in the live popup (needs user approval). Uncommitted, unmerged. to_do T107 stays `[~]`. Follow-ups: T108 (live check), T109 (`as` cast in `module.onAction.test.ts:261`), T110 (rjsf enhancement ideas, deferred).
+
+---
+
+**Live check (2027-01-02):** with the saved email cleared, SEND CODE then VERIFY kept the popup open and restored email/region/method (config identical to the original); success message sent with timeout 10 and closed. Login before first restart not checked.
+
+## 2027-01-01 — T102: recheck the room list read after a floor switch (branch fix/floor-switch-followups, uncommitted, unmerged)
+
+**Task:** Follow-up to PR 235 (task folder `workspace/floor-switch-followups/`): T102 only, so a room list that still matches the previous floor is read again and never saved. T99 (move the robot back on shutdown) was not built.
+**Changes:**
+
+- `src/services/areaManagementService.ts` — T102 recheck of a room list that matches the previous floor
+- `src/tests/services/areaManagementService.startupMaps.test.ts` — tests updated for the T102 recheck
+
+**Outcome:** Reviewer APPROVE after one round of fixes. Gates pass, including `test:ci` and build. Not tried on a real robot. Remaining limits are in `workspace/floor-switch-followups/business-brief.md` ("Limits"). Uncommitted, unmerged. to_do T102 stays `[~]`; T99 stays `[~]`, deferred by user choice.
+
+---
+
+## 2027-01-01 — PR 235 review fixes: six findings (branch fix/shutdown-and-log-volume, uncommitted, unmerged)
+
+**Task:** Fix the six PR 235 review findings (task folder `workspace/pr235-review-fixes/`): other vacuums still added when one connect fails; extra room read; "Local" email label; discovery restarts; repeated room list not saved; robot moved back after an interrupted floor switch.
+**Changes:**
+
+- `src/constants/timeouts.ts`, `src/platform/deviceConfigurator.ts`, `src/services/connectionService.ts` — connect failure keeps the other vacuums; discovery restart fix
+- `src/roborockCommunication/local/udpClient.ts` — UDP listener reopened after an error
+- `src/roborockCommunication/routing/listeners/implementation/disconnectNotificationListener.ts` — "Local" email label
+- `src/services/areaManagementService.ts` — extra room read removed; robot moved back after an interrupted floor switch
+- `src/services/mapRoomStore.ts` — repeated room list saved
+- `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/roborockCommunication/local/udpClient.gaps.test.ts`, `src/tests/roborockCommunication/routing/listeners/disconnectNotificationListener.test.ts`, `src/tests/services/connectionService.localSetup.test.ts`, `src/tests/services/connectionService.test.ts`, `src/tests/services/areaManagementService.gaps.test.ts`, `src/tests/services/areaManagementService.startupMaps.test.ts`, `src/tests/services/mapRoomStore.test.ts` — tests added/updated
+
+**Outcome:** Reviewer APPROVE. Gates pass, including `test:ci` and build. Not tried on a real robot or a multi-vacuum install. Uncommitted, unmerged. Plan approved by user. to_do T90, T97, T99, T100, T102 set to `[~]` with remaining gaps; T106 added.
+
+---
+
+## 2027-01-01 — T82, T85–T88: review items 9, 12–15 (branch fix/shutdown-and-log-volume, committed locally, unpushed)
+
+**Task:** Review items 9, 12, 13, 14, 15: V1 map request send-only; keep partial TCP frames; break import cycles; split the service area handler and group per-vacuum state; remove dead code and small duplicates.
+**Changes:**
+
+- `694af26` (items 9, 12): `src/services/areaManagementService.ts`, `src/services/messageRoutingService.ts`, `src/constants/timeouts.ts`, `src/roborockCommunication/local/localClient.ts`, `src/roborockCommunication/helper/chunkBuffer.ts`, `src/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.ts`, `src/roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.ts` — send-only map request; partial frame kept in buffer; tests updated
+- `d82fc7e` (item 15): `src/core/**`, `src/platform/deviceRegistry.ts`, `src/services/clientManager.ts`, `src/services/deviceManagementService.ts`, `src/services/serviceContainer.ts`, `src/roborockCommunication/routing/**`, `src/share/helper.ts` — dead code and duplicates removed; matching tests removed or updated
+- `6ce492f` (item 13): `src/core/domain/**` (moved `CleanModeSetting`, `AreaInfo`, enums), `src/core/application/models/**`, `src/behaviors/roborock.vacuum/**`, `src/roborockCommunication/**`, `src/services/**`, `.oxlintrc.json` — import cycles removed; `import/no-cycle` added to lint
+- `306e716` (item 14): `src/runtimes/handlers/serviceAreaHandler.ts`, `src/runtimes/handlers/serviceAreaStates.ts` (new), `src/runtimes/handlers/cleaningRunRestore.ts` (new), `src/core/application/areaProgress.ts` (new), `src/services/areaManagementService.ts`, `src/types/roborockVacuumCleaner.ts`, `src/behaviors/roborockServiceAreaServer.ts` — handler split; per-vacuum state grouped; tests in `src/tests/services/areaManagementService.test.ts`
+- `.claude/memory.md` — memory notes added (see Decisions Made)
+
+**Outcome:** Reviewer approved all phases. Gates pass, including `test:ci` and build. Not tried on a real robot. Committed locally as 694af26, d82fc7e, 6ce492f, 306e716; unpushed, unmerged (to_do T82, T85–T88 `[~]`). Deferred follow-ups: T104, T105.
+
+---
+
+## 2027-01-01 — T80: do not switch maps on every startup (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review item 6: save each floor's room list and switch maps at startup only when idle and the list is unknown or re-saved.
+**Changes:**
+
+- `workspace/startup-maps/` — task folder (plan, answers)
+- `src/services/mapRoomStore.ts` (new) — per-map room list store (`mapRooms-<duid>`, keyed by `add_time`)
+- `src/model/DeviceMapState.ts` (new) — per-device map state model
+- `src/share/mapStatus.ts` (new) — map status helper
+- `src/services/areaManagementService.ts`, `src/services/messageRoutingService.ts`, `src/services/serviceContainer.ts` — startup map switch only when idle and unknown or re-saved; confirm via `map_status` before reading
+- `src/cli/mapListHelpers.ts`, `src/core/application/models/MapInfo.ts`, `src/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.ts`, `src/roborockCommunication/protocol/dispatcher/abstractMessageDispatcher.ts` — supporting changes for the map flow
+- `src/constants/timeouts.ts` — timeout values used by the map flow
+- `src/tests/services/mapRoomStore.test.ts` (new), `src/tests/services/areaManagementService.startupMaps.test.ts` (new) — tests added
+- `src/tests/services/areaManagementService.test.ts`, `src/tests/services/areaManagementService.gaps.test.ts`, `src/tests/services/messageRoutingService.gaps.test.ts`, `src/tests/core/application/models/MapInfo.test.ts`, `src/tests/roborockCommunication/protocol/dispatcher/V10MessageDispatcher.gaps.test.ts` — tests updated
+
+**Outcome:** Reviewer requested changes: the robot could be left on the wrong floor, and a failed load could overwrite saved rooms. Both fixed and tested. Gates pass, including `test:ci`. Not tried on a real robot. A saved list can be old, so a room choice may clean a different area until it is refreshed. Uncommitted, unmerged (to_do T80 `[~]`). Deferred follow-ups: T99–T103.
+
+---
+
+## 2027-01-01 — T79: shorter connection waits at startup (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review item 5: shorten connection waits at startup: remember each vacuum's last working local protocol, wait on an event instead of polling, and connect local vacuums in parallel.
+**Changes:**
+
+- `workspace/startup-waits/` — task folder (plan, answers)
+- `src/constants/timeouts.ts`, `src/platform/deviceConfigurator.ts`, `src/roborockCommunication/local/localClient.ts`, `src/roborockCommunication/routing/clientRouter.ts`, `src/services/connectionService.ts`, `src/services/serviceContainer.ts` — startup connect: protocol hint, event-based waits, parallel local connect
+- `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/roborockCommunication/broadcast/clientRouter.test.ts`, `src/tests/roborockCommunication/local/localNetworkClient.reconnect.test.ts` — tests updated
+- `src/tests/services/connectionService.protocolHint.test.ts` (new) — tests added
+
+**Outcome:** Reviewer APPROVE. Reviewer found a stale-hello hint race; fixed with a `!this.connected` guard (no test for that case yet, T95). Gates pass, including `test:ci` and build. Not tried on a real vacuum. Uncommitted, unmerged (to_do T79 `[~]`). Deferred follow-ups: T95–T98.
+
+---
+
+## 2027-01-01 — T78: real status right after startup (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review item 4: the first status after startup should come from the vacuum, not the cloud; filter read at start.
+**Changes:**
+
+- `src/platform/deviceConfigurator.ts` — startup asks each vacuum once for live state and filter status
+- `src/services/pollingService.ts` — startup read ordered before the first poll
+- `src/services/roborockService.ts` — live status and filter request helpers used at startup
+- `src/tests/platform/deviceConfigurator.test.ts`, `src/tests/services/pollingService.test.ts`, `src/tests/services/roborockService.test.ts`, `src/tests/services/roborockService/roborockService.coverage.test.ts` — tests updated
+- `workspace/startup-status/` — task folder (plan, answers)
+
+**Outcome:** Reviewer APPROVE. Gates pass, including `test:ci`. Coverage not measured. Not tried on a real bridge. At startup the cloud data supplies only error, battery and clean mode; the state comes from the live request (user accepted 2027-01-01). A vacuum that does not answer stays "Docked". Uncommitted, unmerged (to_do T78 `[~]`). Deferred follow-ups: T93 (apply cloud state at startup), T94 (`as` casts in `roborockService.test.ts`).
+
+---
+
+## 2027-01-01 — T76 + T77 + T1: local reconnect with backoff, UDP discovery matching and safe packets (branch fix/shutdown-and-log-volume, uncommitted)
+
+**Task:** Review items 2 and 3 plus the UDP unhandled-rejection bug: retry local connections with backoff, match UDP replies on duid and close old clients, and stop bad UDP packets from causing unhandled rejections.
+**Changes:**
+
+- `src/roborockCommunication/helper/backoffTimer.ts` (new) — reusable backoff timer for the reconnect loop
+- `src/roborockCommunication/local/localClient.ts` — one reconnect loop with backoff; failed checkConnection reconnects are retried
+- `src/roborockCommunication/local/udpClient.ts` — try/catch around packet handling; bad packets are logged and dropped
+- `src/roborockCommunication/routing/clientRouter.ts` — UDP replies matched on duid; old clients closed
+- `src/services/connectionService.ts`, `src/constants/timeouts.ts` — local setup uses the new backoff values
+- `src/tests/roborockCommunication/helper/backoffTimer.test.ts` (new) — tests added
+- `src/tests/roborockCommunication/broadcast/client/LocalNetworkClient.test.ts`, `src/tests/roborockCommunication/broadcast/client/LocalNetworkUDPClient.test.ts`, `src/tests/roborockCommunication/broadcast/clientRouter.test.ts`, `src/tests/roborockCommunication/local/localNetworkClient.reconnect.test.ts`, `src/tests/services/connectionService.localSetup.test.ts` — tests updated
+
+**Outcome:** Reviewer APPROVE with three warnings; all three fixed and tested afterwards. All gates pass, including `test:ci` (314 files, 4419 tests). Coverage not measured. Not tried on a real robot. Uncommitted, unmerged (to_do T76, T77, T1 `[~]`). Deferred follow-ups recorded in to_do (T89–T92).
+
+---
+
+## 2027-01-01 — T83 + T81: client shutdown, unawaited sends, log volume and status requests (branch fix/shutdown-and-log-volume)
+
+**Task:** Review items 10 and 7: await sends and disconnects, clean up on shutdown, cut repeated log output and overlapping status requests.
+**Changes:**
+
+- `src/roborockCommunication/routing/abstractClient.ts`, `src/roborockCommunication/local/localClient.ts`, `src/roborockCommunication/mqtt/mqttClient.ts` — sends and disconnect awaited; disconnect cleans up when offline; internal send errors reported
+- `src/roborockCommunication/routing/listeners/implementation/connectionStateListener.ts` — pending reconnect cancelled on stop
+- `src/services/serviceContainer.ts`, `src/services/connectionService.ts` — polling stopped first on shutdown; disconnects awaited
+- `src/services/pollingService.ts`, `src/services/connectionService.ts`, `src/constants/timeouts.ts` — status requests limited to one per 2.5 s; a robot push is deferred to the end of the gap, not dropped; clock step-back handled
+- `src/platform/burstPollingManager.ts`, `src/runtimes/handlers/deviceStateHandler.ts`, `src/runtimes/handlers/cleanModeHandler.ts` — three repeating log lines at notice only on change
+- `src/tests/platform/burstPollingManager.test.ts`, `src/tests/roborockCommunication/broadcast/*`, `src/tests/roborockCommunication/routing/abstractClient.gaps.test.ts`, `src/tests/roborockCommunication/routing/listeners/implementation/connectionStateListener.gaps.test.ts`, `src/tests/runtimes/handlers/*`, `src/tests/services/connectionService*.test.ts`, `src/tests/services/pollingService.test.ts`, `src/tests/services/serviceContainer.test.ts` — tests updated
+
+**Outcome:** Reviewer APPROVE. All gates pass, including `test:ci`. Coverage not measured. Not tried on a real robot. Unmerged (to_do T83 and T81 `[~]`). Plan approved as one plan, one PR.
+
+---
+
+## 2027-01-01 — T84: one disconnect email per outage (branch fix/log-privacy, uncommitted)
+
+**Task:** One email per event, not one per vacuum (review item 11).
+**Changes:**
+
+- `src/services/connectionService.ts` — email listener registered once per shared ClientRouter
+- `src/roborockCommunication/routing/listeners/implementation/disconnectNotificationListener.ts` — first failure event emails; later ones for the same duid are suppressed until 60 s of quiet or a reconnect
+- `src/constants/timeouts.ts` — `OUTAGE_EMAIL_QUIET_PERIOD_MS`
+- `src/tests/services/connectionService.test.ts`, `disconnectNotificationListener.gaps.test.ts` — tests added
+
+**Outcome:** format, lint, type-check and tests pass. Not tried against a real outage or SMTP server. Uncommitted, unmerged (to_do T84 `[~]`).
+
+---
+
+## 2027-01-01 — Log privacy: keep secrets out of the log (branch release/1.3.0-rc02, uncommitted)
+
+**Task:** Keep account secrets and personal data out of the log at every level, and log short device summaries instead of whole objects.
+**Changes:**
+
+- `src/share/logSafety.ts` (new) — key-name redaction of secrets (localKey, token, rriot values, passwords, signed headers)
+- `src/share/filterLogger.ts` — always-on secret redaction; level checked before formatting
+- `src/platform/deviceDiscovery.ts`, `src/platform/deviceConfigurator.ts` — log device summaries, not whole devices
+- `src/roborockCommunication/api/authClient.ts`, `src/roborockCommunication/api/iotClient.ts` — HTTP loggers no longer print headers or (on errors) response bodies
+- `src/roborockCommunication/mqtt/mqttClient.ts` — MQTT topics redacted
+- `src/roborockCommunication/protocol/deserializers/messageDeserializer.ts`, `src/runtimes/handleHomeDataMessage.ts`, `src/services/authenticationService.ts` — log calls changed to avoid secrets
+- `src/tests/share/logSafety.test.ts` (new), `src/tests/share/filterLogger.test.ts`, and `*.gaps.test.ts` for the files above — tests added/updated
+
+**Outcome:** Reviewer APPROVE; the response-body gap found in review was fixed. All gates pass, including `test:ci`. Coverage not measured. Not tried on a real robot. Uncommitted, unmerged (to_do T72 `[~]`). Also covers review item 8 (level checked before formatting).
+
+---
+
+## 2027-01-01 — Vacuum checkbox dropdown in settings popup (branch feat/vacuum-dropdown)
+
+**Task:** Replace the "Only use these vacuums" list (menu and + buttons) with a checkbox dropdown of vacuum names.
+**Changes:**
+
+- `src/platform/vacuumPickerSchema.ts` (new) — fills the dropdown after vacuums load (getSchema tried up to 3 times)
+- `src/platform/deviceDiscovery.ts` — publishes the dropdown before filtering
+- `src/module.ts` — keeps the dropdown on developer schema reload
+- `matterbridge-roborock-vacuum-plugin.schema.json` — shipped schema hides the list, shows a login note
+- `README.md` — describes the popup; button name is Confirm
+- `src/tests/platform/vacuumPickerSchema.test.ts` (new), `src/tests/module.vacuumPicker.test.ts` (new) — tests added
+- `src/tests/platform/deviceDiscovery.test.ts`, `src/tests/schema/guidedSetupSchema.test.ts` — tests updated
+
+**Outcome:** Review approved, `precommit:ci` passes. Saved value unchanged; old DUIDs show the vacuum name; saved vacuums not in the account show as "Unknown vacuum N (not in your account)". Checked live on Matterbridge 3.11.9 with one vacuum. Not checked live: RE-LOGIN, CLEAR STORAGE, two real vacuums. Uncommitted, no PR yet.
+
+---
+
+## 2027-01-01 — Raise runtime and dev dependency versions (branch chore/raise-runtime-deps)
+
+**Task:** Raise runtime minimums past releases with published security advisories, then take the remaining dev dependency upgrades (12 packages).
+**Changes:**
+
+- `package.json`, `package-lock.json` — runtime: axios ^1.23.0, mqtt ^5.18.1, nodemailer ^11.4.1, protobufjs ^8.8.1, semver ^7.8.6 (range strings only)
+- dev: @stylistic/eslint-plugin ^6.1.2, rimraf ^6.1.7, @types/node ^26.6.12, @types/semver ^7.8.0, jscpd ^5.5.0, oxlint 1.100.0, prettier ^3.10.3
+
+**Outcome:** `precommit:ci` passes, `npm audit` finds 0 vulnerabilities, `checkDependencies` lists nothing.
+
+---
+
+## 2027-01-01 — To-do cleanup, Markdown CI check and README links (branch release/1.3.0-rc01)
+
+**Task:** Clear stale to-do items and close out T5 and T7.
+**Changes:**
+
+- `.github/workflows/build.yml` — check changed Markdown on pull requests that skip CI
+- `README.md` — screenshot links are absolute
+- `workspace/to_do.md` — stale items ticked, T numbers, reasons for deferred items
+
+**Outcome:** Local format checks pass. Markdown check not yet run on GitHub.
+
+---
+
+## 2027-01-01 — Roadmap page artifact mirroring to_do.md
+
+**Task:** A page showing planned, in-progress and done work, plus open issues and PRs.
+**Changes:**
+
+- `workspace/to_do.md` — grouped under headings, added `[~]` for in progress
+- `workspace/roadmap/build.mjs` (new, gitignored) — builds the page; republish to https://claude.ai/artifact/55pACKBkFKf7NkCMFwxjdn
+
+**Outcome:** Page works from a snapshot. Live GitHub deferred and removed (no claude.ai GitHub connector); the tab is snapshot only. Not committed.
+
+---
+
+## 2026-12-31 — Skip PR CI for docs-only and version-bump PRs (branch chore/rebuild-dev)
+
+**Task:** Skip the heavy CI steps on pull requests that only change Markdown files and version strings.
+**Changes:**
+
+- `scripts/detect-ci-changes.mjs` + test (new) — writes `run_ci`; any doubt runs CI
+- `build.yml`, `coverage.yml`, `codeql.yml` — `changes` job and step-level `if`, so required check names still report
+- Widened after approval: version-only `package-lock.json` changes and `wiki` submodule pointer updates also skip
+
+**Outcome:** Gates pass. Not yet run on GitHub. Not committed.
+
+---
+
+## 2026-12-31 — binary-parser 3.0.0 upgrade (branch chore/binary-parser-3)
+
+**Task:** Upgrade binary-parser 2.3.0 to 3.0.0 (exact pin).
+**Changes:**
+
+- `package.json`, `package-lock.json` — binary-parser 3.0.0
+- `messageDeserializer.ts`, `udpClient.ts` — import from `binary-parser`
+- `CHANGELOG.md` — Unreleased dependency note
+
+**Outcome:** Gates pass. Old and new library gave identical results for all 4 parser definitions on random and truncated input. Not committed.
+
+---
+
 ## 2026-12-31 — Duplicate vacuum row on the devices page (branch fix/duplicate-vacuum-row)
 
 **Task:** Fix one vacuum showing twice on the Matterbridge devices page.

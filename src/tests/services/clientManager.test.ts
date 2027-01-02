@@ -73,23 +73,6 @@ describe('ClientManager', () => {
 			expect(client.disconnect).toHaveBeenCalled();
 		});
 
-		it('should handle destroyAll', () => {
-			const user1 = 'test1@example.com';
-			const user2 = 'test2@example.com';
-
-			const client1 = clientManager.get({ ...mockUserData, username: user1 });
-			const client2 = clientManager.get({ ...mockUserData, username: user2 });
-
-			// Mock disconnect methods
-			vi.spyOn(client1, 'disconnect').mockResolvedValue(undefined);
-			vi.spyOn(client2, 'disconnect').mockResolvedValue(undefined);
-
-			clientManager.destroyAll();
-
-			expect(client1.disconnect).toHaveBeenCalled();
-			expect(client2.disconnect).toHaveBeenCalled();
-		});
-
 		it('should handle edge cases gracefully', () => {
 			// Test with empty string
 			expect(() => clientManager.get({ ...mockUserData, username: '' })).toThrow('Username cannot be empty');

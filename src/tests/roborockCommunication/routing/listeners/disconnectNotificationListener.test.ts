@@ -96,4 +96,24 @@ describe('DisconnectNotificationListener', () => {
 			expect(mockEmailService.send).not.toHaveBeenCalled();
 		});
 	});
+
+	describe('connection type per source', () => {
+		it.each([
+			{ source: 'mqtt-user', expected: 'MQTT' },
+			{ source: 'device-001', expected: 'Local' },
+		])('should label $source as $expected when it disconnects and connects', async ({ source, expected }) => {
+			// Arrange
+			const listener = new DisconnectNotificationListener(mockEmailService, mockLogger, (value) =>
+				value.startsWith('mqtt-') ? 'MQTT' : 'Local',
+			);
+			// Act
+			await listener.onDisconnected(source, 'gone');
+			await listener.onConnected(source);
+			// Assert
+			expect(vi.mocked(mockEmailService.send).mock.calls.map(([subject]) => subject)).toEqual([
+				`[Roborock] ${expected} connection dropped: ${source}`,
+				`[Roborock] ${expected} connection established: ${source}`,
+			]);
+		});
+	});
 });

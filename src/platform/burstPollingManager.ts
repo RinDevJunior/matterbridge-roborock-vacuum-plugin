@@ -1,7 +1,7 @@
 import { RvcOperationalState } from 'matterbridge/matter/clusters';
 
 import { BURST_POLLING_INTERVAL_MS } from '../constants/index.js';
-import { RoborockMatterbridgePlatform } from '../module.js';
+import type { RoborockMatterbridgePlatform } from '../module.js';
 
 /**
  * Manages burst polling for robot vacuum devices.
@@ -10,6 +10,7 @@ import { RoborockMatterbridgePlatform } from '../module.js';
  */
 export class BurstPollingManager {
 	private readonly timers = new Map<string, NodeJS.Timeout>();
+	private readonly loggedStates = new Map<string, unknown>();
 
 	constructor(private readonly platform: RoborockMatterbridgePlatform) {}
 
@@ -18,8 +19,8 @@ export class BurstPollingManager {
 
 		const timer = setInterval(async () => {
 			try {
-				this.platform.log.notice(`Burst polling for a specific device: ${duid}`);
 				await this.requestLocalDeviceStatus(duid);
+				this.logBurstTick(duid);
 				if (this.isDeviceIdle(duid)) {
 					this.stopBurstPolling(duid);
 				}
@@ -37,6 +38,7 @@ export class BurstPollingManager {
 			this.platform.log.notice(`Stop burst polling for a specific device: ${duid}`);
 			clearInterval(timer);
 			this.timers.delete(duid);
+			this.loggedStates.delete(duid);
 		}
 	}
 
@@ -56,14 +58,25 @@ export class BurstPollingManager {
 		await roborockService.requestDeviceStatusOnce(duid);
 	}
 
+	private logBurstTick(duid: string): void {
+		const state: unknown = this.platform.registry.robotsMap
+			.get(duid)
+			?.getAttribute(RvcOperationalState.id, 'operationalState');
+		const hasChanged = !this.loggedStates.has(duid) || this.loggedStates.get(duid) !== state;
+		this.loggedStates.set(duid, state);
+
+		const message = `Burst polling for a specific device: ${duid}`;
+		if (hasChanged) {
+			this.platform.log.notice(message);
+		} else {
+			this.platform.log.debug(message);
+		}
+	}
+
 	private isDeviceIdle(duid: string): boolean {
 		const robot = this.platform.registry.robotsMap.get(duid);
 		if (!robot) return true;
-		const state: RvcOperationalState.OperationalState = robot.getAttribute(
-			RvcOperationalState.id,
-			'operationalState',
-			this.platform.log,
-		);
+		const state: RvcOperationalState.OperationalState = robot.getAttribute(RvcOperationalState.id, 'operationalState');
 		return (
 			state === RvcOperationalState.OperationalState.Docked || state === RvcOperationalState.OperationalState.Charging
 		);

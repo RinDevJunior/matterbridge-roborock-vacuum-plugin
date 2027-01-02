@@ -19,16 +19,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      run_ci: ${{ steps.detect.outputs.run_ci }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect changes that need CI
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/detect-ci-changes.mjs
+
   analyze:
     name: Analyze (javascript-typescript)
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        if: needs.changes.outputs.run_ci != 'false'
+        uses: actions/checkout@v7
 
       - name: Initialize CodeQL
+        if: needs.changes.outputs.run_ci != 'false'
         uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
@@ -36,24 +59,29 @@ jobs:
           config-file: .github/codeql/codeql-config.yml
 
       - name: Setup Node (LTS)
-        uses: actions/setup-node@v4
+        if: needs.changes.outputs.run_ci != 'false'
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
       - name: Install dependencies
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm ci
 
       - name: Pre build steps
+        if: needs.changes.outputs.run_ci != 'false'
         run: |
           npm run precondition
           npm run deepClean
           npm link matterbridge
 
       - name: Build
+        if: needs.changes.outputs.run_ci != 'false'
         run: npm run build
 
       - name: Analyze
+        if: needs.changes.outputs.run_ci != 'false'
         uses: github/codeql-action/analyze@v4
         with:
           category: '/language:javascript-typescript'

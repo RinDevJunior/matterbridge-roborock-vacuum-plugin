@@ -9,8 +9,8 @@ import {
 	getModeSettingsMap,
 	smartCleanModeConfigs,
 } from '../../../../behaviors/roborock.vacuum/core/cleanModeConfig/index.js';
-import { CleanModeSetting } from '../../../../behaviors/roborock.vacuum/core/CleanModeSetting.js';
 import { baseRunModeConfigs, getRunModeOptions } from '../../../../behaviors/roborock.vacuum/core/runModeConfig.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
 
 describe('getRunModeOptions', () => {
 	it('should map base run mode configs to the expected mode options', () => {

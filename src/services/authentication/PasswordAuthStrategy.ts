@@ -20,6 +20,10 @@ export class PasswordAuthStrategy extends BaseAuthStrategy implements IAuthStrat
 	private async authenticateWithPassword(context: AuthContext): Promise<UserData | undefined> {
 		this.logger.debug('Authenticating with password for user:', context.username);
 		const newUserData = await this.authService.loginWithPassword(context.username, context.password);
+		if (newUserData) {
+			newUserData.username = context.username;
+			newUserData.selectedRegion = this.configManager.region;
+		}
 
 		try {
 			await this.userDataRepository.saveUserData(newUserData);

@@ -187,6 +187,53 @@ describe('DeviceManagementService', () => {
 			expect(mockLogger.notice).toHaveBeenCalledWith('Found 1 devices');
 		});
 
+		it('should not call getHomev3 or getHome when rooms are empty', async () => {
+			mockIotApi.getHomev2.mockResolvedValue({ ...mockHomeData, rooms: [] });
+
+			const result = await deviceService.getHomeDataForUpdating(12345);
+
+			expect(result?.rooms).toEqual([]);
+			expect(mockIotApi.getHomev3).not.toHaveBeenCalled();
+			expect(mockIotApi.getHome).not.toHaveBeenCalled();
+		});
+
+		it('should fall back to v3 when v2 returns no home data', async () => {
+			mockIotApi.getHomev2.mockResolvedValue(undefined);
+			mockIotApi.getHomev3.mockResolvedValue(mockHomeData);
+
+			const result = await deviceService.getHomeDataForUpdating(12345);
+
+			expect(mockIotApi.getHomev3).toHaveBeenCalledWith(12345);
+			expect(mockIotApi.getHome).not.toHaveBeenCalled();
+			expect(result?.rooms).toEqual(mockHomeData.rooms);
+		});
+
+		it('should fall back to v1 when v2 and v3 return no home data', async () => {
+			mockIotApi.getHomev2.mockResolvedValue(undefined);
+			mockIotApi.getHomev3.mockResolvedValue(undefined);
+			mockIotApi.getHome.mockResolvedValue(mockHomeData);
+
+			const result = await deviceService.getHomeDataForUpdating(12345);
+
+			expect(mockIotApi.getHome).toHaveBeenCalledWith(12345);
+			expect(result?.rooms).toEqual(mockHomeData.rooms);
+		});
+
+		it('should map the same specs and store on both paths and set scenes only when listing', async () => {
+			const rawDevice: Device = { ...mockDevice, scenes: undefined };
+			const homeData: Home = { ...mockHomeData, devices: [rawDevice] };
+			mockIotApi.getHomeWithProducts.mockResolvedValue(homeData);
+			mockIotApi.getHomev2.mockResolvedValue(homeData);
+
+			const [listed] = await deviceService.listDevices();
+			const updated = await deviceService.getHomeDataForUpdating(12345);
+
+			expect(updated?.devices[0]?.specs).toEqual(listed.specs);
+			expect(updated?.devices[0]?.store).toEqual(listed.store);
+			expect(listed.scenes).toEqual([]);
+			expect(updated?.devices[0]?.scenes).toBeUndefined();
+		});
+
 		it('should use receivedDevices when devices array is empty', async () => {
 			const homeDataWithReceivedDevices = {
 				...mockHomeData,
@@ -286,59 +333,6 @@ describe('DeviceManagementService', () => {
 				serialNumber: 'SN12345',
 			}),
 		});
-	});
-
-	it('should fallback to v3 API for rooms if v2 rooms are empty', async () => {
-		const homeDataNoRooms = { ...mockHomeData, rooms: [] };
-		const v3Rooms = [{ id: 2, name: 'Kitchen' }];
-
-		mockIotApi.getHomev2.mockResolvedValue(homeDataNoRooms);
-		mockIotApi.getHomev3 = vi.fn().mockResolvedValue({ ...mockHomeData, rooms: v3Rooms });
-
-		const result = await deviceService.getHomeDataForUpdating(12345);
-
-		expect(mockIotApi.getHomev3).toHaveBeenCalledWith(12345);
-		expect(result?.rooms).toEqual(v3Rooms);
-	});
-
-	it('should fallback to v1 API for rooms if v2 and v3 rooms are empty', async () => {
-		const homeDataNoRooms = { ...mockHomeData, rooms: [] };
-		const v1Rooms = [{ id: 3, name: 'Bedroom' }];
-
-		mockIotApi.getHomev2.mockResolvedValue(homeDataNoRooms);
-		mockIotApi.getHomev3.mockResolvedValue({ ...mockHomeData, rooms: [] });
-		mockIotApi.getHome.mockResolvedValue({ ...mockHomeData, rooms: v1Rooms });
-
-		const result = await deviceService.getHomeDataForUpdating(12345);
-
-		expect(mockIotApi.getHome).toHaveBeenCalledWith(12345);
-		expect(result?.rooms).toEqual(v1Rooms);
-	});
-
-	it('should keep empty rooms if all API versions fail to provide rooms', async () => {
-		const homeDataNoRooms = { ...mockHomeData, rooms: [] };
-
-		mockIotApi.getHomev2.mockResolvedValue(homeDataNoRooms);
-		mockIotApi.getHomev3 = vi.fn().mockResolvedValue(undefined);
-		mockIotApi.getHome.mockResolvedValue(undefined);
-
-		const result = await deviceService.getHomeDataForUpdating(12345);
-
-		expect(result?.rooms).toEqual([]);
-		expect(result?.rooms).toEqual([]);
-		expect(result?.rooms).toEqual([]);
-	});
-
-	it('should keep empty rooms if v3 returns no rooms and v1 fails', async () => {
-		const homeDataNoRooms = { ...mockHomeData, rooms: [] };
-
-		mockIotApi.getHomev2.mockResolvedValue(homeDataNoRooms);
-		mockIotApi.getHomev3.mockResolvedValue({ ...mockHomeData, rooms: [] });
-		mockIotApi.getHome.mockResolvedValue(undefined);
-
-		const result = await deviceService.getHomeDataForUpdating(12345);
-
-		expect(result?.rooms).toEqual([]);
 	});
 
 	it('should use receivedDevices when devices array is empty', async () => {

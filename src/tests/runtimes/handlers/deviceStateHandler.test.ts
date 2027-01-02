@@ -2,6 +2,7 @@ import { RvcOperationalState, RvcRunMode } from 'matterbridge/matter/clusters';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RunModeDisplayLabel, RunModeLabelInfo } from '../../../behaviors/roborock.vacuum/core/runModeConfig.js';
+import { getRunningMode } from '../../../initialData/getSupportedRunModes.js';
 import type { DockStationStatus } from '../../../model/DockStationStatus.js';
 import type { RoborockMatterbridgePlatform } from '../../../module.js';
 import { OperationStatusCode } from '../../../roborockCommunication/enums/index.js';
@@ -85,6 +86,75 @@ describe('handleDeviceStatusUpdate operationCompletion integration', () => {
 			platform.log,
 		);
 		expect(robot.operationSessionStartMs).toBeNull();
+	});
+});
+
+describe('handleDeviceStatusUpdate resolved state log level', () => {
+	const RESOLVED_STATE_PREFIX = 'Resolved state:';
+	let platform: RoborockMatterbridgePlatform;
+
+	function createRobotWithState(operationalState: number, currentMode: number): RoborockVacuumCleaner {
+		const robot = createMockRobot();
+		robot.getAttribute = vi.fn((_clusterId: number, attribute: string): unknown => {
+			if (attribute === 'currentMode') return currentMode;
+			if (attribute === 'operationalState') return operationalState;
+			return undefined;
+		}) as RoborockVacuumCleaner['getAttribute'];
+		return robot;
+	}
+
+	const idleStatusMessage = new StatusChangeMessage(
+		'test-duid',
+		OperationStatusCode.Idle,
+		undefined,
+		undefined,
+		undefined,
+		undefined,
+		undefined,
+		undefined,
+	);
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		platform = createMockPlatform();
+	});
+
+	it('should log the resolved state at notice when run mode or operational state differs from the robot', async () => {
+		const robot = createRobotWithState(
+			RvcOperationalState.OperationalState.Running,
+			RunModeLabelInfo[RunModeDisplayLabel.Cleaning].mode,
+		);
+
+		await handleDeviceStatusUpdate(robot, idleStatusMessage, platform);
+
+		expect(platform.log.notice).toHaveBeenCalledWith(expect.stringContaining(RESOLVED_STATE_PREFIX));
+		expect(platform.log.debug).not.toHaveBeenCalledWith(expect.stringContaining(RESOLVED_STATE_PREFIX));
+	});
+
+	it('should log the resolved state at debug when run mode and operational state match the robot', async () => {
+		const robot = createRobotWithState(
+			RvcOperationalState.OperationalState.Docked,
+			getRunningMode(RvcRunMode.ModeTag.Idle) ?? 0,
+		);
+
+		await handleDeviceStatusUpdate(robot, idleStatusMessage, platform);
+
+		expect(platform.log.debug).toHaveBeenCalledWith(expect.stringContaining(RESOLVED_STATE_PREFIX));
+		expect(platform.log.notice).not.toHaveBeenCalledWith(expect.stringContaining(RESOLVED_STATE_PREFIX));
+	});
+
+	it('should log the resolved state at debug and return false when charging resolves to Idle and Docked', async () => {
+		const robot = createRobotWithState(
+			RvcOperationalState.OperationalState.Charging,
+			getRunningMode(RvcRunMode.ModeTag.Idle) ?? 0,
+		);
+
+		const result = await handleDeviceStatusUpdate(robot, idleStatusMessage, platform);
+
+		expect(result).toBe(false);
+		expect(platform.log.debug).toHaveBeenCalledWith(expect.stringContaining(RESOLVED_STATE_PREFIX));
+		expect(platform.log.notice).not.toHaveBeenCalledWith(expect.stringContaining(RESOLVED_STATE_PREFIX));
+		expect(robot.updateAttribute).not.toHaveBeenCalled();
 	});
 });
 

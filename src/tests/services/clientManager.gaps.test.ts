@@ -46,28 +46,4 @@ describe('ClientManager (gaps)', () => {
 			expect(manager['clients'].size).toBe(0);
 		});
 	});
-
-	describe('destroyAll', () => {
-		it('should log an error for the failing client, disconnect the rest, and clear the map', () => {
-			// Arrange
-			const failingUser = 'failing@example.com';
-			const healthyUser = 'healthy@example.com';
-			const disconnectError = new Error('timeout');
-			const failingClient = makeMockClientRouter({
-				disconnect: vi.fn(() => {
-					throw disconnectError;
-				}),
-			});
-			const healthyClient = makeMockClientRouter();
-			manager['clients'].set(failingUser, failingClient);
-			manager['clients'].set(healthyUser, healthyClient);
-			// Act
-			manager.destroyAll();
-			// Assert
-			expect(mockLogger.error).toHaveBeenCalledTimes(1);
-			expect(mockLogger.error).toHaveBeenCalledWith(`Error disconnecting client for ${failingUser}:`, disconnectError);
-			expect(healthyClient.disconnect).toHaveBeenCalledTimes(1);
-			expect(manager['clients'].size).toBe(0);
-		});
-	});
 });

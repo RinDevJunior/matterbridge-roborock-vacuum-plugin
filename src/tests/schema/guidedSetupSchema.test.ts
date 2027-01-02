@@ -18,7 +18,7 @@ interface SchemaField {
 
 interface SchemaShape {
 	properties: {
-		devices: { properties: { whiteList: SchemaField } };
+		devices: { description?: string; properties: { whiteList: SchemaField & { 'ui:widget'?: string } } };
 		authentication: {
 			dependencies: {
 				authenticationMethod: {
@@ -39,13 +39,37 @@ describe('guided setup schema', () => {
 	});
 
 	describe('whiteList picker (devices section)', () => {
-		it('should expose whiteList as a serial picker array with unique items', () => {
+		it('should keep whiteList hidden as a unique string array until the dropdown is built', () => {
 			// Arrange
 			const whiteList = schema.properties.devices.properties.whiteList;
 			// Act
-			const picker = { selectFrom: whiteList.selectFrom, uniqueItems: whiteList.uniqueItems, type: whiteList.type };
+			const picker = {
+				type: whiteList.type,
+				uniqueItems: whiteList.uniqueItems,
+				widget: whiteList['ui:widget'],
+				selectFrom: whiteList.selectFrom,
+			};
 			// Assert
-			expect(picker).toEqual({ selectFrom: 'serial', uniqueItems: true, type: 'array' });
+			expect(picker).toEqual({ type: 'array', uniqueItems: true, widget: 'hidden', selectFrom: undefined });
+		});
+
+		it('should tell the user to log in and restart in the devices description', () => {
+			// Arrange
+			const description = schema.properties.devices.description;
+			// Act
+			const text = description?.toLowerCase() ?? '';
+			// Assert
+			expect(text).toContain('log in');
+			expect(text).toContain('restart');
+		});
+
+		it('should name the Matter device setting in the whiteList description', () => {
+			// Arrange
+			const description = schema.properties.devices.properties.whiteList.description ?? '';
+			// Act
+			const mentionsSetting = description.includes('Add each vacuum as its own Matter device');
+			// Assert
+			expect(mentionsSetting).toBe(true);
 		});
 	});
 
@@ -79,7 +103,7 @@ describe('guided setup schema', () => {
 					buttonField: 'VERIFY',
 					textPlaceholder: '6-digit code',
 					buttonClose: false,
-					buttonSave: true,
+					buttonSave: false,
 					default: false,
 				}),
 			);
@@ -94,15 +118,19 @@ describe('guided setup schema', () => {
 			expect(hasVerificationCode).toBe(false);
 		});
 
-		it('should not define button fields on the password branch', () => {
+		it('should define exactly one LOG IN button without a button field on the password branch', () => {
 			// Arrange
 			const passwordProps = schema.properties.authentication.dependencies.authenticationMethod.else.then.properties;
 			// Act
-			const buttonFields = Object.values(passwordProps).filter(
-				(field) => field.buttonText !== undefined || field.buttonField !== undefined,
+			const buttons = Object.entries(passwordProps).filter(
+				([, field]) => field.buttonText !== undefined || field.buttonField !== undefined,
 			);
 			// Assert
-			expect(buttonFields).toEqual([]);
+			expect(buttons.map(([name]) => name)).toEqual(['passwordLogin']);
+			expect(passwordProps['passwordLogin']).toEqual(
+				expect.objectContaining({ type: 'boolean', buttonText: 'LOG IN', buttonSave: false, default: false }),
+			);
+			expect(passwordProps['passwordLogin']?.buttonField).toBeUndefined();
 		});
 	});
 });

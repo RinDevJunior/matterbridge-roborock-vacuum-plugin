@@ -8,6 +8,7 @@ import { PlatformConfigManager } from './platformConfigManager.js';
 
 export const RE_LOGIN_ACTION = 'reLogin';
 export const CLEAR_STORAGE_ACTION = 'clearStorage';
+const CLEAR_STORAGE_WORD = 'CLEAR';
 
 /**
  * Handles the RE-LOGIN and CLEAR STORAGE frontend buttons. Never throws.
@@ -23,17 +24,30 @@ export class MaintenanceActionHandler {
 		private readonly log: AnsiLogger,
 	) {}
 
-	/** Returns true when `action` was RE-LOGIN or CLEAR STORAGE (handled), false otherwise. Never throws. */
-	public async handle(action: string): Promise<boolean> {
+	/**
+	 * Returns true when `action` was RE-LOGIN or CLEAR STORAGE (handled), false otherwise.
+	 * CLEAR STORAGE only runs when `value` is the word CLEAR. Never throws.
+	 */
+	public async handle(action: string, value?: string): Promise<boolean> {
 		if (action === RE_LOGIN_ACTION) {
 			await this.runSafely(action, () => this.reLogin());
 			return true;
 		}
 		if (action === CLEAR_STORAGE_ACTION) {
-			await this.runSafely(action, () => this.clearStorage());
+			if (value?.trim().toUpperCase() !== CLEAR_STORAGE_WORD) {
+				this.log.warn('Storage not cleared: the confirmation word was not typed.');
+				this.toastMessage(`Nothing was deleted. Type ${CLEAR_STORAGE_WORD} to clear storage.`, 10, 'warning');
+				return true;
+			}
+			await this.clearStorageWithoutConfirmation();
 			return true;
 		}
 		return false;
+	}
+
+	/** Clears storage without the typed word, for the retired "Clear Storage On Startup" switch. Never throws. */
+	public async clearStorageWithoutConfirmation(): Promise<void> {
+		await this.runSafely(CLEAR_STORAGE_ACTION, () => this.clearStorage());
 	}
 
 	private async runSafely(action: string, run: () => Promise<void>): Promise<void> {
@@ -42,7 +56,7 @@ export class MaintenanceActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Maintenance action "${action}" failed: ${message}`);
-			this.toastMessage(`Unexpected error: ${message}`, 10000, 'error');
+			this.toastMessage(`Unexpected error: ${message}`, 10, 'error');
 		}
 	}
 
@@ -52,10 +66,10 @@ export class MaintenanceActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Deleting the saved login failed: ${message}`);
-			this.toastMessage(`Failed to delete the saved login: ${message}`, 10000, 'error');
+			this.toastMessage(`Failed to delete the saved login: ${message}`, 10, 'error');
 			return;
 		}
-		this.toastMessage('Saved login deleted. Restart Matterbridge to log in again.', 10000, 'success');
+		this.toastMessage('Saved login deleted. Restart Matterbridge to log in again.', 10, 'success');
 		this.requestRestart();
 	}
 
@@ -72,10 +86,10 @@ export class MaintenanceActionHandler {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.log.error(`Error clearing persistence storage: ${message}`);
-			this.toastMessage(`Failed to clear storage: ${message}`, 10000, 'error');
+			this.toastMessage(`Failed to clear storage: ${message}`, 10, 'error');
 			return;
 		}
-		this.toastMessage('Storage cleared. Restart Matterbridge, then log in again.', 10000, 'success');
+		this.toastMessage('Storage cleared. Restart Matterbridge, then log in again.', 10, 'success');
 		this.requestRestart();
 	}
 }

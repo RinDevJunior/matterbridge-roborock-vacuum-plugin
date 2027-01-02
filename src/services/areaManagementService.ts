@@ -1,8 +1,19 @@
-import { AnsiLogger, debugStringify } from 'matterbridge/logger';
+import { isDeepStrictEqual } from 'node:util';
+
+import type { AnsiLogger } from 'matterbridge/logger';
+import { debugStringify } from 'matterbridge/logger';
 import { ServiceArea } from 'matterbridge/matter/clusters';
 
 import { ROUTINE_MAP_ID } from '../constants/ids.js';
+import {
+	MAP_RESTORE_MARKER_MAX_AGE_MS,
+	MAP_SWITCH_CONFIRM_ATTEMPTS,
+	MAP_SWITCH_CONFIRM_INTERVAL_MS,
+	MAP_SWITCH_SETTLE_DELAY_MS,
+	V1_MAP_REQUEST_MIN_INTERVAL_MS,
+} from '../constants/index.js';
 import { MapInfo, RoomIndexMap, RoomMap } from '../core/application/models/index.js';
+import type { MapEntry } from '../core/application/models/MapInfo.js';
 import { HomeEntity } from '../core/domain/entities/Home.js';
 import { DeviceError } from '../errors/index.js';
 import {
@@ -13,30 +24,43 @@ import {
 	toSupportedMaps,
 } from '../initialData/getSupportedAreas.js';
 import { mergeSupportedAreasByMap } from '../initialData/mergeSupportedAreasByMap.js';
-import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
-import { HomeModelMapper, RawRoomMappingData, RoomDto } from '../roborockCommunication/models/home/index.js';
-import { Scene } from '../roborockCommunication/models/index.js';
+import type { DeviceMapState } from '../model/DeviceMapState.js';
+import type { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
+import type { RawRoomMappingData, RoomDto } from '../roborockCommunication/models/home/index.js';
+import { HomeModelMapper } from '../roborockCommunication/models/home/index.js';
+import type { Scene } from '../roborockCommunication/models/index.js';
 import type { ServiceAreaUpdateMessage } from '../types/index.js';
-import { MessageRoutingService } from './index.js';
+import type { MessageRoutingService } from './index.js';
+import type { MapRoomStore, SavedMapRoomsById } from './mapRoomStore.js';
+
+interface VacuumAreaState {
+	supportedAreas?: ServiceArea.Area[];
+	supportedMaps?: ServiceArea.Map[];
+	supportedRoutines?: ServiceArea.Area[];
+	selectedAreas?: number[];
+	progress?: ServiceArea.Progress[];
+	lastActivelyCleaning?: boolean;
+	restoredRunPending?: boolean;
+	areaIndexMap?: RoomIndexMap;
+	areasListener?: (areas: ServiceArea.Area[], maps: ServiceArea.Map[]) => void;
+	refreshTimer?: NodeJS.Timeout;
+	deviceRooms?: RoomDto[];
+	mapInfo?: MapInfo;
+	v1Room?: { segmentId: number; resolvedAtMs: number };
+	v1Pending?: { segmentId: number; consecutiveCount: number };
+	pendingQ10?: { message: ServiceAreaUpdateMessage; cachedAtMs: number };
+	v1MapRequestSentAt?: number;
+}
+
+interface UnverifiedRooms {
+	map: MapEntry;
+	rooms: RawRoomMappingData;
+}
 
 /** Manages cleaning areas, rooms, maps, and scenes. */
 export class AreaManagementService {
-	private supportedAreas = new Map<string, ServiceArea.Area[]>();
-	private supportedMaps = new Map<string, ServiceArea.Map[]>();
-	private supportedRoutines = new Map<string, ServiceArea.Area[]>();
-	private selectedAreas = new Map<string, number[]>();
-	private progress = new Map<string, ServiceArea.Progress[]>();
-	private lastActivelyCleaningState = new Map<string, boolean>();
-	private restoredRunPending = new Set<string>();
-	private supportedAreaIndexMaps = new Map<string, RoomIndexMap>();
-	private areasListeners = new Map<string, (areas: ServiceArea.Area[], maps: ServiceArea.Map[]) => void>();
-	private refreshIntervals = new Map<string, NodeJS.Timeout>();
-	private deviceRooms = new Map<string, RoomDto[]>();
+	private readonly vacuums = new Map<string, VacuumAreaState>();
 	private iotApi: RoborockIoTApi | undefined;
-	private mapInfoCache = new Map<string, MapInfo>();
-	private v1RoomResolutionCache = new Map<string, { segmentId: number; resolvedAtMs: number }>();
-	private v1PendingResolution = new Map<string, { segmentId: number; consecutiveCount: number }>();
-	private pendingQ10RoomResolution = new Map<string, { message: ServiceAreaUpdateMessage; cachedAtMs: number }>();
 
 	private static readonly V1_SEGMENT_CONFIRMATION_THRESHOLD = 2;
 	private static readonly PENDING_Q10_RESOLUTION_MAX_AGE_MS = 30_000;
@@ -46,10 +70,20 @@ export class AreaManagementService {
 		private readonly serviceRouting: MessageRoutingService | undefined,
 		private readonly liveMapUpdates = false,
 		private readonly enableMultipleMap = true,
+		private readonly mapRoomStore?: MapRoomStore,
 	) {}
 
+	private state(duid: string): VacuumAreaState {
+		let state = this.vacuums.get(duid);
+		if (!state) {
+			state = {};
+			this.vacuums.set(duid, state);
+		}
+		return state;
+	}
+
 	private getPrimaryMapId(duid: string): number | undefined {
-		return this.mapInfoCache.get(duid)?.maps[0]?.id;
+		return this.vacuums.get(duid)?.mapInfo?.maps[0]?.id;
 	}
 
 	public isMultipleMapEnabled(): boolean {
@@ -61,81 +95,84 @@ export class AreaManagementService {
 	}
 
 	public setDeviceRooms(duid: string, rooms: RoomDto[]): void {
-		this.deviceRooms.set(duid, rooms);
+		this.state(duid).deviceRooms = rooms;
 	}
 
 	public setSelectedAreas(duid: string, selectedAreas: number[]): void {
 		this.logger.debug('AreaManagementService - setSelectedAreas', debugStringify(selectedAreas));
-		this.selectedAreas.set(duid, selectedAreas);
+		this.state(duid).selectedAreas = selectedAreas;
 	}
 
 	public getSelectedAreas(duid: string): number[] {
-		return this.selectedAreas.get(duid) ?? [];
+		return this.vacuums.get(duid)?.selectedAreas ?? [];
 	}
 
 	public setProgress(duid: string, progress: ServiceArea.Progress[]): void {
 		this.logger.debug('AreaManagementService - setProgress', debugStringify(progress));
-		this.progress.set(duid, progress);
+		this.state(duid).progress = progress;
 	}
 
 	public getProgress(duid: string): ServiceArea.Progress[] {
-		return this.progress.get(duid) ?? [];
+		return this.vacuums.get(duid)?.progress ?? [];
 	}
 
 	/** Store the "was actively cleaning" state for a device. */
 	public setLastActivelyCleaningState(duid: string, isActivelyCleaning: boolean): void {
 		this.logger.debug('AreaManagementService - setLastActivelyCleaningState', { duid, isActivelyCleaning });
-		this.lastActivelyCleaningState.set(duid, isActivelyCleaning);
+		this.state(duid).lastActivelyCleaning = isActivelyCleaning;
 	}
 
 	public markRestoredRunPending(duid: string): void {
-		this.restoredRunPending.add(duid);
+		this.state(duid).restoredRunPending = true;
 	}
 
 	public consumeRestoredRunPending(duid: string): boolean {
-		return this.restoredRunPending.delete(duid);
+		const state = this.vacuums.get(duid);
+		const pending = state?.restoredRunPending ?? false;
+		if (state) state.restoredRunPending = false;
+		return pending;
 	}
 
 	/** Retrieve the stored "was actively cleaning" state for a device. */
 	public getLastActivelyCleaningState(duid: string): boolean {
-		return this.lastActivelyCleaningState.get(duid) ?? false;
+		return this.vacuums.get(duid)?.lastActivelyCleaning ?? false;
 	}
 
 	public registerAreasListener(
 		duid: string,
 		callback: (areas: ServiceArea.Area[], maps: ServiceArea.Map[]) => void,
 	): void {
-		this.areasListeners.set(duid, callback);
+		this.state(duid).areasListener = callback;
 	}
 
 	public setSupportedMaps(duid: string, maps: ServiceArea.Map[]): void {
-		this.supportedMaps.set(duid, maps);
+		this.state(duid).supportedMaps = maps;
 	}
 
 	public getSupportedMaps(duid: string): ServiceArea.Map[] {
-		return this.supportedMaps.get(duid) ?? [];
+		return this.vacuums.get(duid)?.supportedMaps ?? [];
 	}
 
 	public setSupportedAreas(duid: string, supportedAreas: ServiceArea.Area[]): void {
-		this.supportedAreas.set(duid, supportedAreas);
-		const maps = this.supportedMaps.get(duid) ?? [];
-		this.areasListeners.get(duid)?.(supportedAreas, maps);
+		const state = this.state(duid);
+		state.supportedAreas = supportedAreas;
+		state.areasListener?.(supportedAreas, state.supportedMaps ?? []);
 	}
 
 	public setSupportedAreaIndexMap(duid: string, indexMap: RoomIndexMap): void {
-		this.supportedAreaIndexMaps.set(duid, indexMap);
+		this.state(duid).areaIndexMap = indexMap;
 	}
 
 	public setSupportedRoutines(duid: string, routineAsRooms: ServiceArea.Area[]): void {
-		this.supportedRoutines.set(duid, routineAsRooms);
+		this.state(duid).supportedRoutines = routineAsRooms;
 	}
 
 	public getSupportedAreas(duid: string): ServiceArea.Area[] {
-		return this.supportedAreas.get(duid) ?? [];
+		return this.vacuums.get(duid)?.supportedAreas ?? [];
 	}
 
 	public getSupportedAreasIndexMap(duid: string): RoomIndexMap | undefined {
-		return this.supportedAreaIndexMaps.get(duid);
+		return this.vacuums.get(duid)?.areaIndexMap;
 	}
 
 	public mergeSupportedAreasForMap(
@@ -158,7 +195,7 @@ export class AreaManagementService {
 	}
 
 	public getSupportedRoutines(duid: string): ServiceArea.Area[] | undefined {
-		return this.supportedRoutines.get(duid);
+		return this.vacuums.get(duid)?.supportedRoutines;
 	}
 
 	private async fetchAndApplyMapInfo(duid: string): Promise<MapInfo | undefined> {
@@ -167,9 +204,9 @@ export class AreaManagementService {
 		}
 
 		const mapInfo = await this.serviceRouting.getMapInfo(duid);
-		this.mapInfoCache.set(duid, mapInfo);
+		this.state(duid).mapInfo = mapInfo;
 		if (mapInfo.hasRooms) {
-			const rooms = this.deviceRooms.get(duid) ?? [];
+			const rooms = this.vacuums.get(duid)?.deviceRooms ?? [];
 			const roomMappings = mapInfo.allRooms.map((dto) => HomeModelMapper.toRoomMapping(dto, rooms));
 			const homeEntity = new HomeEntity(0, '', new RoomMap(roomMappings), mapInfo, 0);
 			this.applyAreasResult(duid, getSupportedAreas(homeEntity, this.logger, this.enableMultipleMap));
@@ -207,7 +244,7 @@ export class AreaManagementService {
 			return undefined;
 		}
 
-		const storedMapInfo = this.mapInfoCache.get(duid) ?? MapInfo.empty();
+		const storedMapInfo = this.vacuums.get(duid)?.mapInfo ?? MapInfo.empty();
 		const resolvedMapId = storedMapInfo.resolveMapIdForRoomData(rawData, expectedMapId);
 
 		if (!this.enableMultipleMap) {
@@ -217,7 +254,7 @@ export class AreaManagementService {
 			}
 		}
 
-		const rooms = this.deviceRooms.get(duid) ?? [];
+		const rooms = this.vacuums.get(duid)?.deviceRooms ?? [];
 		const roomMappings = HomeModelMapper.rawRoomDataToRoomMappings(rawData, resolvedMapId, storedMapInfo, rooms);
 		const homeEntity = new HomeEntity(0, '', new RoomMap(roomMappings), storedMapInfo, 0);
 		this.applyAreasResult(
@@ -303,30 +340,17 @@ export class AreaManagementService {
 		this.logger.debug('AreaManagementService - resolveInitialAreas', duid);
 
 		try {
+			const canSwitch = await this.restoreInterruptedSwitch(duid);
 			const mapInfo = await this.fetchAndApplyMapInfo(duid);
-			const originalActiveMapId = await this.fetchAndApplyRoomMap(duid, -1);
+			const maps = mapInfo?.maps.filter((map) => this.isPhysicalMapId(map.id)) ?? [];
+
+			if (this.enableMultipleMap && this.serviceRouting && maps.length > 1) {
+				await this.resolveMultiMapAreas(duid, maps, canSwitch);
+			} else {
+				await this.fetchAndApplyRoomMap(duid, -1);
+			}
 
 			if (this.enableMultipleMap && mapInfo && this.serviceRouting) {
-				for (const map of mapInfo.maps) {
-					if (!this.isPhysicalMapId(map.id)) {
-						continue;
-					}
-					if (this.hasAreasForMap(duid, map.id)) {
-						continue;
-					}
-					await this.ensureAreasForMap(duid, map.id, { switchFirst: true });
-				}
-
-				if (originalActiveMapId !== undefined && this.isPhysicalMapId(originalActiveMapId)) {
-					try {
-						await this.serviceRouting.switchMap(duid, originalActiveMapId);
-					} catch (err) {
-						this.logger.warn(
-							`AreaManagementService - resolveInitialAreas failed to restore active map ${originalActiveMapId} for ${duid}: ${String(err)}`,
-						);
-					}
-				}
-
 				this.sortSupportedAreasByMap(duid);
 			}
 		} catch (err) {
@@ -337,6 +361,255 @@ export class AreaManagementService {
 		const supportedMaps = this.getSupportedMaps(duid);
 
 		return { supportedAreas, supportedMaps };
+	}
+
+	/** Switch back to the floor an earlier run left, when that run stopped while reading floors. */
+	private async restoreInterruptedSwitch(duid: string): Promise<boolean> {
+		const marker = await this.mapRoomStore?.loadRestoreMarker(duid);
+		if (!marker) return true;
+
+		const state = await this.readMapState(duid);
+		if (state?.mapId === undefined) return false;
+
+		// Only act when the robot is still exactly where the plugin left it
+		if (marker.targetMapIds.includes(state.mapId) && Date.now() - marker.savedAt <= MAP_RESTORE_MARKER_MAX_AGE_MS) {
+			if (!state.isIdle || !(await this.switchAndConfirm(duid, marker.restoreMapId))) {
+				this.logger.warn(
+					`[${duid}] Could not switch back to map ${marker.restoreMapId} yet, trying again at a later restart`,
+				);
+				return false;
+			}
+			this.logger.info(`[${duid}] Switched back to map ${marker.restoreMapId} after an interrupted map read`);
+			// Rooms may still describe the floor just left
+			await this.delay(MAP_SWITCH_SETTLE_DELAY_MS);
+		}
+
+		await this.mapRoomStore?.clearRestoreMarker(duid);
+		return true;
+	}
+
+	/** Several maps: read the current one, reuse saved rooms, switch only for unknown or re-saved maps. */
+	private async resolveMultiMapAreas(duid: string, maps: MapEntry[], canSwitch: boolean): Promise<void> {
+		const state = await this.readMapState(duid);
+		const currentMap = maps.find((map) => map.id === state?.mapId);
+		const saved = (await this.mapRoomStore?.load(duid)) ?? {};
+		const next: SavedMapRoomsById = {};
+
+		const currentWasRead = currentMap !== undefined && (await this.readMapRooms(duid, currentMap, next));
+
+		const pending: MapEntry[] = [];
+		for (const map of maps) {
+			if (map === currentMap && currentWasRead) continue;
+			const entry = saved[map.id];
+			if (entry) next[map.id] = entry;
+			// Areas already present come from the robot's own map list
+			if (this.hasAreasForMap(duid, map.id)) continue;
+			if (entry) this.applyRoomMapData(duid, entry.rooms, map.id);
+			if (map !== currentMap && (!entry || entry.addTime !== map.addTime)) pending.push(map);
+		}
+
+		// One more try, otherwise the floor the robot is on stays without rooms
+		if (currentMap && !currentWasRead && !this.hasAreasForMap(duid, currentMap.id)) {
+			await this.readMapRooms(duid, currentMap, next);
+		}
+
+		if (!currentMap && this.getSupportedAreas(duid).length === 0) {
+			// Current map unknown: show what the robot returns, never save it
+			await this.fetchAndApplyRoomMap(duid, -1);
+		}
+
+		if (canSwitch && currentMap && pending.length > 0) {
+			await this.readMapsBySwitching(duid, pending, currentMap, next);
+		}
+
+		await this.mapRoomStore?.save(duid, next);
+	}
+
+	private async readMapState(duid: string): Promise<DeviceMapState | undefined> {
+		try {
+			return await this.serviceRouting?.getMapState(duid);
+		} catch (err) {
+			this.logger.debug(`AreaManagementService - readMapState failed for ${duid}: ${String(err)}`);
+			return undefined;
+		}
+	}
+
+	/** `previousRooms`: list of the floor the robot just left, to catch an answer that still describes it. */
+	private async readMapRooms(
+		duid: string,
+		map: MapEntry,
+		next: SavedMapRoomsById,
+		previousRooms?: RawRoomMappingData,
+	): Promise<boolean> {
+		if (!this.serviceRouting) return false;
+		try {
+			let rooms = await this.serviceRouting.getRoomMap(duid, map.id);
+			if (previousRooms && isDeepStrictEqual(rooms, previousRooms)) {
+				await this.delay(MAP_SWITCH_SETTLE_DELAY_MS);
+				rooms = await this.serviceRouting.getRoomMap(duid, map.id);
+			}
+			// An empty answer can also mean a timeout, so it is never saved
+			if (!rooms || rooms.length === 0) return false;
+			const sameAsPrevious = previousRooms !== undefined && isDeepStrictEqual(rooms, previousRooms);
+			// A saved list of this floor is safer than one that may belong to the previous floor
+			if (sameAsPrevious && next[map.id]) return false;
+			this.applyRoomMapData(duid, rooms, map.id);
+			if (sameAsPrevious) {
+				this.logger.info(`[${duid}] Map ${map.id} reports the same rooms as the previous floor, not saving them`);
+			} else {
+				next[map.id] = { addTime: map.addTime, rooms };
+			}
+			return true;
+		} catch (err) {
+			this.logger.error(`AreaManagementService - reading rooms of map ${map.id} failed for ${duid}: ${String(err)}`);
+			return false;
+		}
+	}
+
+	/** One read with nothing to compare against; undefined when empty or failed. */
+	private async readUncheckedRooms(duid: string, mapId: number): Promise<RawRoomMappingData | undefined> {
+		try {
+			const rooms = await this.serviceRouting?.getRoomMap(duid, mapId);
+			return rooms && rooms.length > 0 ? rooms : undefined;
+		} catch (err) {
+			this.logger.error(`AreaManagementService - reading rooms of map ${mapId} failed for ${duid}: ${String(err)}`);
+			return undefined;
+		}
+	}
+
+	/**
+	 * A list read with nothing to compare against may describe the floor just left.
+	 * The starting floor is read after the switch back and used to check it.
+	 */
+	private async applyUnverifiedRooms(
+		duid: string,
+		unverified: UnverifiedRooms,
+		currentMap: MapEntry,
+		lastRooms: RawRoomMappingData,
+		next: SavedMapRoomsById,
+		canCheck: boolean,
+	): Promise<void> {
+		const { map, rooms } = unverified;
+		let proven = false;
+		if (canCheck && this.serviceRouting) {
+			try {
+				let currentRooms = await this.serviceRouting.getRoomMap(duid, currentMap.id);
+				const describesTarget = (list: RawRoomMappingData | undefined): boolean =>
+					isDeepStrictEqual(list, lastRooms) || isDeepStrictEqual(list, rooms);
+				const firstMatched = describesTarget(currentRooms);
+				if (firstMatched) {
+					await this.delay(MAP_SWITCH_SETTLE_DELAY_MS);
+					currentRooms = await this.serviceRouting.getRoomMap(duid, currentMap.id);
+				}
+				if (!currentRooms || currentRooms.length === 0) {
+					// Starting floor reports no rooms, so there is no list to confuse this one with, unless it just answered one
+					proven = !firstMatched;
+				} else if (!describesTarget(currentRooms)) {
+					next[currentMap.id] = { addTime: currentMap.addTime, rooms: currentRooms };
+					this.applyRoomMapData(duid, currentRooms, currentMap.id);
+					proven = true;
+				}
+			} catch (err) {
+				this.logger.error(
+					`AreaManagementService - reading rooms of map ${currentMap.id} failed for ${duid}: ${String(err)}`,
+				);
+			}
+		}
+		if (proven) {
+			next[map.id] = { addTime: map.addTime, rooms };
+		} else {
+			// A saved list of this floor is safer than an unchecked one
+			if (next[map.id]) return;
+			this.logger.info(`[${duid}] Map ${map.id} rooms could not be checked against another floor, not saving them`);
+		}
+		this.applyRoomMapData(duid, rooms, map.id);
+	}
+
+	private async readMapsBySwitching(
+		duid: string,
+		maps: MapEntry[],
+		currentMap: MapEntry,
+		next: SavedMapRoomsById,
+	): Promise<void> {
+		const currentMapId = currentMap.id;
+		let switched = false;
+		let unconfirmed = false;
+		let previousRooms = next[currentMapId]?.rooms;
+		let unverified: UnverifiedRooms | undefined;
+		let lastTargetListed = false;
+		const targetMapIds: number[] = [];
+		for (const map of maps) {
+			const state = await this.readMapState(duid);
+			if (!state?.isIdle) {
+				this.logger.info(`[${duid}] Vacuum is not docked or idle, remaining maps will be read at a later restart`);
+				break;
+			}
+			switched = true;
+			targetMapIds.push(map.id);
+			await this.mapRoomStore?.saveRestoreMarker(duid, {
+				restoreMapId: currentMapId,
+				targetMapIds: [...targetMapIds],
+				savedAt: Date.now(),
+			});
+			if (!(await this.switchAndConfirm(duid, map.id))) {
+				this.logger.warn(`[${duid}] Map ${map.id} did not load, remaining maps will be read at a later restart`);
+				unconfirmed = true;
+				break;
+			}
+			lastTargetListed = false;
+			if (previousRooms === undefined) {
+				const rooms = await this.readUncheckedRooms(duid, map.id);
+				if (rooms) {
+					unverified = { map, rooms };
+					previousRooms = rooms;
+					lastTargetListed = true;
+				}
+			} else if (await this.readMapRooms(duid, map, next, previousRooms)) {
+				// Only an accepted read replaces the list of the floor just left
+				previousRooms = next[map.id]?.rooms ?? previousRooms;
+				lastTargetListed = true;
+			}
+		}
+
+		if (!switched) return;
+		if (unconfirmed) {
+			await this.delay(MAP_SWITCH_SETTLE_DELAY_MS);
+		}
+		const switchedBack = await this.switchAndConfirm(duid, currentMapId);
+		if (switchedBack) {
+			await this.mapRoomStore?.clearRestoreMarker(duid);
+		} else {
+			this.logger.warn(
+				unconfirmed
+					? `[${duid}] Could not confirm switch back to map ${currentMapId}, the robot may be on a different floor`
+					: `[${duid}] Could not switch back to map ${currentMapId}, please select it in the Roborock app`,
+			);
+		}
+		if (unverified && previousRooms) {
+			// A confirmation proves nothing while a target switch is still pending,
+			// and without the last floor's list a late answer describing it cannot be recognised
+			const canCheck = switchedBack && !unconfirmed && lastTargetListed;
+			await this.applyUnverifiedRooms(duid, unverified, currentMap, previousRooms, next, canCheck);
+		}
+	}
+
+	private delay(ms: number): Promise<void> {
+		return new Promise<void>((resolve) => setTimeout(resolve, ms));
+	}
+
+	/** `switchMap` does not wait for the robot, so poll until it reports the target map. Never throws. */
+	private async switchAndConfirm(duid: string, mapId: number): Promise<boolean> {
+		try {
+			await this.serviceRouting?.switchMap(duid, mapId);
+		} catch (err) {
+			this.logger.warn(`AreaManagementService - switchMap to ${mapId} failed for ${duid}: ${String(err)}`);
+			return false;
+		}
+		for (let attempt = 0; attempt < MAP_SWITCH_CONFIRM_ATTEMPTS; attempt++) {
+			await this.delay(MAP_SWITCH_CONFIRM_INTERVAL_MS);
+			if ((await this.readMapState(duid))?.mapId === mapId) return true;
+		}
+		return false;
 	}
 
 	private sortSupportedAreasByMap(duid: string): void {
@@ -380,14 +653,14 @@ export class AreaManagementService {
 				this.logger.error(`AreaManagementService - getMapInfo refresh failed for ${duid}: ${String(err)}`);
 			});
 		}, intervalMs);
-		this.refreshIntervals.set(duid, handle);
+		this.state(duid).refreshTimer = handle;
 	}
 
 	public stopPeriodicRefresh(duid: string): void {
-		const handle = this.refreshIntervals.get(duid);
-		if (handle) {
-			clearInterval(handle);
-			this.refreshIntervals.delete(duid);
+		const state = this.vacuums.get(duid);
+		if (state?.refreshTimer) {
+			clearInterval(state.refreshTimer);
+			state.refreshTimer = undefined;
 		}
 	}
 
@@ -408,20 +681,21 @@ export class AreaManagementService {
 	}
 
 	public setV1ResolvedSegment(duid: string, segmentId: number): void {
-		const pending = this.v1PendingResolution.get(duid);
+		const state = this.state(duid);
+		const pending = state.v1Pending;
 		const consecutiveCount = pending && pending.segmentId === segmentId ? pending.consecutiveCount + 1 : 1;
-		this.v1PendingResolution.set(duid, { segmentId, consecutiveCount });
+		state.v1Pending = { segmentId, consecutiveCount };
 
 		const confirmed = consecutiveCount >= AreaManagementService.V1_SEGMENT_CONFIRMATION_THRESHOLD;
 		this.logger.debug('AreaManagementService - setV1ResolvedSegment', { duid, segmentId, consecutiveCount, confirmed });
 
 		if (confirmed) {
-			this.v1RoomResolutionCache.set(duid, { segmentId, resolvedAtMs: Date.now() });
+			state.v1Room = { segmentId, resolvedAtMs: Date.now() };
 		}
 	}
 
 	public getV1ResolvedSegment(duid: string, maxAgeMs = 30_000): number | undefined {
-		const cached = this.v1RoomResolutionCache.get(duid);
+		const cached = this.vacuums.get(duid)?.v1Room;
 		if (!cached) return undefined;
 		if (Date.now() - cached.resolvedAtMs > maxAgeMs) return undefined;
 		return cached.segmentId;
@@ -429,13 +703,13 @@ export class AreaManagementService {
 
 	/** Cache an unresolved Q10 room resolution so it can be retried once areas update. */
 	public setPendingRoomResolution(duid: string, message: ServiceAreaUpdateMessage): void {
-		this.pendingQ10RoomResolution.set(duid, { message, cachedAtMs: Date.now() });
+		this.state(duid).pendingQ10 = { message, cachedAtMs: Date.now() };
 	}
 
 	/** Consume (get + clear) a cached pending Q10 room resolution if it exists and is still fresh. */
 	public consumePendingRoomResolution(duid: string): ServiceAreaUpdateMessage | undefined {
-		const pending = this.pendingQ10RoomResolution.get(duid);
-		this.pendingQ10RoomResolution.delete(duid);
+		const pending = this.vacuums.get(duid)?.pendingQ10;
+		this.clearPendingRoomResolution(duid);
 		if (!pending) return undefined;
 		if (Date.now() - pending.cachedAtMs > AreaManagementService.PENDING_Q10_RESOLUTION_MAX_AGE_MS) return undefined;
 		return pending.message;
@@ -443,11 +717,15 @@ export class AreaManagementService {
 
 	/** Clear a cached pending Q10 room resolution for a device (no return value). */
 	public clearPendingRoomResolution(duid: string): void {
-		this.pendingQ10RoomResolution.delete(duid);
+		const state = this.vacuums.get(duid);
+		if (state) state.pendingQ10 = undefined;
 	}
 
 	public async requestV1MapRefresh(duid: string): Promise<void> {
 		if (!this.serviceRouting) return;
+		const sentAt = this.vacuums.get(duid)?.v1MapRequestSentAt;
+		if (sentAt !== undefined && Date.now() - sentAt < V1_MAP_REQUEST_MIN_INTERVAL_MS) return;
+		this.state(duid).v1MapRequestSentAt = Date.now();
 		try {
 			await this.serviceRouting.requestHomeMapPush(duid);
 		} catch (err: unknown) {
@@ -457,23 +735,10 @@ export class AreaManagementService {
 
 	/** Clear all area management data and stop all refresh timers. */
 	public clearAll(): void {
-		for (const duid of this.refreshIntervals.keys()) {
+		for (const duid of this.vacuums.keys()) {
 			this.stopPeriodicRefresh(duid);
 		}
-		this.supportedAreas.clear();
-		this.supportedMaps.clear();
-		this.supportedRoutines.clear();
-		this.selectedAreas.clear();
-		this.progress.clear();
-		this.lastActivelyCleaningState.clear();
-		this.restoredRunPending.clear();
-		this.supportedAreaIndexMaps.clear();
-		this.areasListeners.clear();
-		this.deviceRooms.clear();
-		this.mapInfoCache.clear();
-		this.v1RoomResolutionCache.clear();
-		this.v1PendingResolution.clear();
-		this.pendingQ10RoomResolution.clear();
+		this.vacuums.clear();
 		this.logger.debug('AreaManagementService - All data cleared');
 	}
 }

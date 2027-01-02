@@ -1,6 +1,6 @@
 {
 	"$schema": "./node_modules/oxlint/configuration_schema.json",
-	"plugins": ["eslint", "typescript", "unicorn", "node", "vitest"],
+	"plugins": ["eslint", "typescript", "unicorn", "node", "vitest", "import"],
 	"categories": {
 		"correctness": "off"
 	},
@@ -28,6 +28,7 @@
 		"workspace/**"
 	],
 	"rules": {
+		"import/no-cycle": "error",
 		"constructor-super": "error",
 		"for-direction": "error",
 		"getter-return": "error",

@@ -5,7 +5,7 @@ import {
 	WATER_SLIDE_SMART_WATER,
 	waterSlideToStandardFlow,
 } from '../../../../behaviors/roborock.vacuum/core/waterSlide.js';
-import { MopWaterFlow } from '../../../../behaviors/roborock.vacuum/enums/index.js';
+import { MopWaterFlow } from '../../../../core/domain/enums/index.js';
 
 describe('waterSlide', () => {
 	describe('WATER_SLIDE_SMART_WATER', () => {

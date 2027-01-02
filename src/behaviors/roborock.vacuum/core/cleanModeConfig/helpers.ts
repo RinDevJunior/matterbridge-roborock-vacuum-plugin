@@ -1,6 +1,6 @@
 import { RvcCleanMode } from 'matterbridge/matter/clusters';
 
-import { CleanModeSetting } from '../CleanModeSetting.js';
+import { CleanModeSetting } from '../../../../core/domain/entities/CleanModeSetting.js';
 import { CleanModeConfig } from './types.js';
 
 export function getModeDisplayMap(configs: CleanModeConfig[]): Record<number, string> {
