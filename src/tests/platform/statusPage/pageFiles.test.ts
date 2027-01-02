@@ -19,7 +19,11 @@ const style = read('style.css');
 const attributeValues = (tag: string, attribute: string): string[] =>
 	[...html.matchAll(new RegExp(`<${tag}\\b[^>]*?\\s${attribute}="([^"]*)"`, 'g'))].map((match) => match[1]);
 
-const loadedFiles = [...attributeValues('script', 'src'), ...attributeValues('link', 'href')];
+const loadedFiles = [
+	...attributeValues('script', 'src'),
+	...attributeValues('link', 'href'),
+	...attributeValues('img', 'src'),
+];
 
 describe('status page files', () => {
 	it('should set a security rule that only allows its own files', () => {
@@ -39,7 +43,7 @@ describe('status page files', () => {
 	});
 
 	it('should load every file with a relative path that exists', () => {
-		expect(loadedFiles).toEqual(['./page.js', './style.css']);
+		expect(loadedFiles).toEqual(['./page.js', './style.css', './logo.png', './logo.png']);
 		expect(loadedFiles.filter((file) => !existsSync(path.join(PAGE_DIR, file)))).toEqual([]);
 	});
 

@@ -2,27 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roborock vacuums</title>
 <link rel="stylesheet" href="./style.css">
+<link rel="icon" type="image/png" href="./logo.png">
 <script type="module" src="./page.js"></script>
 </head>
 <body>
 
 <div class="page">
-	<div class="wrap">
-		<header>
-			<h1>Roborock vacuums</h1>
-			<p class="sub" id="summary">Loading...</p>
+	<header>
+		<div class="wrap">
+			<div class="brand">
+				<img class="mark" src="./logo.png" alt="" width="64" height="64">
+				<div>
+					<h1>Roborock vacuums</h1>
+					<p class="sub" id="summary">Loading...</p>
+				</div>
+			</div>
 			<div class="tabs" id="tabs" role="tablist" aria-label="Sections">
 				<button type="button" role="tab" id="tab-vacuums" aria-controls="vacuums" aria-selected="true">Vacuums</button>
 				<button type="button" role="tab" id="tab-rooms" aria-controls="rooms" aria-selected="false" tabindex="-1">Rooms</button>
 				<button type="button" role="tab" id="tab-report" aria-controls="report" aria-selected="false" tabindex="-1">Report a problem</button>
 				<button type="button" role="tab" id="tab-terminal" aria-controls="terminal" aria-selected="false" tabindex="-1">Terminal</button>
 			</div>
-		</header>
+		</div>
+	</header>
 
+	<div class="wrap">
 		<main>
 			<div id="problem" class="note warn-box" role="alert" hidden></div>
 

@@ -32,7 +32,16 @@ function batteryRow(battery) {
 	const fill = el('i', battery !== null && battery < LOW_BATTERY ? 'low' : '');
 	fill.style.width = `${battery ?? 0}%`;
 	const value = battery === null ? 'Not known' : `${battery}%`;
-	return el('div', 'battery', 'Battery', el('div', 'bar', fill), value);
+	return el('div', 'battery', textEl('span', '', 'Battery'), textEl('strong', '', value), el('div', 'bar', fill));
+}
+
+/** Picks the colour of the state pill. An unknown wording stays neutral. */
+function stateKind(vacuum) {
+	if (vacuum.stateTone === 'bad') return 'bad';
+	if (/^(cleaning|mapping|going|returning)/i.test(vacuum.state)) return 'busy';
+	if (/^(docked|charging|charged)/i.test(vacuum.state)) return 'ok';
+	if (/^paused/i.test(vacuum.state)) return 'warn';
+	return 'idle';
 }
 
 function card(vacuum) {
@@ -49,10 +58,14 @@ function card(vacuum) {
 	return el(
 		'article',
 		'card',
-		textEl('h2', '', vacuum.name),
-		textEl('div', 'model', vacuum.productName ?? vacuum.model),
-		textEl('p', vacuum.stateTone === 'bad' ? 'state bad' : 'state', vacuum.state),
-		textEl('div', 'where', vacuum.detail ?? ''),
+		el(
+			'div',
+			'top',
+			textEl('h2', '', vacuum.name),
+			textEl('div', 'model', vacuum.productName ?? vacuum.model),
+			textEl('p', `state ${stateKind(vacuum)}`, vacuum.state),
+			textEl('div', 'where', vacuum.detail ?? ''),
+		),
 		batteryRow(vacuum.battery),
 		vacuum.error ? el('div', 'note bad-box', textEl('strong', '', vacuum.error)) : null,
 		details,
