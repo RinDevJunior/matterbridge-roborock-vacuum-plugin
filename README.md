@@ -131,10 +131,10 @@ Email alerts are optional. Turn on **Send me email alerts** and pick your **Emai
 
 ## Troubleshooting
 
-| Button                              | What it does                                               | What to do next                                 |
-| ----------------------------------- | ---------------------------------------------------------- | ----------------------------------------------- |
-| **RE-LOGIN** (Roborock account)     | Deletes the saved Roborock login now.                      | Restart Matterbridge. The plugin logs in again. |
-| **CLEAR STORAGE** (Troubleshooting) | Deletes all data the plugin saved and removes its devices. | Restart Matterbridge, then log in again.        |
+| Button                              | What it does                                                                 | What to do next                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------- |
+| **RE-LOGIN** (Roborock account)     | Deletes the saved Roborock login now.                                        | Restart Matterbridge. The plugin logs in again. |
+| **CLEAR STORAGE** (Troubleshooting) | Type CLEAR first. Deletes all data the plugin saved and removes its devices. | Restart Matterbridge, then log in again.        |
 
 <details>
 <summary>Upgrading from an older version</summary>

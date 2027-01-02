@@ -21,7 +21,7 @@ import { DeviceDiscovery } from './platform/deviceDiscovery.js';
 // Platform layer imports
 import { DeviceRegistry } from './platform/deviceRegistry.js';
 import { EmailActionHandler } from './platform/emailActionHandler.js';
-import { CLEAR_STORAGE_ACTION, MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
+import { MaintenanceActionHandler } from './platform/maintenanceActionHandler.js';
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
 import { watchSchema } from './platform/schemaWatcher.js';
@@ -259,7 +259,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		if (this.pendingLegacyClearStorage) {
 			this.pendingLegacyClearStorage = false;
 			this.log.warn('Clearing persistence storage (legacy "Clear Storage On Startup" switch was on).');
-			await this.maintenanceActionHandler.handle(CLEAR_STORAGE_ACTION);
+			await this.maintenanceActionHandler.clearStorageWithoutConfirmation();
 		}
 
 		if (!this.state.isStartupCompleted) {
@@ -331,7 +331,7 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 		const handled =
 			(await this.authActionHandler.handle(action, value, formData)) ||
-			(await this.maintenanceActionHandler.handle(action)) ||
+			(await this.maintenanceActionHandler.handle(action, value)) ||
 			(await this.emailActionHandler.handle(action, formData));
 		if (!handled) {
 			this.log.debug(`Ignoring unknown action "${action}"${id ? ` (id: ${id})` : ''}`);

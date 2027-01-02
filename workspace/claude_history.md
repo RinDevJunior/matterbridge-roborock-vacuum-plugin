@@ -4,6 +4,20 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Settings popup item 11: type CLEAR to confirm CLEAR STORAGE (branch feat/clear-storage-confirm, uncommitted, unmerged)
+
+**Task:** CLEAR STORAGE only deletes when the word CLEAR is typed (item 11 of `workspace/rjsf-settings-ui/answer.md`).
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — `buttonField` row with "Type CLEAR" placeholder
+- `src/platform/maintenanceActionHandler.ts` — word check (trimmed, any case), warning toast; `clearStorageWithoutConfirmation()` for the migration
+- `src/module.ts` — passes the typed value; migration uses the unconfirmed method
+- `README.md`, `wiki/Configuration-Domain.md`, tests — updated
+
+**Outcome:** Not checked live.
+
+---
+
 ## 2027-01-02 — Settings popup item 10: email provider list (branch feat/email-provider-list, uncommitted, unmerged, stacked on T107 and T111)
 
 **Task:** Email provider list (item 10 of `workspace/rjsf-settings-ui/answer.md`): a new `smtpProvider` setting (Gmail, iCloud, Other) fills in SMTP host, port and TLS; server fields hidden for Gmail and iCloud.

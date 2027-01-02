@@ -422,19 +422,22 @@ describe('RoborockMatterbridgePlatform - orchestration', () => {
 		it('should run CLEAR STORAGE once via the MaintenanceActionHandler when a legacy clear was pending', async () => {
 			// Arrange
 			platform['pendingLegacyClearStorage'] = true;
-			const handleSpy = vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(true);
+			const handleSpy = vi
+				.spyOn(platform['maintenanceActionHandler'], 'clearStorageWithoutConfirmation')
+				.mockResolvedValue();
 			// Act
 			await platform.onConfigure();
 			await platform.onConfigure();
 			// Assert
 			expect(handleSpy).toHaveBeenCalledTimes(1);
-			expect(handleSpy).toHaveBeenCalledWith('clearStorage');
 			expect(platform['pendingLegacyClearStorage']).toBe(false);
 		});
 
 		it('should not run CLEAR STORAGE when no legacy clear is pending', async () => {
 			// Arrange
-			const handleSpy = vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(true);
+			const handleSpy = vi
+				.spyOn(platform['maintenanceActionHandler'], 'clearStorageWithoutConfirmation')
+				.mockResolvedValue();
 			// Act
 			await platform.onConfigure();
 			// Assert

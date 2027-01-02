@@ -92,9 +92,9 @@ describe('RoborockMatterbridgePlatform.onAction', () => {
 				const maintenanceSpy = vi.spyOn(platform['maintenanceActionHandler'], 'handle').mockResolvedValue(true);
 				const debugSpy = vi.spyOn(platform.log, 'debug');
 				// Act
-				await platform.onAction(action, undefined, 'root_authentication');
+				await platform.onAction(action, 'CLEAR', 'root_authentication');
 				// Assert
-				expect(maintenanceSpy).toHaveBeenCalledWith(action);
+				expect(maintenanceSpy).toHaveBeenCalledWith(action, 'CLEAR');
 				expect(debugSpy).not.toHaveBeenCalledWith(expect.stringContaining('Ignoring unknown action'));
 			},
 		);

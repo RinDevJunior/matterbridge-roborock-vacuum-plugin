@@ -657,11 +657,12 @@
 				},
 				"clearStorage": {
 					"type": "boolean",
-					"buttonText": "CLEAR STORAGE",
+					"buttonField": "CLEAR STORAGE",
+					"textPlaceholder": "Type CLEAR",
 					"buttonClose": false,
 					"buttonSave": false,
 					"default": false,
-					"description": "Clear storage: deletes all saved plugin data (login, session, cleaning state) and removes its devices. Then restart Matterbridge and log in again."
+					"description": "Clear storage: type CLEAR to delete all saved plugin data (login, session, cleaning state) and remove its devices. Then restart Matterbridge and log in again."
 				}
 			},
 			"if": {

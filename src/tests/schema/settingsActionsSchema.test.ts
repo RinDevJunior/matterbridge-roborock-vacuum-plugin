@@ -123,7 +123,8 @@ describe('settings actions schema', () => {
 			// Assert
 			expect(clearStorage).toEqual({
 				type: 'boolean',
-				buttonText: 'CLEAR STORAGE',
+				buttonField: 'CLEAR STORAGE',
+				textPlaceholder: 'Type CLEAR',
 				buttonClose: false,
 				buttonSave: false,
 				default: false,

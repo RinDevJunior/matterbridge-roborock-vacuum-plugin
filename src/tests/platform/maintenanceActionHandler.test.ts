@@ -74,7 +74,7 @@ describe('MaintenanceActionHandler', () => {
 		it('should return true when action is clearStorage', async () => {
 			// Arrange
 			// Act
-			const handled = await instance.handle(CLEAR_STORAGE_ACTION);
+			const handled = await instance.handle(CLEAR_STORAGE_ACTION, 'CLEAR');
 			// Assert
 			expect(handled).toBe(true);
 		});
@@ -121,11 +121,49 @@ describe('MaintenanceActionHandler', () => {
 	});
 
 	describe('clearStorage', () => {
+		it.each(['CLEAR', 'clear', '  Clear  '])('should clear storage when the typed word is "%s"', async (value) => {
+			// Arrange
+			const clearSpy = vi.spyOn(mockPersist, 'clear');
+			// Act
+			await instance.handle(CLEAR_STORAGE_ACTION, value);
+			// Assert
+			expect(clearSpy).toHaveBeenCalledTimes(1);
+			expect(mockUnregister).toHaveBeenCalledTimes(1);
+		});
+
+		it.each([undefined, '', '   ', 'yes', 'CLEAR STORAGE'])(
+			'should delete nothing and show a warning when the typed word is %j',
+			async (value) => {
+				// Arrange
+				const clearSpy = vi.spyOn(mockPersist, 'clear');
+				// Act
+				const handled = await instance.handle(CLEAR_STORAGE_ACTION, value);
+				// Assert
+				expect(handled).toBe(true);
+				expect(clearSpy).not.toHaveBeenCalled();
+				expect(mockUnregister).not.toHaveBeenCalled();
+				expect(mockSaveConfig).not.toHaveBeenCalled();
+				expect(mockRestart).not.toHaveBeenCalled();
+				expect(mockToast).toHaveBeenCalledWith('Nothing was deleted. Type CLEAR to clear storage.', 10, 'warning');
+			},
+		);
+
+		it('should clear storage without a typed word when clearStorageWithoutConfirmation is called', async () => {
+			// Arrange
+			const clearSpy = vi.spyOn(mockPersist, 'clear');
+			// Act
+			await instance.clearStorageWithoutConfirmation();
+			// Assert
+			expect(clearSpy).toHaveBeenCalledTimes(1);
+			expect(mockUnregister).toHaveBeenCalledTimes(1);
+			expect(mockRestart).toHaveBeenCalledTimes(1);
+		});
+
 		it('should clear persistence, unregister devices, then show toast and request restart in order', async () => {
 			// Arrange
 			const clearSpy = vi.spyOn(mockPersist, 'clear');
 			// Act
-			await instance.handle(CLEAR_STORAGE_ACTION);
+			await instance.handle(CLEAR_STORAGE_ACTION, 'CLEAR');
 			// Assert
 			expect(clearSpy).toHaveBeenCalledTimes(1);
 			expect(mockUnregister).toHaveBeenCalledTimes(1);
@@ -153,7 +191,7 @@ describe('MaintenanceActionHandler', () => {
 				asType<AnsiLogger>(mockLogger),
 			);
 			// Act
-			await instance.handle(CLEAR_STORAGE_ACTION);
+			await instance.handle(CLEAR_STORAGE_ACTION, 'CLEAR');
 			// Assert
 			expect(rawConfig.authentication?.verificationCode).toBe('');
 			expect(mockSaveConfig).toHaveBeenCalledTimes(1);
@@ -176,7 +214,7 @@ describe('MaintenanceActionHandler', () => {
 				asType<AnsiLogger>(mockLogger),
 			);
 			// Act
-			await instance.handle(CLEAR_STORAGE_ACTION);
+			await instance.handle(CLEAR_STORAGE_ACTION, 'CLEAR');
 			// Assert
 			expect(mockSaveConfig).not.toHaveBeenCalled();
 			expect(mockRestart).toHaveBeenCalledTimes(1);
@@ -186,7 +224,7 @@ describe('MaintenanceActionHandler', () => {
 			// Arrange
 			vi.spyOn(mockPersist, 'clear').mockRejectedValueOnce(new Error('locked'));
 			// Act
-			await instance.handle(CLEAR_STORAGE_ACTION);
+			await instance.handle(CLEAR_STORAGE_ACTION, 'CLEAR');
 			// Assert
 			expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('Error clearing persistence storage'));
 			expect(mockToast).toHaveBeenCalledWith('Failed to clear storage: locked', 10, 'error');
@@ -198,7 +236,7 @@ describe('MaintenanceActionHandler', () => {
 			// Arrange
 			mockUnregister.mockRejectedValueOnce(new Error('registry busy'));
 			// Act
-			await instance.handle(CLEAR_STORAGE_ACTION);
+			await instance.handle(CLEAR_STORAGE_ACTION, 'CLEAR');
 			// Assert
 			expect(mockToast).toHaveBeenCalledWith('Failed to clear storage: registry busy', 10, 'error');
 			expect(mockRestart).not.toHaveBeenCalled();
@@ -220,7 +258,7 @@ describe('MaintenanceActionHandler', () => {
 				asType<AnsiLogger>(mockLogger),
 			);
 			// Act
-			await instance.handle(CLEAR_STORAGE_ACTION);
+			await instance.handle(CLEAR_STORAGE_ACTION, 'CLEAR');
 			await instance.handle(RE_LOGIN_ACTION);
 			// Assert
 			const logArgs = [
