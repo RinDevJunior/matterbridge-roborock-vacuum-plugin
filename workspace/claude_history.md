@@ -4,6 +4,18 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Settings popup items 8 and 12: warnings and hints (branch feat/settings-popup-hints, uncommitted, unmerged)
+
+**Task:** Live warnings while editing (item 8) and hints inside conditional settings (item 12), schema only.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — warnings for two vacuums with own-device off, SMTP port/TLS mismatch, private data not hidden; `items` blocks with help for clean mode and email fields (placeholders removed after the live check: Matterbridge repeats the field title as a floating label)
+- `src/tests/schema/settingsHintsSchema.test.ts` — new tests
+
+**Outcome:** Gates pass incl. `test:ci`. Rendered in the scratchpad with RJSF 6.11.1: saved values and validation errors unchanged. Live check: port/TLS and log warnings and water flow help shown; two-vacuum warning not seen. Greying out unsupported options skipped (needs code). to_do T111 `[~]`.
+
+---
+
 ## 2027-01-02 — Settings popup bug fixes: VERIFY, message timeouts, login before first restart (branch fix/settings-popup-login-bugs, uncommitted, unmerged)
 
 **Task:** Fix three settings popup bugs: VERIFY losing typed values, snackbar messages closing too soon, and login buttons failing before the first restart. Email also trimmed.

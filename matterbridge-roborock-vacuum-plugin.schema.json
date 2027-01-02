@@ -160,6 +160,24 @@
 					"description": "Enable the Robot Vacuum Cleaner in server mode (Each vacuum will have its own server).",
 					"type": "boolean"
 				}
+			},
+			"if": {
+				"properties": {
+					"whiteList": {
+						"minItems": 2
+					},
+					"enableServerMode": {
+						"const": false
+					}
+				},
+				"required": ["whiteList"]
+			},
+			"then": {
+				"properties": {
+					"whiteList": {
+						"description": "Warning: \"Add each vacuum as its own Matter device\" is off, so only the first ticked vacuum is used. Only use these vacuums: tick one or more. Tick none to use all supported vacuums (only one when \"Add each vacuum as its own Matter device\" is off). To use more than one, turn that setting on. Then save and restart Matterbridge."
+					}
+				}
 			}
 		},
 		"homeApp": {
@@ -312,6 +330,24 @@
 						}
 					}
 				}
+			},
+			"items": {
+				"properties": {
+					"mopping": {
+						"properties": {
+							"waterFlowMode": {
+								"ui:help": "CustomizeWithDistanceOff adds a Distance Off field."
+							}
+						}
+					},
+					"vacmop": {
+						"properties": {
+							"waterFlowMode": {
+								"ui:help": "CustomizeWithDistanceOff adds a Distance Off field."
+							}
+						}
+					}
+				}
 			}
 		},
 		"deviceNaming": {
@@ -446,7 +482,47 @@
 								"description": "Send test email: uses the settings on this page, no need to save first. Check your inbox and spam folder."
 							}
 						},
-						"required": ["smtpHost", "smtpUser", "smtpPassword", "recipient"]
+						"required": ["smtpHost", "smtpUser", "smtpPassword", "recipient"],
+						"if": {
+							"anyOf": [
+								{
+									"properties": {
+										"smtpSecure": {
+											"const": true
+										},
+										"smtpPort": {
+											"const": 587
+										}
+									},
+									"required": ["smtpSecure"]
+								},
+								{
+									"properties": {
+										"smtpPort": {
+											"const": 465
+										},
+										"smtpSecure": {
+											"const": false
+										}
+									},
+									"required": ["smtpPort"]
+								}
+							]
+						},
+						"then": {
+							"properties": {
+								"smtpSecure": {
+									"description": "Warning: this port and TLS setting do not match, so sending will probably fail. Turn on only for port 465; keep off for port 587. A wrong pairing usually makes sending fail."
+								}
+							}
+						}
+					}
+				}
+			},
+			"items": {
+				"properties": {
+					"smtpPassword": {
+						"ui:help": "Some email providers need an app password instead of your normal password."
 					}
 				}
 			}
@@ -540,6 +616,21 @@
 					"buttonSave": false,
 					"default": false,
 					"description": "Clear storage: deletes all saved plugin data (login, session, cleaning state) and removes its devices. Then restart Matterbridge and log in again."
+				}
+			},
+			"if": {
+				"properties": {
+					"sanitizeSensitiveLogs": {
+						"const": false
+					}
+				},
+				"required": ["sanitizeSensitiveLogs"]
+			},
+			"then": {
+				"properties": {
+					"sanitizeSensitiveLogs": {
+						"description": "Sanitize sensitive information in logs (e.g., authentication tokens). Warning: hiding is off, so logs can show private data such as your email. Do not share these logs."
+					}
 				}
 			}
 		}

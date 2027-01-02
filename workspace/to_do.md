@@ -12,7 +12,8 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T2 **Possible bug: restored cleaning run shares progress objects** — `roborockVacuumCleaner.ts` / `deviceConfigurator.ts`; endpoint and mirror share progress objects, so updates might be missed; mechanism confirmed in code only, not verified on a real vacuum, controller app or CLI
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
 - [ ] T4 **Q10 RvcOperationalState badge follow-up (issue #166 residual)** — Q10 raw 101/103 can still show "Error" on the Matter RvcOperationalState badge; may need stateResolver.ts or function.ts
-- [~] T107 **Settings popup bugs: VERIFY keeps typed values, messages close in seconds, login works before first restart** — VERIFY `buttonSave` false and plugin saves email/region/login method after login; all snackbar timeouts in seconds; storage opened before any button action; email trimmed; reviewer APPROVE; VERIFY and message timeout checked live 2027-01-02; uncommitted, unmerged (branch fix/settings-popup-login-bugs)
+- [~] T107 **Settings popup bugs: VERIFY keeps typed values, messages close in seconds, login works before first restart** — VERIFY `buttonSave` false and plugin saves email/region/login method after login; all snackbar timeouts in seconds; storage opened before any button action; email trimmed; reviewer APPROVE; VERIFY and message timeout checked live 2027-01-02; committed as c136c01, not pushed, unmerged (branch fix/settings-popup-login-bugs)
+- [~] T111 **Settings popup items 8 and 12: live warnings and hints in conditional settings** — schema only; rendered with RJSF 6.11.1 and a copy of the Matterbridge `ui:*` hoisting, live check 2027-01-02: port/TLS and log warnings and water flow help shown; two-vacuum warning not seen; all placeholders then removed (Matterbridge repeats the field title as a floating label), `ui:help` and warnings kept; greying out unsupported options not done (needs code); committed, unmerged (branch feat/settings-popup-hints, stacked on T107)
 
 ### Check on real device
 
@@ -31,7 +32,19 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T13 **ChangeToMode(Mapping) support** — deferred; no dispatcher command across V1-protocol devices. **Why deferred:** no command exists to start a mapping run on V1-protocol devices. **Revisit when:** such a command is found.
 - [ ] T14 **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running. **Why deferred:** not recorded; it was skipped. **Revisit when:** the user asks for it.
 - [ ] T109 **`as` cast in `module.onAction.test.ts:261`** — replace with a typed fake. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** that test file is next edited.
-- [ ] T110 **Settings popup enhancement ideas (rjsf)** — remaining ideas in `workspace/rjsf-settings-ui/answer.md`. **Why deferred:** user chose to fix the popup bugs first (T107). **Revisit when:** T107 is merged.
+- [ ] T110 **Settings popup enhancement ideas (rjsf)** — numbers as in `workspace/rjsf-settings-ui/answer.md`; items 8 and 12 are in T111. **Why deferred:** user chose to fix the popup bugs first (T107). **Revisit when:** the user picks the next item.
+  - 4 Login section shows "Logged in as ..."
+  - 5 Find the region automatically
+  - 6 LOG IN button for the password method
+  - 7 Show only what fits the user's vacuums (includes greying out unsupported options)
+  - 9 Pick a vacuum by name, not serial number
+  - 10 Email provider list
+  - 11 Type a word to confirm CLEAR STORAGE
+  - 13 Title and box for the vacuum list
+  - 14 Debug logs off for new installs
+  - 15 Load vacuums without a restart
+  - 16 Our own settings and status page
+  - Schema-only wording batch: button labels, section descriptions, option names, placeholders, defaults, wording
 - [ ] T15 **External room list R2 (deferred per user)** — deterministic `"Room {id}"` fallback in `getSupportedAreas.ts`. **Why deferred:** user preference; no further reason recorded. **Revisit when:** the user asks for it.
 - [ ] T16 **B01 currentPose Phase 2 (deferred)** — `roomMatrix` pixel-to-room decode once Q10 wire layout confirmed. **Why deferred:** real Q10 data is needed to confirm the map layout. **Revisit when:** the `roomMatrix` layout is confirmed.
 - [ ] T17 **MapInfoListener room name enrichment (deferred)** — apply `enrichMapRoomDtoFromMapInfo` on push path if needed. **Why deferred:** only to be applied if needed; no condition recorded. **Revisit when:** room names are missing on the push path.
