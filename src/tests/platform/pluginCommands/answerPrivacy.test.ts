@@ -219,10 +219,21 @@ describe('hidePrivateValues', () => {
 		expect(hide('{"pwd": 12345678}')).not.toContain('12345678');
 	});
 
+	it('should hide a value only once when it holds another private key', () => {
+		expect(hide('password="abc token=xyz789"; state=1')).toBe('password="[PASSWORD_REDACTED]"; state=1');
+	});
+
 	it.each(['{"password": null}', '{"token": ""}', 'psk: undefined', '{"pwd": false}'])(
 		'should leave %s as it is',
 		(text) => {
 			expect(hide(text)).toBe(text);
 		},
 	);
+
+	it('should hide the rest of the answer when a quoted value is never closed', () => {
+		for (const opening of ['"', "'"]) {
+			expect(hide(`psk=${opening}cut-off secret, more`)).not.toContain('secret, more');
+		}
+		expect(hide("ssid='cut-off and more")).toBe("ssid='[HIDDEN]");
+	});
 });
