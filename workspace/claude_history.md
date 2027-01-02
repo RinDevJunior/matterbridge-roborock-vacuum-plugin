@@ -4,6 +4,12 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — PR 239 merged; to_do T107, T111, T112, T114–T117, T119 marked merged
+
+`workspace/to_do.md` — merged items marked `[x]` with remaining checks kept open; T112 "never written to config" corrected. Not committed.
+
+---
+
 ## 2027-01-02 — Five review findings on the settings popup work (branch feat/settings-popup-enhancements, uncommitted)
 
 **Task:** Fix five review findings before PR 239 is merged.
