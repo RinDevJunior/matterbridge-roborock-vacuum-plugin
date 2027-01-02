@@ -117,7 +117,10 @@ Choices saved by an older version still work. A saved vacuum that is no longer i
 
 ### Email notifications
 
-Email alerts are optional. Turn on **Send me email alerts** and fill in your email server settings.
+Email alerts are optional. Turn on **Send me email alerts** and pick your **Email provider**.
+
+- **Gmail** or **iCloud**: the server settings are filled in for you. Enter the recipient, your email address as the username, and an app password (an app-specific password for iCloud). Your normal password will not work.
+- **Other**: fill in your email server's host, port and TLS yourself.
 
 **SEND TEST EMAIL** sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
 

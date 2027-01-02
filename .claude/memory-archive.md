@@ -325,3 +325,13 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
 
 - Filter monitoring → Q10 (Nov 4, 2026 plan): `ConsumableStatus` gets optional `filterConditionPercent` (DP127 `filter_life`, assumed already a 0-100 percent, not elapsed-sec like V1) + `resolveFilterConditionPercent()` merges both shapes; gate widened to `isV1Device||isQ10Device`. DP127/DP22 semantics unverified on real hardware — see `workspace/filter-monitoring-q10/plan.md`.
+
+## Decisions Made (archived Jan 2, 2027, Decisions Made cap)
+
+- Import cycles (Jan 2027, planned): `dist/` has none; source cycles are missing `import type`. Check via oxlint
+  `import/no-cycle` (already in CI lint), no custom script. Handler-context refactor skipped: high churn, no gain.
+
+## Test Patterns (archived Jan 2, 2027, Section cap)
+
+- **Factory-built platform tests (config migration):** use `initializePlugin` + `setReadOnlyProperty(p,'log',…)`, stub `saveConfig` (BroadcastChannel). Legacy keys must be set BEFORE construction.
+- **Legacy-to-new settings fixtures (Dec 2026):** spread `...createDefaultSettingsSections()` and override one section (`homeApp: { ...defaults.homeApp, x }`); `as RoborockPluginPlatformConfig` casts need the full section shape.

@@ -425,10 +425,22 @@
 		"email": {
 			"title": "Email notifications",
 			"type": "object",
+			"ui:order": [
+				"enableEmailNotification",
+				"smtpProvider",
+				"recipient",
+				"smtpHost",
+				"smtpPort",
+				"smtpSecure",
+				"smtpUser",
+				"smtpPassword",
+				"sendTestEmail",
+				"*"
+			],
 			"properties": {
 				"enableEmailNotification": {
 					"title": "Send me email alerts",
-					"description": "Email you when a vacuum connects, disconnects, goes offline or has a connection error. Server settings appear below.",
+					"description": "Email you when a vacuum connects, disconnects, goes offline or has a connection error. Email settings appear below.",
 					"type": "boolean"
 				}
 			},
@@ -443,26 +455,30 @@
 					},
 					"then": {
 						"properties": {
+							"smtpProvider": {
+								"title": "Email provider",
+								"type": "string",
+								"description": "Gmail and iCloud fill in the server settings for you. For iCloud, the username is your full iCloud email address.",
+								"default": "other",
+								"oneOf": [
+									{
+										"const": "gmail",
+										"title": "Gmail"
+									},
+									{
+										"const": "icloud",
+										"title": "iCloud"
+									},
+									{
+										"const": "other",
+										"title": "Other"
+									}
+								]
+							},
 							"recipient": {
 								"title": "Recipient email",
 								"type": "string",
 								"format": "email"
-							},
-							"smtpHost": {
-								"title": "SMTP host",
-								"type": "string"
-							},
-							"smtpPort": {
-								"title": "SMTP port",
-								"type": "integer",
-								"minimum": 1,
-								"maximum": 65535,
-								"description": "Empty uses 587."
-							},
-							"smtpSecure": {
-								"title": "Use TLS (port 465)",
-								"description": "Turn on only for port 465; keep off for port 587. A wrong pairing usually makes sending fail.",
-								"type": "boolean"
 							},
 							"smtpUser": {
 								"title": "SMTP username",
@@ -482,37 +498,67 @@
 								"description": "Send test email: uses the settings on this page, no need to save first. Check your inbox and spam folder."
 							}
 						},
-						"required": ["smtpHost", "smtpUser", "smtpPassword", "recipient"],
+						"required": ["smtpUser", "smtpPassword", "recipient"],
 						"if": {
-							"anyOf": [
-								{
-									"properties": {
-										"smtpSecure": {
-											"const": true
-										},
-										"smtpPort": {
-											"const": 587
-										}
-									},
-									"required": ["smtpSecure"]
-								},
-								{
-									"properties": {
-										"smtpPort": {
-											"const": 465
-										},
-										"smtpSecure": {
-											"const": false
-										}
-									},
-									"required": ["smtpPort"]
+							"properties": {
+								"smtpProvider": {
+									"not": {
+										"enum": ["gmail", "icloud"]
+									}
 								}
-							]
+							}
 						},
 						"then": {
 							"properties": {
+								"smtpHost": {
+									"title": "SMTP host",
+									"type": "string"
+								},
+								"smtpPort": {
+									"title": "SMTP port",
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 65535,
+									"description": "Empty uses 587."
+								},
 								"smtpSecure": {
-									"description": "Warning: this port and TLS setting do not match, so sending will probably fail. Turn on only for port 465; keep off for port 587. A wrong pairing usually makes sending fail."
+									"title": "Use TLS (port 465)",
+									"description": "Turn on only for port 465; keep off for port 587. A wrong pairing usually makes sending fail.",
+									"type": "boolean"
+								}
+							},
+							"required": ["smtpHost"],
+							"if": {
+								"anyOf": [
+									{
+										"properties": {
+											"smtpSecure": {
+												"const": true
+											},
+											"smtpPort": {
+												"const": 587
+											}
+										},
+										"required": ["smtpSecure"]
+									},
+									{
+										"properties": {
+											"smtpPort": {
+												"const": 465
+											},
+											"smtpSecure": {
+												"const": false
+											}
+										},
+										"required": ["smtpPort"]
+									}
+								]
+							},
+							"then": {
+								"properties": {
+									"smtpSecure": {
+										"description": "Warning: this port and TLS setting do not match, so sending will probably fail. Turn on only for port 465; keep off for port 587. A wrong pairing usually makes sending fail."
+									}
 								}
 							}
 						}
@@ -522,7 +568,7 @@
 			"items": {
 				"properties": {
 					"smtpPassword": {
-						"ui:help": "Some email providers need an app password instead of your normal password."
+						"ui:help": "Gmail and iCloud need an app password (iCloud calls it app-specific), not your normal password. Some other providers do too."
 					}
 				}
 			}

@@ -5,7 +5,7 @@
 
 import type { AnsiLogger } from 'matterbridge/logger';
 
-import { DEFAULT_REFRESH_INTERVAL_SECONDS } from '../constants/index.js';
+import { DEFAULT_REFRESH_INTERVAL_SECONDS, SMTP_PROVIDER_PRESETS } from '../constants/index.js';
 import {
 	CleanModeSettings,
 	createDefaultCleanModeSettings,
@@ -244,7 +244,9 @@ export class PlatformConfigManager {
 
 	public get emailNotificationSettings(): EmailNotificationSettings | undefined {
 		if (!this.isEmailNotificationEnabled) return undefined;
-		return this.config.email;
+		const settings = this.config.email;
+		const preset = SMTP_PROVIDER_PRESETS.get(settings.smtpProvider ?? 'other');
+		return preset ? { ...settings, ...preset } : settings;
 	}
 
 	public get smtpPairingWarning(): string | undefined {

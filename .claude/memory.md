@@ -43,8 +43,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 <!-- Architectural and design decisions with rationale -->
 
 - V1 map request (Jan 2027): send-only, at least 10 s apart per vacuum; room confirmation needs 2 map pushes, so a new current room can take 10 s or more.
-- Import cycles (Jan 2027, planned): `dist/` has none; source cycles are missing `import type`. Check via oxlint
-  `import/no-cycle` (already in CI lint), no custom script. Handler-context refactor skipped: high churn, no gain.
 - Q7 has zero brush/filter/consumable data source at any layer (`Q7RequestCode.ts` string-prop system, no numeric DPS keyspace) — permanent exclusion for any consumable-monitoring feature, not a gap to fill later.
 - Settings popup (Jan 2, 2027): `PlatformConfigManager.username` returns the trimmed email; `loadUserData` compares both sides trimmed. Saved config and login are not rewritten.
 - Log privacy (Jan 2027, planned): secrets redacted by key name always (`share/logSafety.ts`); `sanitizeSensitiveLogs` covers personal data only; `FilterLogger` level-gates (delegate, global callback, log file).
@@ -55,13 +53,12 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - Startup waits (Jan 2027, planned): parallel only for local connect + serial (areas/registration stay sequential); hello hint = proven `localProtocol-<duid>` only, not `pv`.
 - Startup maps (Jan 2027, planned): save raw room mapping per map (`mapRooms-<duid>`, `add_time`); switch only when idle and
   unknown/re-saved, confirm via `map_status` before reading. Empty room reply = maybe timeout, never save.
+- Email presets (Jan 2027, planned): `SMTP_PROVIDER_PRESETS` overrides host/port/TLS on read, never saved; schema hides them
+  with a nested `if` in `email` (keep every field in its `ui:order`). RJSF 6.11.1 keeps hidden nested values.
 
 ## Test Patterns
 
-- **Factory-built platform tests (config migration):** use `initializePlugin` + `setReadOnlyProperty(p,'log',…)`, stub `saveConfig` (BroadcastChannel). Legacy keys must be set BEFORE construction.
-
 - **Schema-shape tests (Dec 2026):** `schemaShapeLock.test.ts` walks properties/items/dependencies then/else/allOf/$ref (skips `if`) and compares sorted `path: type` lines.
-- **Legacy-to-new settings fixtures (Dec 2026):** spread `...createDefaultSettingsSections()` and override one section (`homeApp: { ...defaults.homeApp, x }`); `as RoborockPluginPlatformConfig` casts need the full section shape.
 - **Coverage gaps (Jan 1, 2027):** run `--coverage.reporter=json` and list zero `b`/`s` entries per file; debug-body asserts use `stringContaining('deserialized body')` because `debugStringify` adds ANSI codes.
 - **Reconnect/backoff tests (Jan 1, 2027):** fake timers; detect a new socket via `globalThis.mockSocketQueue` length; `advanceTimersByTimeAsync(0)` after each emit. `vi.fn<() => void>()` for `BackoffTimer` tasks.
 - **Shared-UDP/IP-lookup tests (Jan 1, 2027):** `udpStub.registerListener` mock arg 0 is the listener; with `isReady` false, call `onMessage` without await, then `vi.runAllTimersAsync()`. `vi.getTimerCount()` proves no leftover retry.
@@ -71,6 +68,8 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Phase 1 frame/throttle tests (Jan 1, 2027):** `consume` mock on ChunkBuffer; `vi.advanceTimersByTime(9_999)` then `1` proves the 10 s gap; `delete mock.method` tests the optional-method path.
 
 - **Shared-stub identity (Jan 1, 2027):** `udpStub` is one object per `new`; stale-client guards need `mockImplementationOnce` returning a distinct client. Floor mocks need different rooms per map id.
+- **Nested then schema tests (Jan 2, 2027):** fields under `dependencies.X.then.then.properties` need a recursive `then` in the test interface; `findSetting`-style helpers must look one level deeper.
+- **Literal unions in it.each (Jan 2, 2027):** write `provider: 'gmail' as const`; a plain string fails TS2322 when assigned to a typed config field.
 
 ## Common Pitfalls
 

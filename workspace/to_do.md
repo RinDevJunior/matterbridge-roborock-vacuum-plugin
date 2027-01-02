@@ -13,10 +13,12 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T3 **Older issues #107, #63, #42** — still open on GitHub (#80 and #69 are closed)
 - [ ] T4 **Q10 RvcOperationalState badge follow-up (issue #166 residual)** — Q10 raw 101/103 can still show "Error" on the Matter RvcOperationalState badge; may need stateResolver.ts or function.ts
 - [~] T107 **Settings popup bugs: VERIFY keeps typed values, messages close in seconds, login works before first restart** — VERIFY `buttonSave` false and plugin saves email/region/login method after login; all snackbar timeouts in seconds; storage opened before any button action; email trimmed; reviewer APPROVE; VERIFY and message timeout checked live 2027-01-02; committed as c136c01, not pushed, unmerged (branch fix/settings-popup-login-bugs)
+- [~] T112 **Settings popup item 10: email provider list (Gmail, iCloud, Other)** — `smtpProvider` fills in SMTP host, port and TLS on read and for SEND TEST EMAIL, never written to config; schema hides server fields for Gmail and iCloud; existing configs unchanged; reviewer APPROVE; not tried in the live popup; no real Gmail/iCloud send; committed, unmerged (branch feat/email-provider-list, stacked on T107 and T111)
 - [~] T111 **Settings popup items 8 and 12: live warnings and hints in conditional settings** — schema only; rendered with RJSF 6.11.1 and a copy of the Matterbridge `ui:*` hoisting, live check 2027-01-02: port/TLS and log warnings and water flow help shown; two-vacuum warning not seen; all placeholders then removed (Matterbridge repeats the field title as a floating label), `ui:help` and warnings kept; greying out unsupported options not done (needs code); committed, unmerged (branch feat/settings-popup-hints, stacked on T107)
 
 ### Check on real device
 
+- [ ] T113 **Email provider list (T112): real Gmail/iCloud send** — popup show/hide for Gmail, iCloud and Other passed live 2027-01-02 (not saved). A real send with an app password is not done. **Why pending:** needs real app passwords. **Revisit when:** before the release that ships T112.
 - [ ] T108 **Settings popup bug fixes (T107): live check of login before first restart** — VERIFY and message timeout passed live 2027-01-02. SEND CODE/VERIFY on a freshly added plugin is not checked. **Why pending:** needs a fresh plugin install. **Revisit when:** before the release that ships T107.
 
 ### Waiting for your decision
@@ -32,13 +34,12 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T13 **ChangeToMode(Mapping) support** — deferred; no dispatcher command across V1-protocol devices. **Why deferred:** no command exists to start a mapping run on V1-protocol devices. **Revisit when:** such a command is found.
 - [ ] T14 **RVC SelectWhileRunning (idea 2, deferred)** — change selected areas while running. **Why deferred:** not recorded; it was skipped. **Revisit when:** the user asks for it.
 - [ ] T109 **`as` cast in `module.onAction.test.ts:261`** — replace with a typed fake. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** that test file is next edited.
-- [ ] T110 **Settings popup enhancement ideas (rjsf)** — numbers as in `workspace/rjsf-settings-ui/answer.md`; items 8 and 12 are in T111. **Why deferred:** user chose to fix the popup bugs first (T107). **Revisit when:** the user picks the next item.
+- [ ] T110 **Settings popup enhancement ideas (rjsf)** — numbers as in `workspace/rjsf-settings-ui/answer.md`; items 8 and 12 are in T111; item 10 is in T112. **Why deferred:** user chose to fix the popup bugs first (T107). **Revisit when:** the user picks the next item.
   - 4 Login section shows "Logged in as ..."
   - 5 Find the region automatically
   - 6 LOG IN button for the password method
   - 7 Show only what fits the user's vacuums (includes greying out unsupported options)
   - 9 Pick a vacuum by name, not serial number
-  - 10 Email provider list
   - 11 Type a word to confirm CLEAR STORAGE
   - 13 Title and box for the vacuum list
   - 14 Debug logs off for new installs
@@ -53,7 +54,7 @@ Completed items have been archived to `workspace/to_do_archive.md`. This file tr
 - [ ] T89 **Retry timeouts still log at error on every retry** — local reconnect logs each failed attempt at error level. **Why deferred:** found in review; log level change is not part of the connection fix. **Revisit when:** log volume from reconnects is reported, or the log-volume work (T81) is next touched.
 - [x] T90 **UDP listener not reopened after a UDP error** — discovery restarts now reopen the listener after a UDP error (PR 235 review fix); not tried on a real robot — merged in PR #235. **Remaining:** no real UDP socket error seen yet to confirm the reopen. **Revisit when:** a real UDP socket error is seen in logs, or discovery is next changed.
 - [ ] T91 **Two `as` casts in new tests** — in the T76/T77 test files; replace with typed fakes. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** those test files are next edited.
-- [ ] T92 **Some fake-timer tests can time out under full-suite load** — seen intermittently in `test:ci`. **Why deferred:** passes on rerun; root cause not yet isolated. **Revisit when:** a timeout failure repeats in CI or `test:ci`, or the timer tests are next edited.
+- [ ] T92 **Some fake-timer tests can time out under full-suite load** — seen intermittently in `test:ci`. **Why deferred:** passes on rerun; root cause not yet isolated; 11 timeouts in two untouched test files seen at load average 265 (2027-01-02). **Revisit when:** a timeout failure repeats in CI or `test:ci`, or the timer tests are next edited.
 - [ ] T93 **Apply cloud state at startup** — cloud home data supplies only error, battery and clean mode at startup; the vacuum state comes from the live request (T78). **Why deferred:** user chose to commit T78 as is. **Revisit when:** a real bridge shows old cloud data for a few seconds at startup, or the startup flow is next changed.
 - [ ] T94 **`as` casts in `roborockService.test.ts`** — new T78 tests use casts; replace with typed fakes. **Why deferred:** test-only cleanup, no behaviour risk. **Revisit when:** that test file is next edited.
 - [ ] T95 **No test for the stale hello-hint case** — a hint arriving after connect must not change state; the `!this.connected` guard has no test. **Why deferred:** found in review, fix is in place and covered by the other tests; test-only gap. **Revisit when:** the connection service or its hint logic is next edited.

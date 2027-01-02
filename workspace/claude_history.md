@@ -4,6 +4,24 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Settings popup item 10: email provider list (branch feat/email-provider-list, uncommitted, unmerged, stacked on T107 and T111)
+
+**Task:** Email provider list (item 10 of `workspace/rjsf-settings-ui/answer.md`): a new `smtpProvider` setting (Gmail, iCloud, Other) fills in SMTP host, port and TLS; server fields hidden for Gmail and iCloud.
+**Changes:**
+
+- `matterbridge-roborock-vacuum-plugin.schema.json` — `smtpProvider` setting; server fields hidden for gmail/icloud
+- `README.md` — email provider setup described
+- `src/constants/email.ts` — provider presets (host, port, TLS)
+- `src/model/RoborockPluginPlatformConfig.ts` — `smtpProvider` field
+- `src/platform/platformConfigManager.ts` — presets applied on read; never written to config
+- `src/platform/emailActionHandler.ts` — presets used for SEND TEST EMAIL
+- `src/tests/constants/email.test.ts`, `src/tests/platform/emailActionHandler.test.ts`, `src/tests/platform/platformConfig.test.ts` — tests added/updated
+- `src/tests/schema/schemaShapeLock.test.ts`, `src/tests/schema/settingsActionsSchema.test.ts`, `src/tests/schema/settingsHintsSchema.test.ts`, `src/tests/schema/settingsValidationSchema.test.ts` — schema tests updated
+
+**Outcome:** Reviewer APPROVE. Existing configs unchanged; older plugin versions ignore the provider. Not tried in the live popup; no real Gmail or iCloud send. Uncommitted, unmerged. to_do T112 `[~]`. Gates: 11 timeouts seen in two untouched test files under load average 265 (related to T92); rerun needed before commit.
+
+---
+
 ## 2027-01-02 — Settings popup items 8 and 12: warnings and hints (branch feat/settings-popup-hints, uncommitted, unmerged)
 
 **Task:** Live warnings while editing (item 8) and hints inside conditional settings (item 12), schema only.

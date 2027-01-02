@@ -79,15 +79,25 @@ describe('settings hints and warnings schema', () => {
 		expect(warning).toContain('Warning:');
 	});
 
-	it('should keep the smtpSecure description and add a warning inside the email then branch', () => {
+	it('should keep the smtpSecure description and add a warning inside the server-settings then branch', () => {
 		// Arrange
 		const branch = sections['email']?.dependencies?.['enableEmailNotification']?.then;
-		const base = branch?.properties?.['smtpSecure']?.description ?? '';
+		const base = branch?.then?.properties?.['smtpSecure']?.description ?? '';
 		// Act
-		const warning = branch?.then?.properties?.['smtpSecure']?.description ?? '';
+		const warning = branch?.then?.then?.properties?.['smtpSecure']?.description ?? '';
 		// Assert
-		expect(branch?.if).toBeDefined();
+		expect(branch?.then?.if).toBeDefined();
+		expect(base).toContain('465');
 		expect(warning).toContain(base);
 		expect(warning).toContain('Warning:');
+	});
+
+	it('should explain the app password requirement in the smtpPassword help', () => {
+		// Arrange
+		const help = sections['email']?.items?.properties?.['smtpPassword']?.['ui:help'] ?? '';
+		// Act
+		const contains = help.includes('app password');
+		// Assert
+		expect(contains).toBe(true);
 	});
 });

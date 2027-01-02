@@ -84,6 +84,7 @@ const EXPECTED_SHAPE: readonly string[] = [
 	'deviceNaming.deviceProductNames[].productName: string',
 	'email: object',
 	'email.enableEmailNotification: boolean',
+	'email.smtpProvider: string',
 	'email.recipient: string',
 	'email.smtpHost: string',
 	'email.smtpPort: integer',

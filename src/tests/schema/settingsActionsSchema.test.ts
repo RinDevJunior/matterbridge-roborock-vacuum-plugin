@@ -22,7 +22,7 @@ interface SchemaField {
 }
 
 interface SchemaDependency {
-	then?: { properties?: Record<string, SchemaField> };
+	then?: { properties?: Record<string, SchemaField>; then?: { properties?: Record<string, SchemaField> } };
 }
 
 interface SchemaShape {
@@ -60,7 +60,7 @@ describe('settings actions schema', () => {
 		schema = JSON.parse(rawSchema) as SchemaShape;
 	});
 
-	/** Finds a setting in a section's `properties` or in any of its `dependencies.*.then.properties`. */
+	/** Finds a setting in a section's `properties`, in any of its `dependencies.*.then.properties`, or in a nested `then.then.properties`. */
 	function findSetting(key: string): SchemaField | undefined {
 		for (const section of Object.values(schema.properties)) {
 			const direct = section.properties?.[key];
@@ -68,7 +68,7 @@ describe('settings actions schema', () => {
 				return direct;
 			}
 			for (const dependency of Object.values(section.dependencies ?? {})) {
-				const nested = dependency.then?.properties?.[key];
+				const nested = dependency.then?.properties?.[key] ?? dependency.then?.then?.properties?.[key];
 				if (nested) {
 					return nested;
 				}

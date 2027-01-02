@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { SMTP_PROVIDER_PRESETS } from '../../constants/index.js';
 import type { RoborockPluginPlatformConfig } from '../../model/RoborockPluginPlatformConfig.js';
 import { runConfigMigrations } from '../../platform/configMigration.js';
 import { asType, createMockLogger } from '../helpers/testUtils.js';
@@ -25,6 +26,9 @@ interface ValidationField {
 	properties?: Record<string, ValidationField>;
 	dependencies?: Record<string, ValidationDependency>;
 	allOf?: { if?: { required?: string[] } }[];
+	'ui:order'?: string[];
+	if?: unknown;
+	then?: ValidationField;
 }
 
 interface ValidationDependency {
@@ -110,6 +114,11 @@ describe('settings validation schema', () => {
 		return field;
 	}
 
+	/** Returns the properties that appear only when `dependencyKey` is set and the provider is not a preset (`then.then`). */
+	function serverProps(sectionKey: string, dependencyKey: string): Record<string, ValidationField> {
+		return schema.properties[sectionKey]?.dependencies?.[dependencyKey]?.then?.then?.properties ?? {};
+	}
+
 	describe('advanced.refreshInterval', () => {
 		it('should have minimum 30 and maximum 3600 and no default', () => {
 			// Arrange
@@ -140,7 +149,7 @@ describe('settings validation schema', () => {
 	describe('email', () => {
 		it('should define smtpPort as integer 1-65535 with no default', () => {
 			// Arrange
-			const field = getField('email', 'enableEmailNotification', 'smtpPort');
+			const field = serverProps('email', 'enableEmailNotification')['smtpPort'] ?? {};
 			// Act
 			const { type, minimum, maximum } = field;
 			// Assert
@@ -181,13 +190,87 @@ describe('settings validation schema', () => {
 			expect(typeof field.description).toBe('string');
 		});
 
-		it('should require smtpHost, smtpUser, smtpPassword and recipient only when email is on', () => {
+		it('should require smtpUser, smtpPassword and recipient only when email is on', () => {
 			// Arrange
 			const branch = schema.properties.email?.dependencies?.['enableEmailNotification']?.then;
 			// Act
 			const required = branch?.required;
 			// Assert
-			expect(required).toEqual(['smtpHost', 'smtpUser', 'smtpPassword', 'recipient']);
+			expect(required).toEqual(['smtpUser', 'smtpPassword', 'recipient']);
+		});
+
+		it('should require smtpHost only when the provider is not a preset', () => {
+			// Arrange
+			const serverBranch = schema.properties.email?.dependencies?.['enableEmailNotification']?.then?.then;
+			// Act
+			const required = serverBranch?.required;
+			// Assert
+			expect(required).toEqual(['smtpHost']);
+		});
+
+		it('should define smtpSecure and smtpHost only inside the server-settings branch', () => {
+			// Arrange
+			const branchProps = conditionalProps('email', 'enableEmailNotification');
+			// Act
+			const hidden = ['smtpHost', 'smtpPort', 'smtpSecure'].filter((key) => key in branchProps);
+			// Assert
+			expect(hidden).toEqual([]);
+			expect(Object.keys(serverProps('email', 'enableEmailNotification')).sort()).toEqual(
+				['smtpHost', 'smtpPort', 'smtpSecure'].sort(),
+			);
+		});
+
+		it('should offer Gmail, iCloud and Other as smtpProvider choices with Other as the default', () => {
+			// Arrange
+			const field = getField('email', 'enableEmailNotification', 'smtpProvider');
+			// Act
+			const choices = field.oneOf?.map((choice) => [choice.const, choice.title]);
+			// Assert
+			expect(choices).toEqual([
+				['gmail', 'Gmail'],
+				['icloud', 'iCloud'],
+				['other', 'Other'],
+			]);
+			expect(field.default).toBe('other');
+		});
+
+		it('should offer every preset provider as an smtpProvider choice', () => {
+			// Arrange
+			const field = getField('email', 'enableEmailNotification', 'smtpProvider');
+			const choices = (field.oneOf ?? []).map((choice) => choice.const);
+			// Act
+			const missing = [...SMTP_PROVIDER_PRESETS.keys()].filter((name) => !choices.includes(name));
+			// Assert
+			expect(missing).toEqual([]);
+		});
+
+		it('should order the email fields with the provider right after the enable switch', () => {
+			// Arrange
+			const order = schema.properties.email?.['ui:order'];
+			// Act & Assert
+			expect(order).toEqual([
+				'enableEmailNotification',
+				'smtpProvider',
+				'recipient',
+				'smtpHost',
+				'smtpPort',
+				'smtpSecure',
+				'smtpUser',
+				'smtpPassword',
+				'sendTestEmail',
+				'*',
+			]);
+		});
+
+		it('should show the server fields only when smtpProvider is not gmail or icloud', () => {
+			// Arrange
+			const branch = schema.properties.email?.dependencies?.['enableEmailNotification']?.then;
+			// Act
+			const condition = branch?.if;
+			// Assert
+			expect(condition).toEqual({
+				properties: { smtpProvider: { not: { enum: [...SMTP_PROVIDER_PRESETS.keys()] } } },
+			});
 		});
 
 		it('should not list sendTestEmail as required', () => {
@@ -306,7 +389,7 @@ describe('settings validation schema', () => {
 			expect(actual).toBe(title);
 		});
 
-		it('should not define a default in the migrated sections or $defs except clearStorage and sendTestEmail', () => {
+		it('should not define a default in the migrated sections or $defs except clearStorage, sendTestEmail and smtpProvider', () => {
 			// Arrange
 			const scanned = [
 				...MIGRATED_SECTIONS.map((section) => [section, schema.properties[section]] as const),
@@ -319,6 +402,7 @@ describe('settings validation schema', () => {
 				[
 					'troubleshooting.properties.clearStorage',
 					'email.dependencies.enableEmailNotification.then.properties.sendTestEmail',
+					'email.dependencies.enableEmailNotification.then.properties.smtpProvider',
 				].sort(),
 			);
 		});

@@ -1,7 +1,7 @@
 import type { PlatformConfig } from 'matterbridge';
 import type { AnsiLogger } from 'matterbridge/logger';
 
-import { DEFAULT_SMTP_PORT, MAX_SMTP_PORT, MIN_SMTP_PORT } from '../constants/index.js';
+import { DEFAULT_SMTP_PORT, MAX_SMTP_PORT, MIN_SMTP_PORT, SMTP_PROVIDER_PRESETS } from '../constants/index.js';
 import type { EmailNotificationSettings, RoborockPluginPlatformConfig } from '../model/RoborockPluginPlatformConfig.js';
 import { EmailNotificationService } from '../services/emailNotificationService.js';
 import type { WssSendSnackbarMessage } from '../types/WssSendSnackbarMessage.js';
@@ -46,8 +46,10 @@ export class EmailActionHandler {
 	private async sendTestEmail(formData: PlatformConfig | undefined): Promise<void> {
 		const pageSettings = (formData as Partial<RoborockPluginPlatformConfig> | undefined)?.email;
 		const savedSettings = this.configManager.rawConfig.email;
+		// The page's choice wins as a whole: no provider on the page means Other, not the saved provider.
+		const preset = SMTP_PROVIDER_PRESETS.get((pageSettings ?? savedSettings)?.smtpProvider ?? 'other');
 
-		const smtpHost = this.pickString(pageSettings, savedSettings, 'smtpHost').trim();
+		const smtpHost = preset?.smtpHost ?? this.pickString(pageSettings, savedSettings, 'smtpHost').trim();
 		const smtpUser = this.pickString(pageSettings, savedSettings, 'smtpUser').trim();
 		const smtpPassword = this.pickString(pageSettings, savedSettings, 'smtpPassword');
 		const recipient = this.pickString(pageSettings, savedSettings, 'recipient').trim();
@@ -63,7 +65,7 @@ export class EmailActionHandler {
 			return;
 		}
 
-		const smtpPort = pageSettings?.smtpPort ?? savedSettings?.smtpPort ?? DEFAULT_SMTP_PORT;
+		const smtpPort = preset?.smtpPort ?? pageSettings?.smtpPort ?? savedSettings?.smtpPort ?? DEFAULT_SMTP_PORT;
 		if (!Number.isInteger(smtpPort) || smtpPort < MIN_SMTP_PORT || smtpPort > MAX_SMTP_PORT) {
 			this.toastMessage(`SMTP Port must be a whole number from ${MIN_SMTP_PORT} to ${MAX_SMTP_PORT}.`, 8, 'error');
 			return;
@@ -72,7 +74,7 @@ export class EmailActionHandler {
 		const settings: EmailNotificationSettings = {
 			smtpHost,
 			smtpPort,
-			smtpSecure: pageSettings?.smtpSecure ?? savedSettings?.smtpSecure ?? false,
+			smtpSecure: preset?.smtpSecure ?? pageSettings?.smtpSecure ?? savedSettings?.smtpSecure ?? false,
 			smtpUser,
 			smtpPassword,
 			recipient,

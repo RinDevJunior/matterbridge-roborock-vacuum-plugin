@@ -85,6 +85,7 @@ export interface AuthenticationConfiguration {
 }
 
 export interface EmailNotificationSettings {
+	smtpProvider?: 'gmail' | 'icloud' | 'other';
 	smtpHost?: string;
 	smtpPort?: number;
 	smtpSecure?: boolean;
