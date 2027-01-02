@@ -359,4 +359,54 @@ describe('ClientRouter', () => {
 			);
 		});
 	});
+
+	describe('getConnectionRoute', () => {
+		function makeRouter(cloud: { ready: boolean; connected: boolean }) {
+			const router = new ClientRouter(mockLogger, mockUserData);
+			router['mqttClient'] = asType<ClientRouter['mqttClient']>({
+				isReady: vi.fn().mockReturnValue(cloud.ready),
+				isConnected: vi.fn().mockReturnValue(cloud.connected),
+			});
+			return router;
+		}
+
+		const up = { ready: true, connected: true };
+
+		it('should be local when the local client is ready', () => {
+			const router = makeRouter(up);
+			router['localClients'].set('duid', mockLocalNetworkClient);
+
+			expect(router.getConnectionRoute('duid')).toBe('local');
+		});
+
+		it('should be cloud without logging when the local client is reconnecting', () => {
+			const router = makeRouter(up);
+			const local = asType<LocalNetworkClient>(router.registerClient('duid', '10.0.0.1'));
+			vi.spyOn(local, 'isReady').mockReturnValue(true);
+			vi.spyOn(local, 'isReconnecting').mockReturnValue(true);
+			vi.clearAllMocks();
+
+			expect(router.getConnectionRoute('duid')).toBe('cloud');
+			for (const log of Object.values(mockLogger)) expect(log).not.toHaveBeenCalled();
+		});
+
+		it('should be cloud when the local client is not ready', () => {
+			const router = makeRouter(up);
+			mockLocalNetworkClient.isReady.mockReturnValue(false);
+			router['localClients'].set('duid', mockLocalNetworkClient);
+
+			expect(router.getConnectionRoute('duid')).toBe('cloud');
+		});
+
+		it('should be cloud when there is no local client', () => {
+			expect(makeRouter(up).getConnectionRoute('duid')).toBe('cloud');
+		});
+
+		it.each([
+			{ ready: false, connected: true },
+			{ ready: true, connected: false },
+		])('should be none when nothing is ready: %o', (cloud) => {
+			expect(makeRouter(cloud).getConnectionRoute('duid')).toBe('none');
+		});
+	});
 });

@@ -11,6 +11,7 @@ export class PlatformState {
 	private readonly deviceStates = new Map<string, DeviceState>();
 	private readonly lastHomeData = new Map<string, HomeData>();
 	private startupCompleted = false;
+	private startFinished = false;
 
 	// ─── Startup State ──────────────────────────────────────────────────────────
 
@@ -20,6 +21,15 @@ export class PlatformState {
 
 	public setStartupCompleted(completed: boolean): void {
 		this.startupCompleted = completed;
+	}
+
+	/** True once the start has ended, whether it worked or not. */
+	public get isStartFinished(): boolean {
+		return this.startFinished;
+	}
+
+	public setStartFinished(finished: boolean): void {
+		this.startFinished = finished;
 	}
 
 	// ─── Device State ───────────────────────────────────────────────────────────

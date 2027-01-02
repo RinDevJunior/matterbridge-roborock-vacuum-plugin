@@ -18,12 +18,16 @@ import { PlatformConfigManager } from './platformConfigManager.js';
 import { getOrCreateSessionId } from './sessionIdStore.js';
 import { publishVacuumPicker } from './vacuumPickerSchema.js';
 
+/** Step that stopped the last discovery; undefined when none did. */
+export type DiscoveryProblem = 'login' | 'account' | 'noVacuum' | 'connection';
+
 /**
  * Handles device discovery: authentication, API calls, and device filtering.
  */
 export class DeviceDiscovery {
 	public roborockService: RoborockService | undefined;
 	public devices: Device[] = [];
+	public problem: DiscoveryProblem | undefined;
 
 	public constructor(
 		private readonly platform: MatterbridgeDynamicPlatform,
@@ -70,6 +74,7 @@ export class DeviceDiscovery {
 			this.configManager,
 		);
 
+		this.problem = 'login';
 		const { userData, shouldContinue } = await this.roborockService.authenticate();
 		if (!shouldContinue || !userData || !this.roborockService) {
 			this.log.info('Authentication incomplete, waiting for user action.');
@@ -77,7 +82,9 @@ export class DeviceDiscovery {
 		}
 
 		this.log.debug('Initializing - userData:', debugStringify(redactSecrets(userData)));
+		this.problem = 'account';
 		const devices = await this.roborockService.listDevices();
+		this.problem = undefined;
 		await this.onLoginWorked();
 		this.log.notice('Initializing - devices: ', devices.map((d) => summarizeDevice(d)).join('; '));
 
@@ -109,6 +116,7 @@ export class DeviceDiscovery {
 
 		if (vacuums.length === 0) {
 			this.log.error('Initializing: No device found');
+			this.problem = 'noVacuum';
 			return false;
 		}
 
@@ -116,10 +124,12 @@ export class DeviceDiscovery {
 			vacuums = [vacuums[0]]; // If server mode is not enabled, only use the first vacuum
 		}
 
+		this.problem = 'connection';
 		for (const vacuum of vacuums) {
 			await this.roborockService.initializeMessageClient(vacuum, userData);
 			this.registry.registerDevice(vacuum);
 		}
+		this.problem = undefined;
 		return true;
 	}
 

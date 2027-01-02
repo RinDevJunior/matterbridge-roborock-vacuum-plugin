@@ -11,6 +11,7 @@
 	"files": [
 		"dist",
 		"!dist/tests",
+		"apps/frontend/build",
 		"docs/README_*.md",
 		"docs/state_resolution_matrix.md",
 		"docs/status.md",

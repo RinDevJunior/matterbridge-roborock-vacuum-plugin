@@ -3,7 +3,13 @@
 
 import { spawnSync } from 'node:child_process';
 
-const REQUIRED = ['dist/module.js', 'matterbridge-roborock-vacuum-plugin.schema.json'];
+const REQUIRED = [
+	'dist/module.js',
+	'matterbridge-roborock-vacuum-plugin.schema.json',
+	'apps/frontend/build/index.html',
+	'apps/frontend/build/style.css',
+	'apps/frontend/build/page.js',
+];
 
 const FORBIDDEN = [
 	['CLI session file', /(^|\/)\.cli-session\.json$/],

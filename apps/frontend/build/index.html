@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roborock vacuums</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./page.js"></script>
+</head>
+<body>
+
+<div class="page">
+	<div class="wrap">
+		<header>
+			<h1>Roborock vacuums</h1>
+			<p class="sub" id="summary">Loading...</p>
+			<div class="tabs" role="tablist" aria-label="Sections">
+				<button type="button" role="tab" id="tab-vacuums" aria-controls="vacuums" aria-selected="true">Vacuums</button>
+				<button type="button" role="tab" id="tab-rooms" aria-controls="rooms" aria-selected="false" tabindex="-1">Rooms</button>
+				<button type="button" role="tab" id="tab-report" aria-controls="report" aria-selected="false" tabindex="-1">Report a problem</button>
+			</div>
+		</header>
+
+		<main>
+			<div id="problem" class="note warn-box" role="alert" hidden></div>
+
+			<section id="vacuums" role="tabpanel" aria-labelledby="tab-vacuums"></section>
+
+			<section id="rooms" role="tabpanel" aria-labelledby="tab-rooms" hidden></section>
+
+			<section id="report" role="tabpanel" aria-labelledby="tab-report" hidden>
+				<div class="report">
+					<h2>Copy this report into your GitHub issue</h2>
+					<p class="sub">It has no email, password, serial number, network address, or vacuum and room names.</p>
+					<div class="row"><button type="button" class="primary" id="copy">Copy report</button><span id="copied" role="status"></span></div>
+					<pre id="text" tabindex="0"></pre>
+				</div>
+			</section>
+		</main>
+
+		<footer>
+			<span id="version">Plugin</span>
+			<a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin#readme" target="_blank" rel="noopener noreferrer">Help</a>
+			<a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/blob/main/docs/README_SUPPORTED.md" target="_blank" rel="noopener noreferrer">Supported vacuums</a>
+			<a href="https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/issues/new" target="_blank" rel="noopener noreferrer">New issue</a>
+		</footer>
+	</div>
+</div>
+
+</body>
+</html>

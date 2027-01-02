@@ -567,4 +567,54 @@ describe('DeviceDiscovery', () => {
 			expect(nameOneOf(setSchema.mock.calls[0][0])).toBeUndefined();
 		});
 	});
+
+	describe('problem', () => {
+		const vacuum = () => makeDevice('duid-1', 'roborock.vacuum.s7');
+
+		it('should be login when authentication is incomplete', async () => {
+			mockAuthenticate.mockResolvedValue({ userData: undefined, shouldContinue: false, isSuccess: false });
+
+			const result = await discovery.discoverDevices();
+
+			expect(result).toBe(false);
+			expect(discovery.problem).toBe('login');
+		});
+
+		it('should be account and pass the error through when listDevices rejects', async () => {
+			const error = new Error('token rejected');
+			mockListDevices.mockRejectedValue(error);
+
+			await expect(discovery.discoverDevices()).rejects.toBe(error);
+
+			expect(discovery.problem).toBe('account');
+		});
+
+		it('should be noVacuum when there is no usable vacuum', async () => {
+			mockListDevices.mockResolvedValue([]);
+
+			await discovery.discoverDevices();
+
+			expect(discovery.problem).toBe('noVacuum');
+		});
+
+		it('should be connection when initializeMessageClient rejects', async () => {
+			mockListDevices.mockResolvedValue([vacuum()]);
+			mockInitializeMessageClient.mockRejectedValue(new Error('no broker'));
+
+			await expect(discovery.discoverDevices()).rejects.toThrow('no broker');
+
+			expect(discovery.problem).toBe('connection');
+		});
+
+		it('should clear an earlier problem when a later discovery works', async () => {
+			mockListDevices.mockResolvedValue([]);
+			await discovery.discoverDevices();
+			mockListDevices.mockResolvedValue([vacuum()]);
+
+			const result = await discovery.discoverDevices();
+
+			expect(result).toBe(true);
+			expect(discovery.problem).toBeUndefined();
+		});
+	});
 });

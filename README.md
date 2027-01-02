@@ -128,6 +128,14 @@ Email alerts are optional. Turn on **Send me email alerts** and pick your **Emai
 
 **SEND TEST EMAIL** sends one test email now, using the values on the page. You do not need to save first. A success or failure message is shown.
 
+## Status page
+
+The plugin has its own page in Matterbridge. Open it with the page button of this plugin in the plugin list.
+
+It shows each vacuum with its state, battery, connection and last error, the rooms of each floor, and a report you can copy into a GitHub issue. The page only reads: it changes nothing and sends nothing to your vacuums or to Roborock.
+
+We advise you to set a password in Matterbridge, so that others on your network cannot read this information.
+
 ## Supported devices
 
 - [Supported and tested Roborock devices](./docs/README_SUPPORTED.md). The Q10 series (`roborock.vacuum.ss07`) is partially supported.

@@ -31,4 +31,6 @@ After reproducing the issue, download the **MATTERBRIDGE LOG** file:
 Please upload the log file and describe the problem at:  
 [https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/issues](https://github.com/RinDevJunior/matterbridge-roborock-vacuum-plugin/issues)
 
+Also paste the report from the "Report a problem" tab of the plugin's status page.
+
 Your logs help me troubleshoot and improve compatibility. Thank you! 🙏

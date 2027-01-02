@@ -27,6 +27,7 @@ import { MaintenanceActionHandler } from './platform/maintenanceActionHandler.js
 import { PlatformConfigManager } from './platform/platformConfigManager.js';
 import { PlatformState } from './platform/platformState.js';
 import { watchSchema } from './platform/schemaWatcher.js';
+import { readStatusPage } from './platform/statusPage/statusPage.js';
 import { buildVacuumPickerSchema } from './platform/vacuumPickerSchema.js';
 import { PlatformRunner } from './platformRunner.js';
 import { CleaningRunStateStore } from './services/cleaningRunStateStore.js';
@@ -159,6 +160,15 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 
 	// #region Lifecycle
 	public override async onStart(reason?: string): Promise<void> {
+		this.state.setStartFinished(false);
+		try {
+			await this.startPlatform(reason);
+		} finally {
+			this.state.setStartFinished(true);
+		}
+	}
+
+	private async startPlatform(reason?: string): Promise<void> {
 		this.log.notice('onStart called with reason:', reason ?? 'none');
 
 		this.closeSchemaWatcher?.();
@@ -317,6 +327,12 @@ export class RoborockMatterbridgePlatform extends MatterbridgeDynamicPlatform {
 		}
 
 		this.state.setStartupCompleted(false);
+		this.state.setStartFinished(false);
+	}
+
+	/** Data for the plugin's status page. */
+	public override async onFetch(method: string, path?: string): Promise<unknown> {
+		return readStatusPage(this, method, path);
 	}
 
 	public override async onChangeLoggerLevel(logLevel: LogLevel): Promise<void> {

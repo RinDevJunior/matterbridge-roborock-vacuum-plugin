@@ -13,6 +13,7 @@ import { RoborockAuthenticateApi } from '../roborockCommunication/api/authClient
 import { RoborockIoTApi } from '../roborockCommunication/api/iotClient.js';
 import { RawRoomMappingData, RoomDto } from '../roborockCommunication/models/home/index.js';
 import { Device, Home, Scene, UserData } from '../roborockCommunication/models/index.js';
+import type { ConnectionRoute } from '../roborockCommunication/routing/clientRouter.js';
 import {
 	AreaManagementService,
 	ConnectionService,
@@ -267,6 +268,11 @@ export class RoborockService {
 	/** Get supported cleaning areas for a device. */
 	public getSupportedAreas(duid: string): ServiceArea.Area[] {
 		return this.areaService.getSupportedAreas(duid);
+	}
+
+	/** Which way a normal request to this vacuum goes right now. */
+	public getConnectionRoute(duid: string): ConnectionRoute {
+		return this.connectionService.getMessageClient()?.getConnectionRoute(duid) ?? 'none';
 	}
 
 	/** Get area index map for a device. */

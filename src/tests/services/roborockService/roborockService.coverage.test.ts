@@ -488,4 +488,20 @@ describe('RoborockService - Complete Coverage', () => {
 			expect(mockContainer.destroy).toHaveBeenCalled();
 		});
 	});
+
+	describe('getConnectionRoute', () => {
+		it('should return the route of the message client', () => {
+			const getConnectionRoute = vi.fn().mockReturnValue('local');
+			mockConnectionService.getMessageClient = vi.fn().mockReturnValue({ getConnectionRoute });
+
+			expect(service.getConnectionRoute('d1')).toBe('local');
+			expect(getConnectionRoute).toHaveBeenCalledWith('d1');
+		});
+
+		it('should return none without a message client', () => {
+			mockConnectionService.getMessageClient = vi.fn().mockReturnValue(undefined);
+
+			expect(service.getConnectionRoute('d1')).toBe('none');
+		});
+	});
 });

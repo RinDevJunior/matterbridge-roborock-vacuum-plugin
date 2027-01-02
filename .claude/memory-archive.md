@@ -361,3 +361,12 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 
 - The constructor fills missing sections, so test fixtures on the old layout still pass while their settings are ignored.
 - `LocalNetworkClient.onMessage` now keeps a trailing partial frame; `ChunkBuffer.consume` must exist on every buffer mock or onMessage logs "read socket buffer error" (Jan 1, 2027).
+
+## Decisions Made (archived Jan 2, 2027, status page)
+
+- Settings popup (Jan 2, 2027): `PlatformConfigManager.username` returns the trimmed email; `loadUserData` compares both sides trimmed. Saved config and login are not rewritten.
+- **Coverage gaps (Jan 1, 2027):** run `--coverage.reporter=json` and list zero `b`/`s` entries per file; debug-body asserts use `stringContaining('deserialized body')` because `debugStringify` adds ANSI codes. No report file is written if any test fails.
+
+## Common Pitfalls (archived Jan 2, 2027, Common Pitfalls cap)
+
+- **node-persist before first start (Jan 2, 2027):** `persist.init()` only runs in `onStart`; buttons before that throw in `setItem`. Use memoised `initStorage()`, never a second `init()`.

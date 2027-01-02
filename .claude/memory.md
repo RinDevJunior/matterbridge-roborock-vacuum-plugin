@@ -43,7 +43,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 <!-- Architectural and design decisions with rationale -->
 
 - Q7 has zero brush/filter/consumable data source at any layer (`Q7RequestCode.ts` string-prop system, no numeric DPS keyspace) — permanent exclusion for any consumable-monitoring feature, not a gap to fill later.
-- Settings popup (Jan 2, 2027): `PlatformConfigManager.username` returns the trimmed email; `loadUserData` compares both sides trimmed. Saved config and login are not rewritten.
 - Log privacy (Jan 2027, planned): secrets redacted by key name always (`share/logSafety.ts`); `sanitizeSensitiveLogs` covers personal data only; `FilterLogger` level-gates (delegate, global callback, log file).
 - Send/poll (Jan 2027): `PollingService` gates `get_status` (2.5s; push-triggered deferred, not dropped).
   Startup (planned): handlers on → home data → polling + one immediate status/filter read, so live wins over cloud.
@@ -56,10 +55,11 @@ It is version-controlled — commit and push changes so teammates can pull the l
   with a nested `if` in `email` (keep every field in its `ui:order`). RJSF 6.11.1 keeps hidden nested values.
 - Login popup (Jan 2, 2027, planned): region `AUTO` asks four servers; `userData.selectedRegion` keeps logins after
   Confirm rewrites region; `platform/loginSchema.ts` shows "Logged in" only for a token that worked this run.
+- Status page (Jan 2027, planned): `onFetch` answers only `GET status`, built from a fixed field list in `platform/statusPage/`; no build step,
+  page files in `apps/frontend/build/`. `lastUpdateAt` also counts cloud snapshots, so it does not prove the vacuum answered.
 
 ## Test Patterns
 
-- **Coverage gaps (Jan 1, 2027):** run `--coverage.reporter=json` and list zero `b`/`s` entries per file; debug-body asserts use `stringContaining('deserialized body')` because `debugStringify` adds ANSI codes. No report file is written if any test fails.
 - **Reconnect/backoff tests (Jan 1, 2027):** fake timers; detect a new socket via `globalThis.mockSocketQueue` length; `advanceTimersByTimeAsync(0)` after each emit. `vi.fn<() => void>()` for `BackoffTimer` tasks.
 - **Shared-UDP/IP-lookup tests (Jan 1, 2027):** `udpStub.registerListener` mock arg 0 is the listener; with `isReady` false, call `onMessage` without await, then `vi.runAllTimersAsync()`. `vi.getTimerCount()` proves no leftover retry.
 - **Outage-report tests (Jan 1, 2027):** `onDisconnected` spy once per outage; a retry socket needs `emit('connect')` + `advanceTimersByTimeAsync(0)` before `isReady()`. Stale events after `disconnect()` emit on the old socket.
@@ -71,12 +71,13 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - **Nested then schema tests (Jan 2, 2027):** fields under `dependencies.X.then.then.properties` need a recursive `then` in the test interface; `findSetting`-style helpers must look one level deeper.
 - **Literal unions in it.each (Jan 2, 2027):** write `provider: 'gmail' as const`; a plain string fails TS2322 when assigned to a typed config field.
 - **Real shipped schema in picker tests (Jan 2, 2027):** `JSON.parse(readFileSync(path.join(process.cwd(), '<name>.schema.json')))` into `unknown`, then `asType<PlatformSchema>`. Protocol fixtures: `'1.0'`/`'L01'` = V1, `'B01'`+`ss..` = Q10, `'B01'`+`sc..` = Q7.
+- **Status page tests (Jan 2, 2027):** `tests/helpers/statusSources.ts` builds `StatusSources`/robot mocks; set `lastHeardAt` near `Date.now()` when going through `readStatusPage`, else the vacuum is silent.
 
 ## Common Pitfalls
 
 <!-- Things to avoid — bugs found, anti-patterns, footguns -->
 
-- **node-persist before first start (Jan 2, 2027):** `persist.init()` only runs in `onStart`; buttons before that throw in `setItem`. Use memoised `initStorage()`, never a second `init()`.
+- **Vacuum registry (Jan 2, 2027):** `registry.getDevice` is empty for every vacuum until its message client starts; absence does not mean it was skipped by single-vacuum mode.
 - Picker option lists are `items.enum` + `ui:enumNames` on the list (Jan 2, 2027): zip both arrays in tests; `items.oneOf` asserts now read `undefined`.
 - **`getSchema` in module tests (Jan 2, 2027):** Matterbridge 3.11.9 `getSchema` times out after 250 ms per try (`onStart` via `loginSchema.publish`); unstubbed it fails under fake timers. Stub it to resolve `undefined`.
 - matter.js structs: build with `new <Cluster>.<Struct>(...)`; a direct `this.state.x =` write keeps class instances by reference (`structuredClone` first), `updateAttribute` copies.

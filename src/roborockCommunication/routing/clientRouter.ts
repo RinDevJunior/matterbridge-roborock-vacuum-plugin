@@ -11,6 +11,9 @@ import { ConnectionBroadcaster } from './listeners/connectionBroadcaster.js';
 import { OneShotResponseListener } from './listeners/oneShotResponseListener.js';
 import { ResponseBroadcasterFactory } from './listeners/responseBroadcasterFactory.js';
 
+/** Which way a normal request to a vacuum goes right now. */
+export type ConnectionRoute = 'local' | 'cloud' | 'none';
+
 export class ClientRouter implements Client {
 	protected readonly connectionBroadcaster: ConnectionBroadcaster;
 	protected readonly broadcasterFactory: ResponseBroadcasterFactory;
@@ -86,6 +89,14 @@ export class ClientRouter implements Client {
 
 	public isReady(): boolean {
 		return this.mqttClient.isReady();
+	}
+
+	public getConnectionRoute(duid: string): ConnectionRoute {
+		// Not getLocalClient: it logs on every call while reconnecting
+		const localClient = this.localClients.get(duid);
+		const isReconnecting = localClient instanceof LocalNetworkClient && localClient.isReconnecting();
+		if (localClient?.isReady() && !isReconnecting) return 'local';
+		return this.mqttClient.isReady() && this.mqttClient.isConnected() ? 'cloud' : 'none';
 	}
 
 	public connect(): void {

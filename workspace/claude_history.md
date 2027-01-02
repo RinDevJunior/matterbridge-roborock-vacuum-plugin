@@ -4,6 +4,21 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Read-only status page (settings-popup item 16, branch feat/plugin-web-page, uncommitted, unmerged)
+
+**Task:** Build a read-only status page (vacuum cards, rooms, bug report) served by the plugin (T110 item 16; task folder `workspace/plugin-web-page/`).
+**Changes:**
+
+- `src/platform/statusPage/` (new) — builds the status from a fixed field list; answers only `GET status`
+- `apps/frontend/build/` (new) — static page files, no build step
+- `src/tests/helpers/statusSources.ts` (new) — status source and robot mocks
+- `src/tests/platform/statusPage/` (new) — status page unit tests
+- `src/tests/module.statusPage.test.ts` (new) — module wiring test
+
+**Outcome:** Implemented, tested and reviewed; review findings fixed. Still open: light theme, password-protected Matterbridge, real vacuums, behind Home Assistant. Not committed.
+
+---
+
 ## 2027-01-02 — PR 239 merged; to_do T107, T111, T112, T114–T117, T119 marked merged
 
 `workspace/to_do.md` — merged items marked `[x]` with remaining checks kept open; T112 "never written to config" corrected. Not committed.

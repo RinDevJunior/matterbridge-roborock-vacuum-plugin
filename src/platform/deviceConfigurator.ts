@@ -55,6 +55,8 @@ export class DeviceConfigurator {
 			const platformRunner = this.getPlatformRunner();
 			if (payload.type !== NotifyMessageTypes.HomeData) {
 				platformRunner.reachability.markAlive(payload.data.duid);
+				const robot = this.registry.getRobot(payload.data.duid);
+				if (robot) robot.lastHeardAt = Date.now();
 			}
 			await platformRunner.updateRobotWithPayload(payload);
 		});
