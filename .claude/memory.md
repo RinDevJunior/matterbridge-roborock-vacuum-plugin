@@ -95,7 +95,6 @@ It is version-controlled — commit and push changes so teammates can pull the l
 
 <!-- npm/OS/shell footguns -->
 
-- **TS 7 + oxlint (Dec 27, 2026):** ESLint is gone, rules live in `.oxlintrc.json` (`// oxlint-disable`); run `npm link matterbridge` after any npm install, or type-aware lint reports false errors.
 - **TS 7 language server (Dec 27, 2026):** after a TS 6→7 install, a running server reports "Cannot find name 'Promise'"; restart the TS server, the tsconfig is fine.
 - Windows CRLF checkout: `format:ci` rewrites ~400 files to LF, shown as `M` in `git status` with no content diff (`git diff --numstat` lists real changes).
 - `*:ci` scripts must avoid raw POSIX shell syntax (`>/dev/null`, `;` chaining) — npm defaults to cmd.exe on Windows and it can't parse them; wrap in a node script instead (see `scripts/run-test-summary.mjs`).
@@ -105,6 +104,7 @@ It is version-controlled — commit and push changes so teammates can pull the l
 - `import/no-cycle` (oxlint) ignores `import type`. `oxlint -A all ... --fix` also strips `oxlint-disable` comments it sees as unused: check the diff.
 - Matterbridge 3.11.9 calls `onShutdown` only after `onStart` resolved (`pluginManager.shutdown`); during startup only SIGINT/SIGTERM reach us, then `process.exit`.
 - `format:ci` fixes files in place and reports `FORMAT: N file(s)`; it is not a PASS until a second run prints `FORMAT PASS` (same after `lint:fix:ci`).
+- Page screenshots without Chrome (Jan 2027): a Swift `WKWebView.takeSnapshot` script against `scripts/dev-page.mjs`; CSS animations do not advance offscreen, so remove them first.
 
 ## Module Notes
 

@@ -4,6 +4,19 @@ Entries are listed in reverse chronological order (most recent first). Older ent
 
 ---
 
+## 2027-01-02 — Plugin web page visual redesign (branch feat/plugin-web-page, uncommitted, unmerged)
+
+**Task:** User found the plugin web page too plain; redesign it as a smart-home dashboard.
+**Changes:**
+
+- `apps/frontend/build/style.css` — new dark/light theme, segmented tabs, cards with battery ring and state badge, room cards, dark console, narrow layout, reduced motion
+- `apps/frontend/build/index.html` — inline SVG vacuum mark, summary status chip, panels for report and terminal
+- `apps/frontend/build/page.js` — presentation only (card layout, battery ring, badge and chip tones)
+
+**Outcome:** format, lint, type-check and status page tests (219) pass. Not checked visually in a browser by the agent.
+
+---
+
 ## 2027-01-02 — Status page setting enableStatusPage and five review fixes (settings-popup item 16/17, branch feat/plugin-web-page, uncommitted, unmerged)
 
 **Task:** Add `advanced.enableStatusPage` (default off; when off the plugin page shows only a notice and refuses data and commands) and fix five code-review findings (task folder `workspace/plugin-terminal-cli/`).

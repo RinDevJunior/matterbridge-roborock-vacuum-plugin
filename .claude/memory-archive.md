@@ -392,3 +392,4 @@ Moved out of `.claude/memory.md` to restore the 10-bullet cap (oldest undated en
 ## Common Pitfalls (archived Jan 2, 2027, memory.md cap)
 
 - **Emit on a socket not yet created throws** (no `error` listener): advance the timer to the retry first so the queued socket exists. Check `mockSocketQueue` length to confirm.
+- **TS 7 + oxlint (Dec 27, 2026):** ESLint is gone, rules live in `.oxlintrc.json` (`// oxlint-disable`); run `npm link matterbridge` after any npm install, or type-aware lint reports false errors.

@@ -84,6 +84,7 @@
 		"matterbridge:enable": "matterbridge -enable .\\",
 		"matterbridge:disable": "matterbridge -disable .\\",
 		"matterbridge:list": "matterbridge -list",
+		"dev:page": "node scripts/dev-page.mjs",
 		"dev:link": "npm link matterbridge",
 		"dev:unlink": "npm unlink matterbridge"
 	},
